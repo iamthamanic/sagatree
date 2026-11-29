@@ -33,14 +33,19 @@ export async function waitAtlas3dReady(page: Page): Promise<void> {
 }
 
 /**
- * ADR-ST-11: high/balanced mount Three.js. Specs that still assert Custom-WebGL
- * host/bridge (`data-atlas-native-3d-host`, `bridge.orbit`, …) must select Sparsam.
+ * ADR-ST-11: high/balanced mount Three.js. Specs that still assert the native
+ * host/bridge (`data-atlas-native-3d-host`, `bridge.orbit`, …) select Sparsam.
+ * Sparsam may mount AtlasLite3D (`preferSoftwareFallback`); that is still the
+ * non-Three native host path — never boot Three first then remount.
  */
 export async function forceAtlasCustomWebglLite(page: Page): Promise<void> {
   const select = page.locator('[data-atlas-graphics-preset-select]').first();
   await expect(select).toBeVisible({ timeout: 30_000 });
-  await select.selectOption('lite');
+  if ((await select.inputValue()) !== 'lite') {
+    await select.selectOption('lite');
+  }
   await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator('[data-atlas-three-workstation]')).toHaveCount(0);
   await waitAtlas3dReady(page);
 }
 
@@ -61,6 +66,16 @@ export async function openDornhainAtlas3d(
   const publicId = (body.worlds ?? []).find((w) => w.title === 'Dornhain')?.publicId;
   expect(publicId, 'Dornhain starter world').toBeTruthy();
   if (!publicId) throw new Error('Dornhain starter world missing');
+  // Seed Sparsam before navigation so the first 3D mount never boots Three then remounts.
+  if (opts.customWebglLite) {
+    await page.addInitScript((key) => {
+      try {
+        localStorage.setItem(key, 'lite');
+      } catch {
+        /* ignore */
+      }
+    }, 'sagatree-atlas-graphics-preset');
+  }
   await page.goto(`/library/worlds/${publicId}/map`);
   await expect(page.locator('[data-world-atlas-workbench]').first()).toBeVisible({ timeout: 45_000 });
   const mode3d = page.locator('[data-atlas-surface-mode="3d"]').first();

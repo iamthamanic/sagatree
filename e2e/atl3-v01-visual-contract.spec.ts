@@ -202,9 +202,8 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string; origi
   await expect(mode3d.or(mode2d)).toBeVisible({ timeout: 60_000 });
   if ((await mode3d.count()) === 0) await page.locator('[data-atlas-surface-toggle]').first().click();
   await expect(mode3d).toBeVisible({ timeout: 60_000 });
+  // Do NOT force Sparsam here — caller asserts qualitySwitch.default first, then forces lite.
   await waitAtlasReady(page);
-  // Baseline captures target Custom-WebGL host; Sparsam restores native path.
-  await forceAtlasCustomWebglLite(page);
   return { worldId: dornhain.id, origin };
 }
 
@@ -482,6 +481,8 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
     // 0) Quality switch is a product setting with the documented default (fresh device = no stored choice).
     const switchDefault = await page.locator('[data-atlas-graphics-preset-select]').first().inputValue();
     expect(switchDefault, 'quality switch default').toBe(contract.qualitySwitch.default);
+    // Baseline captures still need the native host/bridge — Sparsam after the default assert.
+    await forceAtlasCustomWebglLite(page);
 
     // 1) Stored map data == contract fingerprint (fixed stored data, not a test-only scene).
     const mapsRes = await page.request.get(`/api/v1/worlds/${worldId}/atlas/maps`, { headers: { Origin: origin } });

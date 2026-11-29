@@ -120,6 +120,13 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string; world
   const body = (await worlds.json()) as { worlds?: Array<{ id: string; title?: string; publicId?: string }> };
   const dornhain = (body.worlds ?? []).find((w) => w.title === 'Dornhain');
   expect(dornhain?.publicId).toBeTruthy();
+  await page.addInitScript((key) => {
+    try {
+      localStorage.setItem(key, 'lite');
+    } catch {
+      /* ignore */
+    }
+  }, 'sagatree-atlas-graphics-preset');
   await page.goto(`/library/worlds/${dornhain!.publicId}/map`);
   await expect(page.locator('[data-world-atlas-workbench]').first()).toBeVisible({ timeout: 45_000 });
   const mode3d = page.locator('[data-atlas-surface-mode="3d"]').first();
@@ -127,8 +134,6 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string; world
   await expect(mode3d.or(mode2d)).toBeVisible({ timeout: 60_000 });
   if ((await mode3d.count()) === 0) await page.locator('[data-atlas-surface-toggle]').first().click();
   await expect(mode3d).toBeVisible({ timeout: 60_000 });
-  await waitAtlasReady(page);
-  // Gate G Custom-WebGL evidence / undo probes require native host (Sparsam).
   await forceAtlasCustomWebglLite(page);
   return { worldId: dornhain!.id, worldPublicId: dornhain!.publicId! };
 }
