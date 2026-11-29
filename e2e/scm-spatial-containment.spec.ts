@@ -701,10 +701,23 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     await expect(page.locator('[data-atlas-scm-confirm-summary]').first()).toContainText('Dornhain');
     await page.screenshot({ path: join(EVIDENCE_DIR, 'scm-m1-drag-grow-dialog.png'), animations: 'disabled' });
 
-    // Confirm → ONLY Dornhain grows (Nordreich untouched!). Assert local spatial
-    // state — Host upsert is covered by VS-10 / other SCM persist paths.
+    // Confirm → ONLY Dornhain grows (Nordreich untouched!). Dialog closes when the
+    // pending plan clears; spatial commit may still be in the shared write FIFO —
+    // poll until Dornhain maxX reflects the grow before reading sibling country.
     await page.locator('[data-atlas-scm-confirm]').first().click();
     await expect(dialog).toBeHidden();
+    await expect
+      .poll(
+        async () => {
+          const maxX = await page.evaluate((sid) => {
+            const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
+            return b?.getSpatialState().entities[sid]?.boundsWorld.maxX ?? 0;
+          }, dragPlan!.settlementId);
+          return maxX > dragPlan!.settlementOrigMaxX + 0.1 ? 1 : 0;
+        },
+        { timeout: 20_000, message: 'M-1: Dornhain grew after confirm (FIFO settle)' },
+      )
+      .toBe(1);
 
     const afterDragGrow = await page.evaluate(
       ({ sid, cid }) => {

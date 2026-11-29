@@ -215,10 +215,10 @@ async function waitMultiMapHydrated(page: Page): Promise<SwsBridgeState> {
 }
 
 /**
- * Wait until `g.tav.table` is in pickable rendered ids (visible pivot only) and a
- * deep indoor group has opacity above the pick threshold. Never require
- * `activeMapIds.length >= 6` (keep-coarse may hold ~4) and never use
- * `liveGeometryCount` (terrain alone). VS-08 still confirms `pickAt` after this.
+ * Wait until `g.tav.table` is mounted and the Schankraum (depth ≥6 / taproom)
+ * group is visible enough to contribute pickables. Do **not** accept Taverne
+ * (depth 5) keep-coarse opacity as success. Never require `activeMapIds.length
+ * >= 6` and never use `liveGeometryCount`. VS-08 still confirms `pickAt`.
  */
 async function waitSchankraumGeometryLive(page: Page): Promise<SwsBridgeState> {
   await expect
@@ -229,16 +229,23 @@ async function waitSchankraumGeometryLive(page: Page): Promise<SwsBridgeState> {
           const st = b?.getState();
           if (!st?.ids.includes('g.tav.table')) return 0;
           const ops = st.multiMap.groupOpacities ?? {};
-          // Schankraum is depth ≥5 (Taverne+); pickables require opacity > 0.005.
-          const deepPickable = Object.values(ops).some(
-            (g) => g.depth >= 5 && !g.exiting && g.opacity >= 0.05,
-          );
-          return deepPickable ? 1 : 0;
+          const editorId = st.multiMap.activeEditorMapId;
+          const isSchankraumGroup = (
+            id: string,
+            g: { depth: number; opacity: number; exiting: boolean },
+          ): boolean =>
+            !g.exiting &&
+            g.opacity >= 0.05 &&
+            g.depth >= 6 &&
+            (/taproom|room-/.test(id) || id === editorId);
+
+          if (editorId && ops[editorId] && isSchankraumGroup(editorId, ops[editorId]!)) return 1;
+          return Object.entries(ops).some(([id, g]) => isSchankraumGroup(id, g)) ? 1 : 0;
         });
       },
       {
         timeout: 90_000,
-        message: 'Schankraum pickable (g.tav.table in visible ids + deep opacity≥0.05)',
+        message: 'Schankraum pickable (g.tav.table + depth≥6/taproom opacity≥0.05)',
       },
     )
     .toBe(1);
