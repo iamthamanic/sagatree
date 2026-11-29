@@ -307,7 +307,11 @@ row('soll-ist-matrix', 'PASS', `criteria=${contract.criteria.length} ${JSON.stri
     assert.match(spec, /return 'enforced';/, 'V01 spec: hardware enforced');
     assert.match(spec, /toBeLessThanOrEqual\(budget\)/, 'V01 spec: enforced budget still asserts');
     const g05 = readFileSync(join(root, 'e2e/atl2-g05-gate-g.spec.ts'), 'utf8');
-    assert.match(g05, /const frameBudgetEnforced = renderer\.kind !== 'software-webgl';/, 'Gate G: software WebGL frame p95 informational');
+    assert.match(
+      g05,
+      /const frameBudgetEnforced = renderer\.kind === 'hardware-webgl';/,
+      'Gate G: only hardware WebGL enforces frame p95 (software/lite3d informational)',
+    );
     assert.match(g05, /: p95 <= budgetMs\s*\? 'PASS'\s*: 'FAIL'/, 'Gate G: hardware frame p95 stays a hard budget');
   }
   row('budgets', 'PASS', `tiers=${tiers.join(',')} ciCeiling=${contract.ciSoftwareCeiling.frameP95Ms}ms (software only)`);
