@@ -41,6 +41,7 @@ import {
   buildDungeonGeneratorMeta,
   commitDungeonFeaturesToDoc,
   DEFAULT_ATLAS_BOUNDS,
+  type WorldAtlasBounds,
   dungeonCommitPayloadFromResults,
   dungeonNeedsReforgeConfirm,
   emptyUnifiedCanvasDoc,
@@ -180,6 +181,7 @@ export type UnifiedAtlasCreatePlaceInput = {
 
 export type UnifiedAtlasEditorProps = {
   readonly doc: UnifiedCanvasDoc;
+  readonly mapBounds?: WorldAtlasBounds;
   readonly canEdit: boolean;
   readonly onDocChange: (next: UnifiedCanvasDoc) => void;
   /** Persisted generator_meta.dungeon for reforge guard. */
@@ -485,6 +487,7 @@ function drawStamp(
 
 export function UnifiedAtlasEditor({
   doc,
+  mapBounds,
   canEdit,
   onDocChange: onDocChangeProp,
   dungeonMeta = null,
@@ -2463,7 +2466,7 @@ export function UnifiedAtlasEditor({
             <button
               type="button"
               aria-pressed={!splitView && !topDownSurface}
-              className={`min-h-8 rounded-md px-2.5 text-xs font-semibold transition-colors ${!splitView && !topDownSurface
+              className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${!splitView && !topDownSurface
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-accent'
                 }`}
@@ -2478,7 +2481,7 @@ export function UnifiedAtlasEditor({
               type="button"
               data-atlas-split-toggle
               aria-pressed={splitView}
-              className={`min-h-8 rounded-md px-2.5 text-xs font-semibold transition-colors ${splitView
+              className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${splitView
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-accent'
                 }`}
@@ -2494,7 +2497,7 @@ export function UnifiedAtlasEditor({
               data-atlas-surface-toggle
               aria-pressed={topDownSurface}
               aria-label="Zur Draufsicht wechseln"
-              className={`min-h-8 rounded-md px-2.5 text-xs font-semibold transition-colors ${topDownSurface
+              className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${topDownSurface
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-accent'
                 }`}
@@ -2564,12 +2567,13 @@ export function UnifiedAtlasEditor({
             Dungeon-Vorschau (nicht gespeichert)
           </p>
         ) : null}
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           {splitView ? (
-            <div className="hidden min-h-0 min-w-0 flex-1 lg:flex">
+            <div className="flex min-h-0 min-w-0 flex-1 border-b border-border lg:border-b-0">
               <AtlasSplit2dCanvas
                 doc={lodAwareDisplayDoc}
                 mapScale={mapScale}
+                mapBounds={mapBounds}
                 mapPins={mapPins ?? []}
                 activePlaceId={activePlaceId}
                 onSelectPin={(pin) => {

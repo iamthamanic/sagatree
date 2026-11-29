@@ -7,7 +7,13 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from '@phosphor-icons/react';
-import type { AtlasMapPin, AtlasMapScale, UnifiedCanvasDoc } from '../../../../domains/world/atlas';
+import {
+  DEFAULT_ATLAS_BOUNDS,
+  type AtlasMapPin,
+  type AtlasMapScale,
+  type UnifiedCanvasDoc,
+  type WorldAtlasBounds,
+} from '../../../../domains/world/atlas';
 
 const MATERIAL_FILL: Readonly<Record<string, string>> = {
   wasser: '#1d586c',
@@ -34,6 +40,7 @@ const MATERIAL_STROKE: Readonly<Record<string, string>> = {
 export type AtlasSplit2dCanvasProps = {
   readonly doc: UnifiedCanvasDoc;
   readonly mapScale: AtlasMapScale;
+  readonly mapBounds?: WorldAtlasBounds;
   readonly mapPins: readonly AtlasMapPin[];
   readonly activePlaceId: string | null;
   readonly onSelectPin?: (pin: AtlasMapPin) => void;
@@ -42,6 +49,7 @@ export type AtlasSplit2dCanvasProps = {
 export function AtlasSplit2dCanvas({
   doc,
   mapScale,
+  mapBounds,
   mapPins,
   activePlaceId,
   onSelectPin,
@@ -64,11 +72,14 @@ export function AtlasSplit2dCanvas({
     return () => ro.disconnect();
   }, []);
 
-  // Compute uniform fit transform from [0..1000] world space to canvas pixels.
+  // Compute uniform fit transform from persisted map bounds to canvas pixels.
+  const bounds = mapBounds ?? DEFAULT_ATLAS_BOUNDS;
+  const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
+  const spanY = Math.max(1e-3, bounds.maxY - bounds.minY);
   const pad = 20;
-  const scale = Math.min((size.width - pad * 2) / 1000, (size.height - pad * 2) / 1000);
-  const offX = (size.width - 1000 * scale) / 2;
-  const offY = (size.height - 1000 * scale) / 2;
+  const scale = Math.min((size.width - pad * 2) / spanX, (size.height - pad * 2) / spanY);
+  const offX = (size.width - spanX * scale) / 2 - bounds.minX * scale;
+  const offY = (size.height - spanY * scale) / 2 - bounds.minY * scale;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -104,17 +115,22 @@ export function AtlasSplit2dCanvas({
     ctx.translate(offX, offY);
     ctx.scale(scale, scale);
 
-    // Subtle cartographic grid lines
+    // Subtle cartographic grid lines across persisted bounds
     ctx.strokeStyle = 'rgba(255,255,255,0.06)';
     ctx.lineWidth = 1 / Math.max(0.05, scale);
-    for (let g = 0; g <= 1000; g += 100) {
+    const gridStep = Math.max(100, Math.pow(10, Math.floor(Math.log10(Math.max(spanX, spanY) / 10))));
+    const startX = Math.floor(bounds.minX / gridStep) * gridStep;
+    const startY = Math.floor(bounds.minY / gridStep) * gridStep;
+    for (let gx = startX; gx <= bounds.maxX; gx += gridStep) {
       ctx.beginPath();
-      ctx.moveTo(g, 0);
-      ctx.lineTo(g, 1000);
+      ctx.moveTo(gx, bounds.minY);
+      ctx.lineTo(gx, bounds.maxY);
       ctx.stroke();
+    }
+    for (let gy = startY; gy <= bounds.maxY; gy += gridStep) {
       ctx.beginPath();
-      ctx.moveTo(0, g);
-      ctx.lineTo(1000, g);
+      ctx.moveTo(bounds.minX, gy);
+      ctx.lineTo(bounds.maxX, gy);
       ctx.stroke();
     }
 
@@ -224,7 +240,7 @@ export function AtlasSplit2dCanvas({
     }
 
     ctx.restore();
-  }, [doc, mapScale, offX, offY, scale, size.height, size.width]);
+  }, [bounds.maxX, bounds.maxY, bounds.minX, bounds.minY, doc, mapScale, offX, offY, scale, size.height, size.width, spanX, spanY]);
 
   return (
     <div
