@@ -374,11 +374,14 @@ async function openLayersAndSelectMap(page: Page, mapLabel: string): Promise<voi
   await search.fill(mapLabel);
   await page.waitForTimeout(200);
 
-  const rowBtn = aside.getByRole('button', { name: new RegExp(mapLabel, 'i') }).first();
-  await expect(rowBtn, `layers row for ${mapLabel}`).toBeVisible({ timeout: 15_000 });
-  const editBtn = aside.getByRole('button', { name: new RegExp(`${mapLabel} bearbeiten`, 'i') }).first();
+  // Disjoint exact names — regex `mapLabel` alone also matches `${mapLabel} bearbeiten`.
+  const rowBtn = aside.getByRole('button', { name: mapLabel, exact: true });
+  const editBtn = aside.getByRole('button', { name: `${mapLabel} bearbeiten`, exact: true });
+  await expect(rowBtn.or(editBtn), `layers row/edit for ${mapLabel}`).toBeVisible({ timeout: 15_000 });
   await search.fill('');
-  if ((await editBtn.count()) > 0) {
+  // Prefer explicit document-edit action when present (VS-09 path).
+  await expect(editBtn.or(rowBtn)).toBeVisible({ timeout: 10_000 });
+  if (await editBtn.isVisible()) {
     await editBtn.click();
   } else {
     await rowBtn.click();
