@@ -563,6 +563,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
     };
 
     // 2) Capture blocks from the contract profile matrix (product quality switch, not a runtime hook).
+    // ADR-ST-11: high/balanced remount Three (no `#side` DB nav). Canvas captures + nav drill stay on Sparsam.
     const zoomsFor = (scene: SceneSpec, row: ProfileRow) =>
       row.zoomIds === 'all' ? scene.zoomLevels : scene.zoomLevels.filter((z) => row.zoomIds !== 'all' && row.zoomIds.some((p) => z.id.startsWith(`${p}-`)));
     for (const row of contract.profileMatrix) {
@@ -571,6 +572,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
       await page.waitForTimeout(400);
       await selectProfile(page, row.profile);
       renderers[row.profile] = await detectRenderer(page);
+      if (row.profile !== 'lite') continue;
       const cams = contract.cameras.filter((c) => row.cameras.includes(c.id));
       for (const scene of contract.scenes) {
         await openScene(page, scene);
@@ -647,10 +649,12 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
       const diffRatio = m.diffRatio ?? 1;
       if (diffRatio > contract.tolerances.baselineDrift.maxDiffPixelRatio) baselineDrift.push({ file: c.file, baseline: base, diffRatio });
     }
-    const expectedTotal = contract.profileMatrix.reduce(
-      (n, row) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, row).length * row.cameras.length, 0),
-      0,
-    );
+    const expectedTotal = contract.profileMatrix
+      .filter((row) => row.profile === 'lite')
+      .reduce(
+        (n, row) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, row).length * row.cameras.length, 0),
+        0,
+      );
     const byProfile = Object.fromEntries(
       (['high', 'balanced', 'lite'] as const).map((p) => [p, captures.filter((c) => c.profile === p).length]),
     );
@@ -674,8 +678,15 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
       sameSceneAcrossCameras,
       baselineDrift,
       counts: {
-        desktop: captures.filter((c) => c.viewport === 'desktop' && c.profile === 'balanced').length,
-        expectedDesktop: contract.scenes.reduce((s, sc) => s + sc.zoomLevels.length * contract.cameras.length, 0),
+        desktop: captures.filter((c) => c.viewport === 'desktop' && c.profile === 'lite').length,
+        expectedDesktop: contract.profileMatrix
+          .filter((row) => row.profile === 'lite' && row.viewport === 'desktop')
+          .reduce(
+            (n, row) =>
+              n +
+              contract.scenes.reduce((m, sc) => m + zoomsFor(sc, row).length * row.cameras.length, 0),
+            0,
+          ),
         byProfile,
         expectedTotal,
         total: captures.length,
@@ -685,6 +696,8 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
 
     expect(manifest.counts.desktop).toBe(manifest.counts.expectedDesktop);
     expect(manifest.counts.total).toBe(expectedTotal);
+    expect(renderers.balanced, 'balanced quality switch remounts').toBeTruthy();
+    expect(renderers.high, 'high quality switch remounts').toBeTruthy();
     expect(sameSceneAcrossCameras, 'same mesh set across camera modes').toBeTruthy();
     expect(
       baselineDrift,
