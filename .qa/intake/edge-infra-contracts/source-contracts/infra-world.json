@@ -371,7 +371,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-world-operation-history.ts",
-      "sha256": "edeaad892bd3b95e08466a4e9b8d6cf02997facac309a48e3aeea4fc64079aae"
+      "sha256": "9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6"
     },
     {
       "path": "src/domains/world/atlas/atlas-world-scene-plan.ts",
@@ -2708,8 +2708,8 @@
       "name": "ExecuteSpatialWorldResult",
       "path": "src/domains/world/atlas/atlas-world-operation-history.ts",
       "line": 66,
-      "endLine": 81,
-      "text": "export type ExecuteSpatialWorldResult =\n  | {\n      readonly ok: true;\n      readonly world: SpatialWorldModel;\n      readonly history: SpatialWorldTransactionHistory;\n      readonly appliedChangeCount: number;\n      readonly affectedMapIds: readonly string[];\n    }\n  | {\n      readonly ok: false;\n      readonly world: SpatialWorldModel;\n      readonly history: SpatialWorldTransactionHistory;\n      readonly code: Extract<ApplyWorldOperationResult, { ok: false }>['code'] | 'persist_failed';\n      readonly violations: Extract<ApplyWorldOperationResult, { ok: false }>['violations'];\n      readonly reasonDe: string;\n    };"
+      "endLine": 84,
+      "text": "export type ExecuteSpatialWorldResult =\n  | {\n      readonly ok: true;\n      readonly world: SpatialWorldModel;\n      readonly history: SpatialWorldTransactionHistory;\n      readonly appliedChangeCount: number;\n      readonly affectedMapIds: readonly string[];\n    }\n  | {\n      readonly ok: false;\n      readonly world: SpatialWorldModel;\n      readonly history: SpatialWorldTransactionHistory;\n      readonly code:\n        | Extract<ApplyWorldOperationResult, { ok: false }>['code']\n        | 'persist_failed'\n        | 'stale_world';\n      readonly violations: Extract<ApplyWorldOperationResult, { ok: false }>['violations'];\n      readonly reasonDe: string;\n    };"
     },
     {
       "kind": "TypeAliasDeclaration",
