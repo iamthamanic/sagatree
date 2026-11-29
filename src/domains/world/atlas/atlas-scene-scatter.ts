@@ -46,6 +46,63 @@ export type AtlasScatterPlan = {
   readonly instances: readonly AtlasScatterInstance[];
 };
 
+/** Local-space exclusion used to keep coarse scatter off detailed child maps. */
+export type AtlasScatterExclusionRect = {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+  readonly oriented?: {
+    readonly centerX: number;
+    readonly centerY: number;
+    readonly extentX: number;
+    readonly extentY: number;
+    readonly rotationRad: number;
+  };
+};
+
+/**
+ * True when `(x,y)` falls inside any exclusion (axis-aligned or oriented), including pad.
+ * Oriented broad-phase pad uses `pad * (|cos| + |sin|)` so AABB culling stays conservative
+ * under rotation (Codex P2 / Kody Medium on PR #1331).
+ */
+export function atlasScatterExclusionContains(
+  exclusionRects: ReadonlyArray<AtlasScatterExclusionRect> | undefined,
+  x: number,
+  y: number,
+  pad = 12,
+): boolean {
+  if (!exclusionRects || exclusionRects.length === 0) return false;
+  for (const r of exclusionRects) {
+    if (!r.oriented) {
+      if (x >= r.minX - pad && x <= r.maxX + pad && y >= r.minY - pad && y <= r.maxY + pad) {
+        return true;
+      }
+      continue;
+    }
+    const o = r.oriented;
+    const cos = Math.cos(o.rotationRad);
+    const sin = Math.sin(o.rotationRad);
+    const aabbPad = pad * (Math.abs(cos) + Math.abs(sin));
+    if (
+      x < r.minX - aabbPad ||
+      x > r.maxX + aabbPad ||
+      y < r.minY - aabbPad ||
+      y > r.maxY + aabbPad
+    ) {
+      continue;
+    }
+    const dx = x - o.centerX;
+    const dy = y - o.centerY;
+    const ux = dx * cos + dy * sin;
+    const uy = -dx * sin + dy * cos;
+    if (Math.abs(ux) <= o.extentX + pad && Math.abs(uy) <= o.extentY + pad) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function fnv1a(input: string): number {
   let h = 2166136261;
   for (let i = 0; i < input.length; i += 1) {
@@ -148,45 +205,15 @@ export function buildAtlasSceneScatter(input: {
   /** Optional suggestive terrain relief sampler (x, y) -> world Y elevation. */
   readonly elevationSampler?: (x: number, y: number) => number;
   /** Optional local-space rects reserved for detailed child maps (prevents coarse trees covering settlements). */
-  readonly exclusionRects?: ReadonlyArray<{
-    readonly minX: number;
-    readonly minY: number;
-    readonly maxX: number;
-    readonly maxY: number;
-    readonly oriented?: {
-      readonly centerX: number;
-      readonly centerY: number;
-      readonly extentX: number;
-      readonly extentY: number;
-      readonly rotationRad: number;
-    };
-  }>;
+  readonly exclusionRects?: ReadonlyArray<AtlasScatterExclusionRect>;
 }): AtlasScatterPlan {
   const { doc, seed, mapScale, presetId, elevationSampler, exclusionRects } = input;
   const maxBudget = maxScatterForPreset(presetId);
   const rng = mulberry32(fnv1a(`atl3-d01|${seed}|${mapScale}`));
   const instances: AtlasScatterInstance[] = [];
 
-  const inExclusionRect = (x: number, y: number, pad = 12): boolean => {
-    if (!exclusionRects || exclusionRects.length === 0) return false;
-    for (const r of exclusionRects) {
-      if (x < r.minX - pad || x > r.maxX + pad || y < r.minY - pad || y > r.maxY + pad) {
-        continue;
-      }
-      if (!r.oriented) return true;
-      const o = r.oriented;
-      const dx = x - o.centerX;
-      const dy = y - o.centerY;
-      const cos = Math.cos(o.rotationRad);
-      const sin = Math.sin(o.rotationRad);
-      const ux = dx * cos + dy * sin;
-      const uy = -dx * sin + dy * cos;
-      if (Math.abs(ux) <= o.extentX + pad && Math.abs(uy) <= o.extentY + pad) {
-        return true;
-      }
-    }
-    return false;
-  };
+  const inExclusionRect = (x: number, y: number, pad = 12): boolean =>
+    atlasScatterExclusionContains(exclusionRects, x, y, pad);
 
   if (mapScale === 'world' ? doc.layers.terrain === false : doc.layers.objects === false) {
     return { format: 'atl3-d01-scatter-plan-v1', seed, presetId, maxBudget, instances };

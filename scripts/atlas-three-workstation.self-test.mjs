@@ -108,6 +108,112 @@ const cryptScatter = scatterMod.buildAtlasSceneScatter({
 });
 assert.ok(cryptScatter.instances.every((i) => i.kind === 'rubble'), 'interior scatter only places subtle rubble');
 
+// 2b) Oriented exclusion AABB pad — 0° and 45° (Codex P2 / Kody Medium PR #1331)
+const pad = 12;
+const axisAlignedExclusion = {
+  minX: 100,
+  minY: 100,
+  maxX: 140,
+  maxY: 130,
+  oriented: {
+    centerX: 120,
+    centerY: 115,
+    extentX: 20,
+    extentY: 15,
+    rotationRad: 0,
+  },
+};
+assert.equal(
+  scatterMod.atlasScatterExclusionContains([axisAlignedExclusion], 120, 115, pad),
+  true,
+  '0° oriented exclusion contains its center',
+);
+assert.equal(
+  scatterMod.atlasScatterExclusionContains([axisAlignedExclusion], 120 + 20 + pad - 0.01, 115, pad),
+  true,
+  '0° oriented exclusion contains point inside local +X pad',
+);
+assert.equal(
+  scatterMod.atlasScatterExclusionContains([axisAlignedExclusion], 120 + 20 + pad + 0.5, 115, pad),
+  false,
+  '0° oriented exclusion rejects point beyond local +X pad',
+);
+// At 0°, aabbPad === pad; a point outside axis pad must also fail the broad phase.
+assert.equal(
+  scatterMod.atlasScatterExclusionContains([axisAlignedExclusion], 140 + pad + 1, 115, pad),
+  false,
+  '0° broad-phase pad equals axis pad',
+);
+
+const rot45 = Math.PI / 4;
+const cos45 = Math.cos(rot45);
+const sin45 = Math.sin(rot45);
+const aabbPad45 = pad * (Math.abs(cos45) + Math.abs(sin45));
+assert.ok(aabbPad45 > pad + 4, `45° aabbPad (${aabbPad45}) must exceed axis pad (${pad})`);
+const extX = 20;
+const extY = 10;
+const cx = 230;
+const cy = 230;
+// Tight world AABB of the unpadded oriented rect (matches production scatter callers).
+const halfAabbX = extX * Math.abs(cos45) + extY * Math.abs(sin45);
+const halfAabbY = extX * Math.abs(sin45) + extY * Math.abs(cos45);
+const rotatedExclusion = {
+  minX: cx - halfAabbX,
+  minY: cy - halfAabbY,
+  maxX: cx + halfAabbX,
+  maxY: cy + halfAabbY,
+  oriented: {
+    centerX: cx,
+    centerY: cy,
+    extentX: extX,
+    extentY: extY,
+    rotationRad: rot45,
+  },
+};
+// Local padded corner (extentX+pad, extentY+pad) maps outside AABB+axisPad at 45°,
+// but stays inside AABB+aabbPad — the Codex P2 / Kody Medium regression case.
+const ux = extX + pad - 0.01;
+const uy = extY + pad - 0.01;
+const localHitX = cx + ux * cos45 - uy * sin45;
+const localHitY = cy + ux * sin45 + uy * cos45;
+const axisOnlyWouldCull =
+  localHitX < rotatedExclusion.minX - pad ||
+  localHitX > rotatedExclusion.maxX + pad ||
+  localHitY < rotatedExclusion.minY - pad ||
+  localHitY > rotatedExclusion.maxY + pad;
+assert.equal(
+  axisOnlyWouldCull,
+  true,
+  'regression setup: axis-only pad would incorrectly cull the 45° local-corner probe',
+);
+assert.equal(
+  scatterMod.atlasScatterExclusionContains([rotatedExclusion], localHitX, localHitY, pad),
+  true,
+  '45° oriented exclusion contains padded local-corner probe (requires aabbPad)',
+);
+assert.equal(
+  scatterMod.atlasScatterExclusionContains(
+    [rotatedExclusion],
+    cx + (extX + pad + 2) * cos45 - (extY + pad + 2) * sin45,
+    cy + (extX + pad + 2) * sin45 + (extY + pad + 2) * cos45,
+    pad,
+  ),
+  false,
+  '45° oriented exclusion rejects point beyond padded local corner',
+);
+
+// SCM rollback concurrent-edit guard (Codex P1) — source contract in existing harness
+const workbenchSrc = read('src/app/world/atlas/WorldAtlasWorkbench.tsx');
+const editorSrc = read('src/app/world/atlas/useWorldAtlasEditor.ts');
+assert.ok(
+  workbenchSrc.includes('userEditedRootDuringScm') && workbenchSrc.includes('getLatestCanvasDoc'),
+  'SCM rollback must preserve concurrent root canvas edits via userEditedRootDuringScm',
+);
+assert.ok(
+  editorSrc.includes('getLatestCanvasDoc'),
+  'useWorldAtlasEditor must expose getLatestCanvasDoc for SCM rollback concurrency',
+);
+
 // 3) Terrain sculpt brush dabs
 const raised = brushMod.applyAtlasTerrainSculptDab(worldDoc, {
   x: 500,
@@ -117,8 +223,14 @@ const raised = brushMod.applyAtlasTerrainSculptDab(worldDoc, {
   op: 'raise',
 });
 assert.ok(raised.heightfield, 'sculpt lazily creates canonical heightfield');
-const peakRaised = Math.max(...raised.heightfield.heights);
-assert.ok(peakRaised > 0, `expected raised terrain peak > 0, got ${peakRaised}`);
+const baseHeights = worldDoc.heightfield?.heights ?? null;
+let raisedLift = 0;
+for (let i = 0; i < raised.heightfield.heights.length; i += 1) {
+  const before = baseHeights ? (baseHeights[i] ?? 0) : 0;
+  const delta = raised.heightfield.heights[i] - before;
+  if (delta > raisedLift) raisedLift = delta;
+}
+assert.ok(raisedLift > 0.5, `expected local raise lift > 0.5, got ${raisedLift}`);
 
 const lowered = brushMod.applyAtlasTerrainSculptDab(raised, {
   x: 500,
@@ -127,7 +239,12 @@ const lowered = brushMod.applyAtlasTerrainSculptDab(raised, {
   strength: 12,
   op: 'lower',
 });
-assert.ok(Math.max(...lowered.heightfield.heights) < peakRaised, 'lower op reduces elevation');
+let lowerDrop = 0;
+for (let i = 0; i < raised.heightfield.heights.length; i += 1) {
+  const delta = raised.heightfield.heights[i] - lowered.heightfield.heights[i];
+  if (delta > lowerDrop) lowerDrop = delta;
+}
+assert.ok(lowerDrop > 0.5, `lower op must reduce local elevation (drop=${lowerDrop})`);
 
 // 4) Continuous zoom transitions & scale labels
 assert.ok(zoomMod.formatAtlasSpanLabelDe(450, 'world').includes('km'));

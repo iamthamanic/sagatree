@@ -323,7 +323,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-scene-scatter.ts",
-      "sha256": "22594ba2ee337178cbcbac971c546109e705d03fdb05aa06918cc004430e8989"
+      "sha256": "62f87ca768f44e24f1bec7ccd9b351c4e0f711b1e6fa738907ad79a020724f91"
     },
     {
       "path": "src/domains/world/atlas/atlas-selection.ts",
@@ -2270,6 +2270,14 @@
       "line": 41,
       "endLine": 47,
       "text": "export type AtlasScatterPlan = {\n  readonly format: 'atl3-d01-scatter-plan-v1';\n  readonly seed: string;\n  readonly presetId: AtlasGraphicsPresetId;\n  readonly maxBudget: number;\n  readonly instances: readonly AtlasScatterInstance[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AtlasScatterExclusionRect",
+      "path": "src/domains/world/atlas/atlas-scene-scatter.ts",
+      "line": 50,
+      "endLine": 62,
+      "text": "export type AtlasScatterExclusionRect = {\n  readonly minX: number;\n  readonly minY: number;\n  readonly maxX: number;\n  readonly maxY: number;\n  readonly oriented?: {\n    readonly centerX: number;\n    readonly centerY: number;\n    readonly extentX: number;\n    readonly extentY: number;\n    readonly rotationRad: number;\n  };\n};"
     },
     {
       "kind": "TypeAliasDeclaration",

@@ -444,6 +444,7 @@ export function useWorldAtlasEditor({
   }, []);
 
   const getLatestMap = useCallback(() => mapRef.current, []);
+  const getLatestCanvasDoc = useCallback(() => canvasDocRef.current, []);
 
   /**
    * Serialize any persistence task (regular `saveCanvas` or multi-map SCM transaction)
@@ -1120,6 +1121,7 @@ export function useWorldAtlasEditor({
     updateCanvasDoc,
     syncCanvasDocSilently,
     getLatestMap,
+    getLatestCanvasDoc,
     runSerializedPersist,
     webglRuntime,
     updateWebglRuntime,

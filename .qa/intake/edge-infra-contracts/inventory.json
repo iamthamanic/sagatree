@@ -37742,7 +37742,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-scene-scatter.ts",
-            "sha256": "22594ba2ee337178cbcbac971c546109e705d03fdb05aa06918cc004430e8989"
+            "sha256": "62f87ca768f44e24f1bec7ccd9b351c4e0f711b1e6fa738907ad79a020724f91"
           },
           {
             "path": "src/domains/world/atlas/atlas-selection.ts",
@@ -38106,7 +38106,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "34092e6d0c5e0f16563e24bea31851226eaab744cbcb4746847c19b23189a49e",
+      "sourceContractSha256": "b93f43dafd81b4cdaf87199ac4559a87f729a7cce0b70d1201585225b40bad4a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
