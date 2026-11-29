@@ -1,7 +1,7 @@
 # Composition Gate — atlas-world-zoom-journey
 
 - Feature slug: `atlas-world-zoom-journey`
-- HEAD_SHA: 4f2bb1b7216a75d044789e2e124e6e4730764749
+- HEAD_SHA: 278f37601eca4aa1467672199de505ac20b604b8
 - BASE_SHA: 1490c7854b7d6ee45fdb3cccdaefe73f7d27574c
 - WORKTREE: `feat/atlas-spatial-containment` — Scale-aware macro-deco separation, unified World-Space pins, live focus-chain protection, Ebenen-Drawer auto-scroll, calibrated Scale HUD, `zoomAnchor` settling, plus PR #1331 Codex & Kody review fixes (shared `writeQueueRef` serializing autosave + SCM persistence with `syncCanvasDocSilently` + concurrent-edit preservation in `persistMapMeta`, composed ancestor shear guard, oriented replacement cutouts & scatter exclusions, overlay `localBounds` placement key, preserved oriented `polygonWorld` corners, `deleteMap` anchor protection, numeric `centerX`/`centerY` validation, edge-clamped object `size` preservation, 4-corner local object containment projection, wall/door cutout clipping, oriented terrain overlay sampling)
 - Date: 2026-11-29
