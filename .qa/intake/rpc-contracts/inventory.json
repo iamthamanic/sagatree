@@ -13218,7 +13218,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+            "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
           }
         ],
         "reviewEvidence": {
@@ -13262,7 +13262,7 @@
           "resolution": "host-transport-cut-20",
           "path": "src/infrastructure/project/project-service.ts",
           "line": 1,
-          "sourceSha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6",
+          "sourceSha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97",
           "requestExpression": null,
           "requestKeys": [],
           "callExpression": "/* CUT-20 host transport successor for create_project_session @ src/infrastructure/project/project-service.ts */",
@@ -14375,7 +14375,7 @@
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+          "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
         }
       ],
       "securityDefiner": true
@@ -21752,7 +21752,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+            "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
           }
         ],
         "reviewEvidence": {
@@ -21796,7 +21796,7 @@
           "resolution": "host-transport-cut-20",
           "path": "src/infrastructure/project/project-service.ts",
           "line": 1,
-          "sourceSha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6",
+          "sourceSha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97",
           "requestExpression": null,
           "requestKeys": [],
           "callExpression": "/* CUT-20 host transport successor for ensure_native_starter_project @ src/infrastructure/project/project-service.ts */",
@@ -24551,7 +24551,7 @@
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+          "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
         }
       ],
       "securityDefiner": true
