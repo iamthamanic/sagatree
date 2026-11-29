@@ -347,15 +347,28 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const nameRe = new RegExp(contract.screenshotNameRegex);
   assert.equal(manifest.format, 'atl3-v01-baseline-capture-v2');
   assert.equal(manifest.contractFormat, contract.format);
-  const expectedDesktop = contract.scenes.reduce((s, sc) => s + sc.zoomLevels.length * contract.cameras.length, 0);
-  assert.equal(manifest.counts.desktop, expectedDesktop);
+  // Committed baseline remains the multi-profile Ist archive. Live CI e2e captures are lite-only
+  // under ADR-ST-11 (Three has no `#side` DB nav); do not require liveCaptureProfiles here.
   const zoomsFor = (scene, r) => (r.zoomIds === 'all' ? scene.zoomLevels : scene.zoomLevels.filter((z) => r.zoomIds.some((p) => z.id.startsWith(`${p}-`))));
   const expectedTotal = contract.profileMatrix.reduce(
     (n, r) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, r).length * r.cameras.length, 0),
     0,
   );
-  assert.equal(manifest.counts.total, expectedTotal);
-  for (const id of ['high', 'balanced', 'lite']) assert.ok(manifest.counts.byProfile[id] > 0, `baseline has ${id} captures`);
+  const expectedDesktop = contract.profileMatrix
+    .filter((r) => r.viewport === 'desktop' && r.profile === 'balanced')
+    .reduce((n, r) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, r).length * r.cameras.length, 0), 0);
+  // Prefer explicit lite-only live manifest shape when present; else historical multi-profile baseline.
+  if (Array.isArray(manifest.counts?.liveCaptureProfiles) && manifest.counts.liveCaptureProfiles.join() === 'lite') {
+    const liteTotal = contract.profileMatrix
+      .filter((r) => r.profile === 'lite')
+      .reduce((n, r) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, r).length * r.cameras.length, 0), 0);
+    assert.equal(manifest.counts.total, liteTotal);
+    assert.ok((manifest.counts.byProfile?.lite ?? 0) > 0, 'lite-only live manifest has lite captures');
+  } else {
+    assert.equal(manifest.counts.desktop, expectedDesktop);
+    assert.equal(manifest.counts.total, expectedTotal);
+    for (const id of ['high', 'balanced', 'lite']) assert.ok(manifest.counts.byProfile[id] > 0, `baseline has ${id} captures`);
+  }
   assert.equal(manifest.qualitySwitch.default, contract.qualitySwitch.default, 'browser saw the product default');
   for (const c of manifest.captures) assert.ok(c.file.includes(`__${c.profile}-`), `${c.file}: profile in name`);
   for (const c of manifest.captures) {

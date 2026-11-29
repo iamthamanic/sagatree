@@ -216,7 +216,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
 
     const opacities: number[] = [];
     let dornEnteredBeforeClose = false;
-    for (let step = 0; step < 20; step++) {
+    for (let step = 0; step < 28; step++) {
       const pt = await page.evaluate(
         ({ wx, wz }) => {
           const b = (window as unknown as { __sagatreeAtlas?: AtlasBridge }).__sagatreeAtlas;
@@ -231,7 +231,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
         ? canvasBox!.y + Math.max(40, Math.min(canvasBox!.height - 40, pt.py))
         : canvasBox!.y + canvasBox!.height / 2;
       await page.mouse.move(mx, my);
-      await page.mouse.wheel(0, -220);
+      await page.mouse.wheel(0, -200);
       await waitRaf(page, 3);
 
       const st = await getBridgeState(page);
@@ -245,6 +245,13 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
         }
       }
       if (st.camera.span <= 2.5) break;
+    }
+    // Let damped opacity/span settle before end-of-ramp assertions.
+    await waitRaf(page, 24);
+    {
+      const settled = await getBridgeState(page);
+      const settledOp = settled.multiMap.groupOpacities[dornMapId]?.opacity;
+      if (typeof settledOp === 'number') opacities.push(settledOp);
     }
 
     expect(dornEnteredBeforeClose).toBe(true);

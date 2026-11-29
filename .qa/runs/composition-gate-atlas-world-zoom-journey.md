@@ -7,7 +7,7 @@
 - Date: 2026-11-29
 - Verdict: CLEAR
 - Acceptance tier: hardware-WebGL browser E2E (`atlas-world-zoom-journey.spec.ts` 1/1, `scm-spatial-containment.spec.ts` 4/4), `sws-write-guards.self-test` (19/19), `scm-invariants.self-test` (11/11), `scm-propagation.self-test` (5/5), `atlas-camera-anchor.self-test` (10/10), `npm run lint`, `npm run typecheck`, and full `npm run test-gate` verified (see `.qa/runs/atlas-scale-labels-pass.md`)
-- Deferred integration: None for this pass (`5c7cab392..95d795058` introduced zero new backend, persistence, API, or migration hops); tablet/phone native hardware R05 (#1270), Q01 (#1300), and ATL4 biome-painting persistence (#1308/#1310) remain separate follow-up epics
+- Deferred integration: None for this pass — PR range `1490c7854..HEAD` includes composed Host write hops in `server/src/modules/world/internal/world-atlas-store.ts` (SCM parentAnchor Zod + cycle checks + oriented containment persistence) already listed in Hop chain; tablet/phone native hardware R05 (#1270), Q01 (#1300), and ATL4 biome-painting persistence (#1308/#1310) remain separate follow-up epics
 
 ## Event
 
@@ -16,7 +16,7 @@
 
 ## Hop chain
 
-1. **Producer:** existing Host atlas map read/write routes (`useWorldAtlasEditor` + `worldAtlasService.upsertMap` with optimistic revision checks) — unchanged by commits `5c7cab392..95d795058`.
+1. **Producer:** Host atlas map read/write routes (`useWorldAtlasEditor` + `worldAtlasService.upsertMap` with optimistic revision checks) + `server/src/modules/world/internal/world-atlas-store.ts` (parentAnchor Zod validation, SQLite `json_extract` cycle guards, oriented SCM containment writes) — owner-scoped persistence hop for this PR.
 2. **Domain:** `atlas-map-pins.ts` (`buildAtlasWorldPins` + shallowest owner), `atlas-label-hierarchy.ts` (projection-driven world label hierarchy + locked focused pin), `atlas-world-scene-plan.ts` (live camera focus chain priority over stale off-screen targets + `resolveWorldCalibrationMetersPerUnit`), `map-frame.ts` (`extractMapCalibrationMetersPerUnit`) — pure TypeScript, zero React/Three/Host.
 3. **Infrastructure Renderer:** `atlas-three-scene.ts` (cartographic macro markers on `depth 1..3`, slim macro routes/rivers, zero macro giant scatter), `atlas-three-multimap.ts` (2-channel `macroOverlayOpacity` → `0` + `waterOpacity` river handoff), `atlas-three-camera.ts` (`computeVisibleGroundSpanWu` + calibrated/uncalibrated truthful `formatAtlasTruthfulScaleHud`), `atlas-three-runtime.ts` (ground-anchored pin projection with `projectedSpanPx`, `damped.settled` full `view`/`targetView`/`y` sync before clearing `zoomAnchor`) — single productive Three.js engine, zero `clearRoot()`, `ownPerMapTerrainCount === 0`.
 4. **UI/Workstation:** `WorldAtlasWorkbench.tsx` + `UnifiedAtlasEditor.tsx` + `AtlasNative3dEditor.tsx` + `AtlasThreeWorkstation.tsx` — unified World-Space pins, `stageRef` wheel passthrough over pins, `pointer-events-none` on pins during edit tools, container-only `Ebenen` drawer auto-scroll (`window.scrollY === 0`), calibrated Scale HUD.
