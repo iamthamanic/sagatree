@@ -26,6 +26,7 @@ import {
   atlasWorldId,
   focusAtlasNavTitle,
   openAtlasWorldRoot,
+  forceAtlasCustomWebglLite,
   openDornhainAtlas3d,
   waitAtlas3dReady,
 } from './helpers/atlas-host';
@@ -45,7 +46,14 @@ const GOLDEN_TITLES = {
 } as const;
 /** Room scale has no own product map: it is the building map at a room camera span. */
 const ROOM_SPAN_MAX = 120;
-const GOLDEN_TAVERN_OBJECT_IDS = ['g.tav.table', 'g.tav.chair-a', 'g.tav.chair-b', 'g.tav.barrel'];
+const GOLDEN_TAVERN_OBJECT_IDS = [
+  'g.tav.table',
+  'g.tav.chair-a',
+  'g.tav.chair-b',
+  'g.tav.barrel',
+  'g.tav.lantern',
+  'g.tav.rug',
+];
 
 type AtlasMapRow = { readonly id: string; readonly title: string; readonly revision: number };
 type CanvasObject = { readonly id: string; readonly type: string };
@@ -286,6 +294,8 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
 
       await page.reload();
       await expect(page.locator('[data-world-atlas-workbench]').first()).toBeVisible({ timeout: 45_000 });
+      // Reload clears Sparsam seed — re-assert native host before 3D continuity checks.
+      await forceAtlasCustomWebglLite(page);
       await toSurface(page, '3d');
       await drillToTavern(page);
       expect((await atlasBridgeState(page))?.props, '3D props after reload').toBe(editedIds.length);

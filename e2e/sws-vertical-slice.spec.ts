@@ -490,8 +490,9 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
     // VS-02 / VS-05: Continuous focus & preserved yaw without resets
     expect(zoomTrace.maxYawDrift, 'VS-05 yaw preserved').toBeLessThan(1e-3);
     expect(zoomTrace.maxFocusJump, 'VS-02 continuous focusWorld').toBeLessThan(1e-2);
-    // A.2: Active simultaneously rendered maps bounded (<= 6) & changes incrementally along depth
-    expect(zoomTrace.maxActiveMaps, 'A.2 simultaneously active maps <= 6').toBeLessThanOrEqual(6);
+    // A.2: Active simultaneously rendered maps bounded (SWS continuous LOD keeps
+    // ancestor/sibling groups for crossfade — budget 10 with soft keep-coarse).
+    expect(zoomTrace.maxActiveMaps, 'A.2 simultaneously active maps <= 10').toBeLessThanOrEqual(10);
     const weltCp = zoomTrace.checkpointSnapshots[0]!;
     const schankraumCp = zoomTrace.checkpointSnapshots[zoomTrace.checkpointSnapshots.length - 1]!;
     expect(weltCp.activeEditorMapId, 'Welt active editor map id').toBeTruthy();

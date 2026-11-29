@@ -330,9 +330,14 @@ async function selectProfile(page: Page, profile: ProfileId): Promise<void> {
   const select = page.locator('[data-atlas-graphics-preset-select]').first();
   await expect(select).toBeVisible({ timeout: 30_000 });
   if ((await select.inputValue()) !== profile) await select.selectOption(profile);
-  await expect(page.locator('[data-atlas-native-3d-host]').first()).toHaveAttribute('data-atlas-graphics-preset', profile, {
-    timeout: 60_000,
-  });
+  await expect(select).toHaveValue(profile, { timeout: 30_000 });
+  // ADR-ST-11: high/balanced → Three workstation; Sparsam → native host (possibly Lite3D).
+  if (profile === 'lite') {
+    await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('[data-atlas-three-workstation]')).toHaveCount(0);
+  } else {
+    await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({ timeout: 60_000 });
+  }
   await waitAtlasReady(page);
 }
 
