@@ -626,12 +626,34 @@ export function projectSpatialOperationToMapUpdates(input: {
         const cy = round6((minY + maxY) / 2);
         const maxAllowedX = Math.max(1e-3, Math.floor(Math.min(cx - parentBounds.minX, parentBounds.maxX - cx) * 1_000_000) / 1_000_000);
         const maxAllowedY = Math.max(1e-3, Math.floor(Math.min(cy - parentBounds.minY, parentBounds.maxY - cy) * 1_000_000) / 1_000_000);
-        const extX = Math.max(1, Math.min(round6((maxX - minX) / 2), maxAllowedX));
-        const extY = Math.max(1, Math.min(round6((maxY - minY) / 2), maxAllowedY));
-        const uniformExt =
-          Math.abs(node.parentAnchor.rotationRad) > 1e-9
-            ? Math.min(Math.max(extX, extY), maxAllowedX, maxAllowedY)
-            : null;
+        const rot = node.parentAnchor.rotationRad;
+        let extX: number;
+        let extY: number;
+        let uniformExt: number | null = null;
+        if (Math.abs(rot) > 1e-9) {
+          // Unrotate parent-local corners into the child anchor's own oriented frame so an
+          // unchanged 45°-rotated square recovers its exact extent instead of inflating by √2.
+          const cos = Math.cos(rot);
+          const sin = Math.sin(rot);
+          let maxUx = 0;
+          let maxUy = 0;
+          for (const c of localCorners) {
+            const dx = c.x - cx;
+            const dy = c.y - cy;
+            const ux = Math.abs(dx * cos + dy * sin);
+            const uy = Math.abs(-dx * sin + dy * cos);
+            if (ux > maxUx) maxUx = ux;
+            if (uy > maxUy) maxUy = uy;
+          }
+          const rotFactor = Math.max(1, Math.abs(cos) + Math.abs(sin));
+          const maxAllowedRot = Math.max(1e-3, Math.floor((Math.min(maxAllowedX, maxAllowedY) / rotFactor) * 1_000_000) / 1_000_000);
+          extX = Math.max(1, Math.min(round6(maxUx), maxAllowedRot));
+          extY = Math.max(1, Math.min(round6(maxUy), maxAllowedRot));
+          uniformExt = Math.min(Math.max(extX, extY), maxAllowedRot);
+        } else {
+          extX = Math.max(1, Math.min(round6((maxX - minX) / 2), maxAllowedX));
+          extY = Math.max(1, Math.min(round6((maxY - minY) / 2), maxAllowedY));
+        }
         const nextAnchor: ParentSpatialAnchor = {
           ...node.parentAnchor,
           centerX: cx,

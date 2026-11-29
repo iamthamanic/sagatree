@@ -4,7 +4,7 @@
   "localId": "MIG-002",
   "result": "PASS",
   "githubClosed": true,
-  "mergeRef": "PR #860 \u2192 main (after #782)",
+  "mergeRef": "PR #860 → main (after #782)",
   "note": "Inventories regenerated after ADR-ST-11 (#1296) hardware + owner gates passed and Dungeon-Generator Werkzeuge move; edge inventory sha256 refreshed.",
   "checks": [
     {
@@ -23,7 +23,7 @@
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "8c9f58793955689d8e6cb84b730b978ea62d20b48b667a8db365d1d058491bdd"
+      "sha256": "f3a1f2168b2eb6f0168e9f42cd8813405fb9bf152498015479b271dac4550a8f"
     }
   ],
   "testedCommit": "361d3bd31d8f9cc7bf1918dda2c5d25b174eaab1"

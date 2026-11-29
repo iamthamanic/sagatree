@@ -331,7 +331,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-spatial-containment.ts",
-      "sha256": "b4d0dd0186856c2df5adb7cbaa58743ec9e786deb9726b281fbaa7966594e8f7"
+      "sha256": "b11c9049640b309ae87aa716d425c4a7acbd98482991ab66360af1c41cbf9121"
     },
     {
       "path": "src/domains/world/atlas/atlas-spatial-edit-prefs.ts",
@@ -343,7 +343,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-spatial-world-bridge.ts",
-      "sha256": "5c6b9b6abd8a5aa8df0f6105ca7f6e51ba0bc2a0019b0db7fbafc334752ebc4d"
+      "sha256": "82e7f92a0b1c37678d8b411f34379635d04a26294996a364513730c2fb2739b3"
     },
     {
       "path": "src/domains/world/atlas/atlas-terrain-mesh.ts",

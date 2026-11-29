@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b93f43dafd81b4cdaf87199ac4559a87f729a7cce0b70d1201585225b40bad4a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `44547f7363d15678cf0f95b8c63b34000e6732817d7f21fd320dbcb5760f2540`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6320,10 +6320,10 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
 | `src/domains/world/atlas/atlas-scene-scatter.ts` | `62f87ca768f44e24f1bec7ccd9b351c4e0f711b1e6fa738907ad79a020724f91` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
-| `src/domains/world/atlas/atlas-spatial-containment.ts` | `b4d0dd0186856c2df5adb7cbaa58743ec9e786deb9726b281fbaa7966594e8f7` |
+| `src/domains/world/atlas/atlas-spatial-containment.ts` | `b11c9049640b309ae87aa716d425c4a7acbd98482991ab66360af1c41cbf9121` |
 | `src/domains/world/atlas/atlas-spatial-edit-prefs.ts` | `7248152b93c7b0c2748b1682bb12fd174ac64b88fda12f0d0cca588c4a21ee1c` |
 | `src/domains/world/atlas/atlas-spatial-propagation.ts` | `61720d09fcf09248c30f2d6ab17181e0968f0aacaf88b1823da30b660bd45abb` |
-| `src/domains/world/atlas/atlas-spatial-world-bridge.ts` | `5c6b9b6abd8a5aa8df0f6105ca7f6e51ba0bc2a0019b0db7fbafc334752ebc4d` |
+| `src/domains/world/atlas/atlas-spatial-world-bridge.ts` | `82e7f92a0b1c37678d8b411f34379635d04a26294996a364513730c2fb2739b3` |
 | `src/domains/world/atlas/atlas-terrain-mesh.ts` | `76aa0ae181cc9817561db31f6b5ccea8cac0a22b73fa46e6292b022b53978ba7` |
 | `src/domains/world/atlas/atlas-tool-registry.ts` | `be0492bd7d71f1dafa260c6a1a75165f8c587bd1f55d3178f96fbd67ac5988af` |
 | `src/domains/world/atlas/atlas-webgl-write-retire.ts` | `baf40e97aaa9c74c873f3919e72b4d9049e8c7781566ed58ce52ccf2f168ce69` |
