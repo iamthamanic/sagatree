@@ -820,9 +820,9 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
     // Allow remaining located child HTTP fetches to settle before the deep jump.
     await page.waitForTimeout(2500);
 
-    // 1. VS-08: Multi-Map raycast directly on World root hits `g.tav.table` inside Schankraum!
-    // Jump-cut to table span, wait for activeMapIds chain, then poll pick (software CI needs
-    // more than 6 rAF frames for deep LOD + source mount).
+    // 1. VS-08: Multi-Map raycast hits `g.tav.table` inside Schankraum.
+    // Walk the VS-01 LOD ladder (no jump-cut): software CI often keeps only ~4 activeMapIds
+    // on a direct span=0.08 jump and never mounts taproom geometry.
     const tableView = {
       mode: 'diorama-oblique' as const,
       x: ref.tableWorld.x,
@@ -831,11 +831,26 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
       yawRad: 0.42,
       pitchRad: 1.05,
     };
-    await page.evaluate((v) => {
-      const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
-      if (!b) throw new Error('__sagatreeAtlas missing');
-      b.setView(v, false);
-    }, tableView);
+    const zoomLadder = [
+      { x: ref.world.x, z: ref.world.y, span: 500 },
+      { x: ref.westmark.x, z: ref.westmark.y, span: 160 },
+      { x: ref.nordreich.x, z: ref.nordreich.y, span: 40 },
+      { x: ref.dornhain.x, z: ref.dornhain.y, span: 2.5 },
+      { x: ref.taverne.x, z: ref.taverne.y, span: 0.25 },
+      { x: ref.tableWorld.x, z: ref.tableWorld.y, span: 0.08 },
+    ] as const;
+    for (const stop of zoomLadder) {
+      await page.evaluate((v) => {
+        const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
+        if (!b) throw new Error('__sagatreeAtlas missing');
+        b.setView(
+          { mode: 'diorama-oblique', x: v.x, z: v.z, span: v.span, yawRad: 0.42, pitchRad: 1.05 },
+          false,
+        );
+      }, stop);
+      await waitRafFrames(page, 4);
+      await page.waitForTimeout(200);
+    }
     // Prefer in-world Schankraum pin focus (sets focusTargetMapId / SSE path) when the HUD shows it.
     const schankraumPin = page
       .locator('[data-atlas-three-workstation]')
