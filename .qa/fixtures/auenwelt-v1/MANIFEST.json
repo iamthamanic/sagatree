@@ -1,0 +1,31 @@
+{
+  "packageId": "auenwelt.v1",
+  "title": "Auenwelt",
+  "dataVersion": "1.0.0",
+  "origin": "original_authored_fixture",
+  "sourceZip": "02_IMPORTIERBARE_TESTWELT.zip",
+  "sourceWorldId": "auenwelt-v1",
+  "scope": "vertical_slice_first",
+  "sliceSha256": "67e22e10cd87e13dfb780c4c23cbe8f527a2ed21845958d6cb189e49569de6f7",
+  "files": {
+    "worldSlice": "world-slice.json",
+    "canvasIndex": "canvas-index-slice.json",
+    "rolePlacement": "role-placement.json",
+    "unifiedCanvas": [
+      "unified-canvas/p01-b01-fm1.json",
+      "unified-canvas/p01-b01-f0.json",
+      "unified-canvas/p01-b01-f1.json"
+    ]
+  },
+  "productJourney": [
+    "Auenwelt",
+    "Brückefurt",
+    "Herberge am Fluss",
+    "Gastraum"
+  ],
+  "notes": [
+    "Full world.json (4.5MB) + 278 canvases remain in the source zip; Phase B vendors the vertical slice for product import.",
+    "Display names follow Phase B journey; stable sourceIds stay Brueckenstadt/Zur Bruecke/Schankraum.",
+    "Dornhain golden seeds untouched; Auenwelt is owner-scoped opt-in provision only."
+  ]
+}

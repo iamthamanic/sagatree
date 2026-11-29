@@ -616,6 +616,18 @@ function checkRpcSagaProvision() {
   );
 }
 
+function checkAuenweltProvision() {
+  console.log('Auenwelt Phase B: owner-scoped provision + crosswalk idempotency...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/auenwelt-provision.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkRpcSessionRuntime() {
   console.log('RPC-SESSION-RUNTIME (#867): apply/snapshot/presence facades...');
   execFileSync(
@@ -4310,6 +4322,7 @@ checkMig313WorldAdapter();
 checkRpcSagaAuthoring();
 checkRpcSagaVersionRead();
 checkRpcSagaProvision();
+checkAuenweltProvision();
 checkRpcSessionRuntime();
 checkRpcWorldMap();
 checkRpcAtlasMaps();

@@ -809,6 +809,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
             world,
             permissions,
             session: sessionPorts,
+            db,
             // FE-HOST-10: each remote demo user gets an owned Dornhain copy
             // (solo-link alone cannot cover admin + player).
             ensureOwnedDornhainStarter: (ownerUserId) => {

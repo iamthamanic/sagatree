@@ -6,3 +6,4 @@ export * from './contracts';
 export * from './worldModuleRegistry';
 export * from './places';
 export * from './hierarchy';
+export * from './auenwelt';

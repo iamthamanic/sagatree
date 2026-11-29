@@ -1,0 +1,67 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {
+      "dornhainSource": "npc.innkeeper",
+      "displayName": "Wirtin Mara",
+      "role": "innkeeper",
+      "targetRoomSourceId": "p01-b01-f0-r01",
+      "targetLabel": "Gastraum",
+      "note": "Role match innkeeper → Herberge Schankraum/Gastraum"
+    },
+    {
+      "dornhainSource": "npc.guard",
+      "displayName": "Stadtwache Torm",
+      "role": "guard",
+      "targetPlaceSourceId": "p01",
+      "targetLabel": "Brückefurt",
+      "note": "Settlement/gate context; no invented story"
+    },
+    {
+      "dornhainSource": "npc.bandit-a",
+      "displayName": "Bandit Rusk",
+      "role": "bandit",
+      "placement": "unlocated",
+      "note": "No matching forest/camp node in vertical slice — left unlocated"
+    },
+    {
+      "dornhainSource": "npc.bandit-b",
+      "displayName": "Banditin Vexa",
+      "role": "bandit",
+      "placement": "unlocated",
+      "note": "No matching forest/camp node in vertical slice — left unlocated"
+    },
+    {
+      "dornhainSource": "dh-mon-bandit",
+      "displayName": "Whisper Road Bandit",
+      "role": "bandit_monster",
+      "placement": "unlocated",
+      "note": "Honest unlocated until forest context imported"
+    },
+    {
+      "dornhainSource": "dh-mon-wolf",
+      "displayName": "Dornhain Timber Wolf",
+      "role": "beast",
+      "placement": "unlocated",
+      "note": "Honest unlocated"
+    }
+  ],
+  "pregens": [
+    {
+      "dornhainSource": "dh-ch-warrior",
+      "copy": true
+    },
+    {
+      "dornhainSource": "dh-ch-scout",
+      "copy": true
+    },
+    {
+      "dornhainSource": "dh-ch-diplomat",
+      "copy": true
+    },
+    {
+      "dornhainSource": "dh-ch-mystic",
+      "copy": true
+    }
+  ]
+}

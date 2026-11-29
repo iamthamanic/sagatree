@@ -120,6 +120,34 @@ export async function ensureHostNativeStarterProject(slug?: string | null): Prom
   );
 }
 
+export type HostAuenweltProvisionDto = {
+  readonly created?: boolean;
+  readonly worldId?: string;
+  readonly worldPublicId?: string;
+  readonly projectId?: string;
+  readonly projectPublicId?: string;
+  readonly sagaId?: string;
+  readonly journey?: readonly string[];
+  readonly counts?: {
+    readonly created?: number;
+    readonly reused?: number;
+    readonly byKind?: Readonly<Record<string, number>>;
+  };
+  readonly rolePlacementNotes?: readonly string[];
+};
+
+/** Phase B — opt-in Auenwelt test saga (Dornhain remains default). */
+export async function provisionHostAuenweltTestSaga(
+  dryRun = false,
+): Promise<HostAuenweltProvisionDto> {
+  return hostMutateJson(
+    '/api/v1/projects/provision-auenwelt',
+    'POST',
+    { dryRun },
+    'Auenwelt konnte nicht provisioniert werden',
+  );
+}
+
 export type HostProjectSessionDto = {
   readonly id: string;
   readonly projectId: string;

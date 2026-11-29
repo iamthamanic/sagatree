@@ -24,6 +24,11 @@ import { list_saga_member_permission_state } from '../commands/list_saga_member_
 import { set_my_project_character } from '../commands/set_my_project_character.ts';
 import { set_saga_binding_reveal } from '../commands/set_saga_binding_reveal.ts';
 import { set_saga_member_bundle } from '../commands/set_saga_member_bundle.ts';
+import {
+  provision_auenwelt_test_saga,
+  type ProvisionAuenweltInput,
+} from '../commands/provision_auenwelt_test_saga.ts';
+import type { HostDatabase } from '../../persistence/index.ts';
 
 export type ProjectInfraResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -98,6 +103,11 @@ export type ProjectInfraPorts = {
     memberId: string,
     bundleId: string,
   ) => ProjectInfraResult<Readonly<Record<string, unknown>>>;
+  /** Phase B — owner-scoped Auenwelt provision (opt-in; never auto-bootstrap). */
+  readonly provisionAuenweltTestSaga: (
+    actor: Actor,
+    input?: ProvisionAuenweltInput,
+  ) => ProjectInfraResult<Readonly<Record<string, unknown>>>;
 };
 
 function mapJoin(
@@ -170,6 +180,8 @@ export function createProjectInfraPorts(deps: {
     readonly projectId: string;
     readonly created: boolean;
   };
+  /** Required for Auenwelt provision (SQLite crosswalk + atlas writes). */
+  readonly db?: HostDatabase;
 }): ProjectInfraPorts {
   const createSession = create_project_session(deps.session);
   const ensureStarter = ensure_native_starter_project({
@@ -177,6 +189,9 @@ export function createProjectInfraPorts(deps: {
     project: deps.project,
     world: deps.world,
   });
+  const provisionAuenwelt = deps.db
+    ? provision_auenwelt_test_saga({ db: deps.db })
+    : null;
   const getPerms = get_my_saga_permissions({ permissions: deps.permissions });
   const getLore = get_saga_lore_timeline(deps.saga);
   const getOverview = get_saga_overview(deps.saga);
@@ -241,6 +256,12 @@ export function createProjectInfraPorts(deps: {
       mapOkValue(setReveal(actor, projectId, bindingId, reveal)),
     setSagaMemberBundle: (actor, projectId, memberId, bundleId) =>
       mapOkValue(setBundle(actor, projectId, memberId, bundleId)),
+    provisionAuenweltTestSaga: (actor, input) => {
+      if (!provisionAuenwelt) return { ok: false, error: 'store-unavailable' };
+      const result = provisionAuenwelt(actor, input ?? {});
+      if (!result.ok) return { ok: false, error: result.error };
+      return { ok: true, value: result.value };
+    },
   };
 }
 
@@ -263,5 +284,6 @@ export function createProjectInfraPortsStub(): ProjectInfraPorts {
     setMyProjectCharacter: fail,
     setSagaBindingReveal: fail,
     setSagaMemberBundle: fail,
+    provisionAuenweltTestSaga: fail,
   };
 }
