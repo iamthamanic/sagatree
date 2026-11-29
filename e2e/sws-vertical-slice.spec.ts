@@ -376,9 +376,13 @@ async function openLayersAndSelectMap(page: Page, mapLabel: string): Promise<voi
 
   const rowBtn = aside.getByRole('button', { name: new RegExp(mapLabel, 'i') }).first();
   await expect(rowBtn, `layers row for ${mapLabel}`).toBeVisible({ timeout: 15_000 });
-  await rowBtn.click();
-
+  const editBtn = aside.getByRole('button', { name: new RegExp(`${mapLabel} bearbeiten`, 'i') }).first();
   await search.fill('');
+  if ((await editBtn.count()) > 0) {
+    await editBtn.click();
+  } else {
+    await rowBtn.click();
+  }
   await waitAtlas3dReady(page);
   await waitRafFrames(page, 4);
 }
