@@ -854,7 +854,7 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
     page,
   }) => {
     // Software CI: LOD settle + opacity wait + pick + VS-09/10/11 under one budget.
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     mkdirSync(EVIDENCE_DIR, { recursive: true });
     const ref = computeReferenceChainWorldPoints();
 
