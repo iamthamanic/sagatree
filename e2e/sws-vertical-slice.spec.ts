@@ -808,7 +808,9 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
   test('VS-08/09/10/11: Multi-Map raycast pick, 3D move, Undo/Redo, Host upsertMap persist & reload', async ({
     page,
   }) => {
-    test.setTimeout(180_000);
+    // Software CI: VS-08 geometry+pick polls (≤60s+90s) must leave room for VS-09/10/11
+    // (edit, persist 20s, reload 45s, doc poll 20s) under one shared budget.
+    test.setTimeout(360_000);
     mkdirSync(EVIDENCE_DIR, { recursive: true });
     const ref = computeReferenceChainWorldPoints();
 
