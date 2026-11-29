@@ -4,6 +4,7 @@
  * Location: scripts/scm-invariants.self-test.mjs
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
@@ -575,4 +576,34 @@ let passed = 0;
   passed += 1;
 }
 
-console.log(`✓ scm-invariants.self-test: ${passed}/11 (INV-1..6, SCM-08, Default World, M-2 clipping, restore grow-confirm, archive+freeland persistence)`);
+{
+  // Workbench wiring: SCM commit/undo/redo share editor FIFO; no pre-queue content-key /
+  // history-length stale reject (queued undo must compose after a prior FIFO commit).
+  const workbenchSrc = readFileSync(
+    join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'),
+    'utf8',
+  );
+  assert.ok(
+    workbenchSrc.includes('editor.runSerializedPersist(task)'),
+    'SCM enqueuePersist must share editor.runSerializedPersist FIFO',
+  );
+  assert.ok(
+    workbenchSrc.includes('commitPlan: async (plan: WorldOperationPlan)'),
+    'commitPlan wiring present',
+  );
+  assert.ok(workbenchSrc.includes('undo: async ()'), 'undo wiring present');
+  assert.ok(workbenchSrc.includes('redo: async ()'), 'redo wiring present');
+  assert.equal(
+    workbenchSrc.includes('spatialWorldContentKey'),
+    false,
+    'no full-world JSON content-key stale guard (perf + false stale on FIFO compose)',
+  );
+  assert.equal(
+    workbenchSrc.includes("code: 'stale_world'"),
+    false,
+    'workbench must not reject queued SCM steps as stale_world',
+  );
+  passed += 1;
+}
+
+console.log(`✓ scm-invariants.self-test: ${passed}/12 (INV-1..6, SCM-08, Default World, M-2 clipping, restore grow-confirm, archive+freeland persistence, FIFO wiring)`);

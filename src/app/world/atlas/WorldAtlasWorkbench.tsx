@@ -987,14 +987,6 @@ export function WorldAtlasWorkbench({
     [editor],
   );
 
-  /** Content signature — ignore object identity so autosave rehydration of the same geometry is not stale. */
-  const spatialWorldContentKey = useCallback((world: SpatialWorldModel): string => {
-    return JSON.stringify({
-      rootTopographyId: world.rootTopographyId,
-      entities: world.entities,
-    });
-  }, []);
-
   const spatialContainment: AtlasSpatialContainmentAdapter | null = useMemo(() => {
     if (!spatialWorld) return null;
     return {
@@ -1003,47 +995,32 @@ export function WorldAtlasWorkbench({
       canRedo: canRedoSpatialWorld(spatialHistory),
       planIntent: (intent: SpatialEditIntent) =>
         planPropagation(spatialWorldRef.current ?? spatialWorld, intent),
+      // All SCM mutations apply against the *current* world/history inside the shared
+      // editor FIFO (no pre-queue content/history snapshot). Prior FIFO ops naturally
+      // compose; executeSpatialWorldOperation / undo / redo fail closed if inapplicable.
       commitPlan: async (plan: WorldOperationPlan) => {
-        const expectedWorld = spatialWorldRef.current ?? spatialWorld;
-        const expectedHistory = spatialHistoryRef.current;
-        const expectedKey = spatialWorldContentKey(expectedWorld);
-        const expectedPastLen = expectedHistory.past.length;
-        const expectedFutureLen = expectedHistory.future.length;
-        const preSnapshots = captureMapSnapshots(plan.affectedMapIds);
         return enqueuePersist(async () => {
           const curWorld = spatialWorldRef.current ?? spatialWorld;
           const curHistory = spatialHistoryRef.current;
-          const contentChanged = spatialWorldContentKey(curWorld) !== expectedKey;
-          const historyChanged =
-            curHistory.past.length !== expectedPastLen ||
-            curHistory.future.length !== expectedFutureLen;
-          if (contentChanged || historyChanged) {
-            return {
-              ok: false as const,
-              world: curWorld,
-              history: curHistory,
-              code: 'stale_world' as const,
-              violations: [],
-              reasonDe:
-                'Vorherige Raum-Transaktion hat den Weltzustand geändert oder zurückgesetzt — bitte Bearbeitung erneut ausführen.',
-            };
-          }
+          const preSnapshots = captureMapSnapshots(plan.affectedMapIds);
           const exec = executeSpatialWorldOperation(curWorld, curHistory, plan, preSnapshots);
           if (!exec.ok) return exec;
+          const rollbackWorld = curWorld;
+          const rollbackHistory = curHistory;
           spatialWorldRef.current = exec.world;
           spatialHistoryRef.current = exec.history;
           setSpatialWorld(exec.world);
           setSpatialHistory(exec.history);
           const persistRes = await persistProjectedMapUpdates(exec.world, plan);
           if ('reasonDe' in persistRes) {
-            spatialWorldRef.current = expectedWorld;
-            spatialHistoryRef.current = expectedHistory;
-            setSpatialWorld(expectedWorld);
-            setSpatialHistory(expectedHistory);
+            spatialWorldRef.current = rollbackWorld;
+            spatialHistoryRef.current = rollbackHistory;
+            setSpatialWorld(rollbackWorld);
+            setSpatialHistory(rollbackHistory);
             return {
               ok: false as const,
-              world: expectedWorld,
-              history: expectedHistory,
+              world: rollbackWorld,
+              history: rollbackHistory,
               code: 'persist_failed' as const,
               violations: [],
               reasonDe: persistRes.reasonDe,
@@ -1053,19 +1030,9 @@ export function WorldAtlasWorkbench({
         });
       },
       undo: async () => {
-        const expectedWorld = spatialWorldRef.current ?? spatialWorld;
-        const expectedHist = spatialHistoryRef.current;
-        const expectedKey = spatialWorldContentKey(expectedWorld);
-        const expectedPastLen = expectedHist.past.length;
-        const expectedFutureLen = expectedHist.future.length;
-        if (!expectedHist.past[expectedHist.past.length - 1]) return false;
         return enqueuePersist(async () => {
           const curWorld = spatialWorldRef.current ?? spatialWorld;
           const curHist = spatialHistoryRef.current;
-          const contentChanged = spatialWorldContentKey(curWorld) !== expectedKey;
-          const historyChanged =
-            curHist.past.length !== expectedPastLen || curHist.future.length !== expectedFutureLen;
-          if (contentChanged || historyChanged) return false;
           const lastEntry = curHist.past[curHist.past.length - 1];
           if (!lastEntry) return false;
           const currentSnapshots = captureMapSnapshots(lastEntry.affectedMapIds);
@@ -1081,29 +1048,19 @@ export function WorldAtlasWorkbench({
             undone.mapSnapshots,
           );
           if (!persistRes.ok) {
-            spatialWorldRef.current = expectedWorld;
-            spatialHistoryRef.current = expectedHist;
-            setSpatialWorld(expectedWorld);
-            setSpatialHistory(expectedHist);
+            spatialWorldRef.current = curWorld;
+            spatialHistoryRef.current = curHist;
+            setSpatialWorld(curWorld);
+            setSpatialHistory(curHist);
             return false;
           }
           return true;
         });
       },
       redo: async () => {
-        const expectedWorld = spatialWorldRef.current ?? spatialWorld;
-        const expectedHist = spatialHistoryRef.current;
-        const expectedKey = spatialWorldContentKey(expectedWorld);
-        const expectedPastLen = expectedHist.past.length;
-        const expectedFutureLen = expectedHist.future.length;
-        if (!expectedHist.future[expectedHist.future.length - 1]) return false;
         return enqueuePersist(async () => {
           const curWorld = spatialWorldRef.current ?? spatialWorld;
           const curHist = spatialHistoryRef.current;
-          const contentChanged = spatialWorldContentKey(curWorld) !== expectedKey;
-          const historyChanged =
-            curHist.past.length !== expectedPastLen || curHist.future.length !== expectedFutureLen;
-          if (contentChanged || historyChanged) return false;
           const nextEntry = curHist.future[curHist.future.length - 1];
           if (!nextEntry) return false;
           const currentSnapshots = captureMapSnapshots(nextEntry.affectedMapIds);
@@ -1119,10 +1076,10 @@ export function WorldAtlasWorkbench({
             redone.mapSnapshots,
           );
           if (!persistRes.ok) {
-            spatialWorldRef.current = expectedWorld;
-            spatialHistoryRef.current = expectedHist;
-            setSpatialWorld(expectedWorld);
-            setSpatialHistory(expectedHist);
+            spatialWorldRef.current = curWorld;
+            spatialHistoryRef.current = curHist;
+            setSpatialWorld(curWorld);
+            setSpatialHistory(curHist);
             return false;
           }
           return true;
@@ -1135,7 +1092,6 @@ export function WorldAtlasWorkbench({
     persistProjectedMapUpdates,
     spatialHistory,
     spatialWorld,
-    spatialWorldContentKey,
   ]);
   /**
    * Boot: map not ready yet — ocean placeholder, no prototype title/rail chrome.
