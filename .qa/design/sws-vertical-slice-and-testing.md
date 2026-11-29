@@ -20,7 +20,7 @@ maxDrawBatchesLarge: 48, mapSwitchCycles: 8, maxLiveGpuHandlesAfterTeardown: 0,
 
 | Metrik | Zielwert | Messung |
 |---|---|---|
-| Gleichzeitig geladene Maps (Vertical Slice Tiefe 5) | ≤ 6 | Scene-Graph-Zählung |
+| Gleichzeitig geladene Maps (Vertical Slice Tiefe 5 + SWS keep-coarse) | ≤ 10 | Scene-Graph-Zählung |
 | Gesamt-Instanzen über alle Groups (balanced) | ≤ 1024 (bestehend) | `measureAtlasPerfPlan` aggregiert |
 | Frame P95 auf Zielhardware | ≤ 33.3 ms (30 FPS min), Ziel 16.7 (60 FPS) | Browser-Trace, echt |
 | Scene-Update bei Zoom (kein Rebuild) | ≤ 4 ms inkrementell | Performance-Mark um `ensureScene`-Äquivalent |

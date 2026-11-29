@@ -90,9 +90,10 @@ jobs:
     runs-on: ubuntu-latest
     # Suite often ~20m under Actions load; 25m was cancelling mid-run (#671).
     # CUT-20 host harness + retries: 50m still cancelled mid-suite under flaky SCM
-    # retries on PR #1331 (~140 tests + retry budget). Allow 70m before cancel.
+    # retries on PR #1331 (~140 tests + retry budget). 70m still cancelled mid-SCM
+    # under Three default + full anchored-zoom sequences — allow 120m before cancel.
     # MIG-600/#845: e2e/host-negative-authz-parity.spec.ts regenerates host authz evidence in-job.
-    timeout-minutes: 70
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
