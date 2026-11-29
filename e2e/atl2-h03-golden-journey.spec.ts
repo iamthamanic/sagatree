@@ -206,7 +206,7 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
     test.skip(!HOST, 'requires browser-e2e-with-host');
     test.setTimeout(420_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    const { worldPublicId } = await openDornhainAtlas3d(page);
+    const { worldPublicId } = await openDornhainAtlas3d(page, { customWebglLite: true });
     const origin = new URL(page.url()).origin;
     const worldId = await atlasWorldId(page);
 
@@ -333,7 +333,7 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
     test.skip(!HOST, 'requires browser-e2e-with-host');
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    const { worldPublicId } = await openDornhainAtlas3d(page);
+    const { worldPublicId } = await openDornhainAtlas3d(page, { customWebglLite: true });
     const origin = new URL(page.url()).origin;
     const worldId = await atlasWorldId(page);
     const maps = await listMaps(page.request, origin, worldId);
@@ -434,7 +434,7 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
       test.skip(!HOST, 'requires browser-e2e-with-host');
       test.setTimeout(240_000);
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      const { worldPublicId } = await openDornhainAtlas3d(page);
+      const { worldPublicId } = await openDornhainAtlas3d(page, { customWebglLite: true });
       const origin = new URL(page.url()).origin;
       const maps = await listMaps(page.request, origin, await atlasWorldId(page));
       await drillToTavern(page);

@@ -32,8 +32,23 @@ export async function waitAtlas3dReady(page: Page): Promise<void> {
     .toBe('webgl');
 }
 
+/**
+ * ADR-ST-11: high/balanced mount Three.js. Specs that still assert Custom-WebGL
+ * host/bridge (`data-atlas-native-3d-host`, `bridge.orbit`, …) must select Sparsam.
+ */
+export async function forceAtlasCustomWebglLite(page: Page): Promise<void> {
+  const select = page.locator('[data-atlas-graphics-preset-select]').first();
+  await expect(select).toBeVisible({ timeout: 30_000 });
+  await select.selectOption('lite');
+  await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 90_000 });
+  await waitAtlas3dReady(page);
+}
+
 /** Seeded Dornhain starter → world atlas route → 3D surface ready. */
-export async function openDornhainAtlas3d(page: Page): Promise<{ worldPublicId: string }> {
+export async function openDornhainAtlas3d(
+  page: Page,
+  opts: { readonly customWebglLite?: boolean } = {},
+): Promise<{ worldPublicId: string }> {
   await ensureLoggedIn(page);
   const origin = new URL(page.url()).origin;
   const ensure = await page.request.post('/api/v1/projects/ensure-starter', {
@@ -51,9 +66,15 @@ export async function openDornhainAtlas3d(page: Page): Promise<{ worldPublicId: 
   const mode3d = page.locator('[data-atlas-surface-mode="3d"]').first();
   const mode2d = page.locator('[data-atlas-surface-mode="2d"]').first();
   await expect(mode3d.or(mode2d)).toBeVisible({ timeout: 60_000 });
-  if ((await mode3d.count()) === 0) await page.locator('[data-atlas-surface-toggle]').first().click();
+  if ((await mode3d.count()) === 0) {
+    await page.getByRole('button', { name: 'Zur 3D-Ansicht wechseln' }).click();
+  }
   await expect(mode3d).toBeVisible({ timeout: 60_000 });
-  await waitAtlas3dReady(page);
+  if (opts.customWebglLite) {
+    await forceAtlasCustomWebglLite(page);
+  } else {
+    await waitAtlas3dReady(page);
+  }
   return { worldPublicId: publicId };
 }
 

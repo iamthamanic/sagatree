@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createJiti } from 'jiti';
 import { ensureLoggedIn } from './helpers/auth';
+import { forceAtlasCustomWebglLite } from './helpers/atlas-host';
 
 const root = process.cwd();
 const selfTest = join(root, 'scripts/atl2-g04-golden-visual.self-test.mjs');
@@ -102,6 +103,8 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string }> {
   }
   await expect(mode3d).toBeVisible({ timeout: 60_000 });
   await waitAtlasReady(page);
+  // Custom-WebGL pixel fixtures need native host + bridge.orbit (not Three default).
+  await forceAtlasCustomWebglLite(page);
   return { worldId: dornhain!.id };
 }
 

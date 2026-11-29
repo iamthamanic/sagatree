@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureLoggedIn } from './helpers/auth';
+import { forceAtlasCustomWebglLite } from './helpers/atlas-host';
 
 const root = process.cwd();
 const jiti = createJiti(import.meta.url, { esmResolve: true });
@@ -202,6 +203,8 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string; origi
   if ((await mode3d.count()) === 0) await page.locator('[data-atlas-surface-toggle]').first().click();
   await expect(mode3d).toBeVisible({ timeout: 60_000 });
   await waitAtlasReady(page);
+  // Baseline captures target Custom-WebGL host; Sparsam restores native path.
+  await forceAtlasCustomWebglLite(page);
   return { worldId: dornhain.id, origin };
 }
 

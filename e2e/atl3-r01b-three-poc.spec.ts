@@ -251,7 +251,8 @@ test.describe('ATL3-R01B Three.js PoC vs custom WebGL (#1296)', () => {
 
     // 1) Stored data (host API) — identical to what the productive renderer draws.
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openDornhainAtlas3d(page);
+    // PoC A/B still needs Custom-WebGL baseline host + DB nav; Sparsam restores it.
+    await openDornhainAtlas3d(page, { customWebglLite: true });
     const origin = new URL(page.url()).origin;
     const worldId = await atlasWorldId(page);
     const mapsRes = await page.request.get(`/api/v1/worlds/${worldId}/atlas/maps`, { headers: { Origin: origin } });

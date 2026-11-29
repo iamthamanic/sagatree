@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureLoggedIn } from './helpers/auth';
+import { forceAtlasCustomWebglLite } from './helpers/atlas-host';
 
 const root = process.cwd();
 const selfTest = join(root, 'scripts/atl2-c06-gate-c.self-test.mjs');
@@ -56,12 +57,16 @@ test.describe('ATL2-C06 Gate C', () => {
     await expect(workstation).toBeVisible({ timeout: 45_000 });
     await expect(workstation).toHaveAttribute('data-atlas-surface-class', 'workstation');
 
-    // Wait until controlled 3D (or already 2D) mounts, then switch to Draufsicht authoring chrome.
+    // Wait until controlled 3D mounts. Sparsam → true 2D surfaceMode (non-lite Draufsicht
+    // only forces Three top-down camera and stays on data-atlas-surface-mode="3d").
     const mode3d = page.locator('[data-atlas-surface-mode="3d"]').first();
     const mode2d = page.locator('[data-atlas-surface-mode="2d"]').first();
     await expect(mode3d.or(mode2d)).toBeVisible({ timeout: 60_000 });
-    if (await mode2d.count() === 0) {
-      const toTopDown = page.locator('[data-atlas-surface-toggle]').first();
+    if ((await mode3d.count()) > 0) {
+      await forceAtlasCustomWebglLite(page);
+    }
+    if ((await mode2d.count()) === 0) {
+      const toTopDown = page.getByRole('button', { name: 'Zur Draufsicht wechseln' });
       await expect(toTopDown).toBeVisible({ timeout: 45_000 });
       await toTopDown.click();
     }

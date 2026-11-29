@@ -140,7 +140,8 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
   test('Journeys 1–5: Ebenen focus, smooth wheel zoom, building/room, edit return, robustness & AU viewports', async ({
     page,
   }) => {
-    test.setTimeout(150_000);
+    // CI software-WebGL + Multi-Map LOD settle can exceed 150s; hardware local stays fast.
+    test.setTimeout(360_000);
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
