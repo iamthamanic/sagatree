@@ -75,7 +75,10 @@ export type ExecuteSpatialWorldResult =
       readonly ok: false;
       readonly world: SpatialWorldModel;
       readonly history: SpatialWorldTransactionHistory;
-      readonly code: Extract<ApplyWorldOperationResult, { ok: false }>['code'] | 'persist_failed';
+      readonly code:
+        | Extract<ApplyWorldOperationResult, { ok: false }>['code']
+        | 'persist_failed'
+        | 'stale_world';
       readonly violations: Extract<ApplyWorldOperationResult, { ok: false }>['violations'];
       readonly reasonDe: string;
     };

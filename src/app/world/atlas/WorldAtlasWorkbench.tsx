@@ -754,6 +754,7 @@ export function WorldAtlasWorkbench({
         out[id] = {
           doc,
           parentAnchor: frame.parentAnchor,
+          bounds: vm.bounds,
           spatialArchive: extractSpatialArchiveFromGeneratorMeta(vm.generatorMeta),
         };
       }
@@ -807,6 +808,7 @@ export function WorldAtlasWorkbench({
           nextDoc: snap.doc,
           nextParentAnchor: snap.parentAnchor,
           nextSpatialArchive: snap.spatialArchive,
+          nextBounds: snap.bounds,
         }))
         : projectSpatialOperationToMapUpdates({
           world: nextWorld,
@@ -821,6 +823,7 @@ export function WorldAtlasWorkbench({
         readonly mapId: string;
         readonly vm: WorldAtlasMapVm;
         readonly nextMeta: Record<string, unknown>;
+        readonly nextBounds: WorldAtlasMapVm['bounds'] | undefined;
       }> = [];
       let nextRootDoc = prevRootDoc;
       for (const m of mutations) {
@@ -842,14 +845,16 @@ export function WorldAtlasWorkbench({
         if (m.nextSpatialArchive !== undefined) {
           nextMeta = mergeSpatialArchiveIntoGeneratorMeta(nextMeta, m.nextSpatialArchive);
         }
+        const nextBounds = m.nextBounds;
         const localUpdated: WorldAtlasMapVm = {
           ...vm,
           generatorMeta: nextMeta,
+          ...(nextBounds ? { bounds: nextBounds } : {}),
         };
         if (m.mapId !== rootMap.id) {
           updatedChildMap.set(m.mapId, localUpdated);
         }
-        prepared.push({ mapId: m.mapId, vm, nextMeta });
+        prepared.push({ mapId: m.mapId, vm, nextMeta, nextBounds });
       }
 
       // Sync ref before async HTTP persistence so rapid back-to-back Undo/Redo captures the latest doc/anchor
@@ -878,7 +883,7 @@ export function WorldAtlasWorkbench({
         const savedChildMap = new Map<string, WorldAtlasMapVm>(updatedChildMap);
         try {
           for (const item of prepared) {
-            const saved = await editor.persistMapMeta(item.vm, item.nextMeta);
+            const saved = await editor.persistMapMeta(item.vm, item.nextMeta, item.nextBounds);
             committed.push({ mapId: item.mapId, prevVm: item.vm, savedVm: saved });
             if (item.mapId === rootMap.id) {
               latestRootVm = saved;
@@ -915,7 +920,11 @@ export function WorldAtlasWorkbench({
           for (let i = committed.length - 1; i >= 0; i -= 1) {
             const entry = committed[i]!;
             try {
-              const restored = await editor.persistMapMeta(entry.savedVm, entry.prevVm.generatorMeta);
+              const restored = await editor.persistMapMeta(
+                entry.savedVm,
+                entry.prevVm.generatorMeta,
+                entry.prevVm.bounds,
+              );
               restoredById.set(entry.mapId, restored);
               if (entry.mapId === rootMap.id) {
                 editorMapRef.current = restored;
@@ -968,11 +977,15 @@ export function WorldAtlasWorkbench({
     [editingAllowed, editor],
   );
 
-  const enqueuePersist = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
-    const next = persistChainRef.current.then(task, task);
-    persistChainRef.current = next;
-    return next;
-  }, []);
+  const enqueuePersist = useCallback(
+    <T,>(task: () => Promise<T>): Promise<T> => {
+      // Share the editor single-writer FIFO so autosave never overlaps SCM upserts.
+      const next = editor.runSerializedPersist(task);
+      persistChainRef.current = next;
+      return next;
+    },
+    [editor],
+  );
 
   const spatialContainment: AtlasSpatialContainmentAdapter | null = useMemo(() => {
     if (!spatialWorld) return null;
@@ -983,33 +996,46 @@ export function WorldAtlasWorkbench({
       planIntent: (intent: SpatialEditIntent) =>
         planPropagation(spatialWorldRef.current ?? spatialWorld, intent),
       commitPlan: async (plan: WorldOperationPlan) => {
-        const curWorld = spatialWorldRef.current ?? spatialWorld;
-        const curHistory = spatialHistoryRef.current;
+        const expectedWorld = spatialWorldRef.current ?? spatialWorld;
+        const expectedHistory = spatialHistoryRef.current;
         const preSnapshots = captureMapSnapshots(plan.affectedMapIds);
-        const exec = executeSpatialWorldOperation(curWorld, curHistory, plan, preSnapshots);
-        if (!exec.ok) return exec;
-        spatialWorldRef.current = exec.world;
-        spatialHistoryRef.current = exec.history;
-        setSpatialWorld(exec.world);
-        setSpatialHistory(exec.history);
-        const persistRes = await enqueuePersist(() =>
-          persistProjectedMapUpdates(exec.world, plan),
-        );
-        if ('reasonDe' in persistRes) {
-          spatialWorldRef.current = curWorld;
-          spatialHistoryRef.current = curHistory;
-          setSpatialWorld(curWorld);
-          setSpatialHistory(curHistory);
-          return {
-            ok: false,
-            world: curWorld,
-            history: curHistory,
-            code: 'persist_failed',
-            violations: [],
-            reasonDe: persistRes.reasonDe,
-          };
-        }
-        return exec;
+        return enqueuePersist(async () => {
+          const curWorld = spatialWorldRef.current ?? spatialWorld;
+          const curHistory = spatialHistoryRef.current;
+          if (curWorld !== expectedWorld) {
+            return {
+              ok: false as const,
+              world: curWorld,
+              history: curHistory,
+              code: 'stale_world' as const,
+              violations: [],
+              reasonDe:
+                'Vorherige Raum-Transaktion hat den Weltzustand geändert oder zurückgesetzt — bitte Bearbeitung erneut ausführen.',
+            };
+          }
+          const exec = executeSpatialWorldOperation(curWorld, curHistory, plan, preSnapshots);
+          if (!exec.ok) return exec;
+          spatialWorldRef.current = exec.world;
+          spatialHistoryRef.current = exec.history;
+          setSpatialWorld(exec.world);
+          setSpatialHistory(exec.history);
+          const persistRes = await persistProjectedMapUpdates(exec.world, plan);
+          if ('reasonDe' in persistRes) {
+            spatialWorldRef.current = expectedWorld;
+            spatialHistoryRef.current = expectedHistory;
+            setSpatialWorld(expectedWorld);
+            setSpatialHistory(expectedHistory);
+            return {
+              ok: false as const,
+              world: expectedWorld,
+              history: expectedHistory,
+              code: 'persist_failed' as const,
+              violations: [],
+              reasonDe: persistRes.reasonDe,
+            };
+          }
+          return exec;
+        });
       },
       undo: async () => {
         const curWorld = spatialWorldRef.current ?? spatialWorld;
