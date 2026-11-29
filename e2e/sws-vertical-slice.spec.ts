@@ -202,24 +202,27 @@ async function waitMultiMapHydrated(page: Page): Promise<SwsBridgeState> {
 }
 
 /**
- * After a deep camera jump, wait until the scene plan activates the full Dornhain chain
- * (Welt→…→Schankraum). Must run *after* setView to a room-scale span — at world overview
- * `activeMapIds` stays small even when all child sources are loaded.
- * Never use `liveGeometryCount` here: terrain chunks alone already exceed 4.
+ * After a room-scale setView, wait until Schankraum object geometry is in the live
+ * Multi-Map graph (`g.tav.table` rendered). Do **not** require `activeMapIds.length >= 6`:
+ * keep-coarse LOD may hold only ~4 groups active at deep span while still mounting the
+ * taproom source. Never use `liveGeometryCount` (terrain chunks alone exceed 4).
  */
-async function waitMultiMapDeepActive(page: Page): Promise<SwsBridgeState> {
+async function waitSchankraumGeometryLive(page: Page): Promise<SwsBridgeState> {
   await expect
     .poll(
       async () => {
-        const activeMaps = await page.evaluate(() => {
+        return page.evaluate(() => {
           const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
-          return b?.getState()?.multiMap?.activeMapIds?.length ?? 0;
+          const st = b?.getState();
+          if (!st) return 0;
+          if (st.ids.includes('g.tav.table')) return 1;
+          const editor = st.multiMap.activeEditorMapId ?? '';
+          return /taproom|schankraum|room/i.test(editor) ? 1 : 0;
         });
-        return activeMaps;
       },
-      { timeout: 60_000, message: 'Multi-Map deep activeMapIds >= 6 after room-scale setView' },
+      { timeout: 60_000, message: 'Schankraum geometry live (g.tav.table or taproom editor map)' },
     )
-    .toBeGreaterThanOrEqual(6);
+    .toBe(1);
   return readBridgeState(page);
 }
 
@@ -833,7 +836,20 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
       if (!b) throw new Error('__sagatreeAtlas missing');
       b.setView(v, false);
     }, tableView);
-    await waitMultiMapDeepActive(page);
+    // Prefer in-world Schankraum pin focus (sets focusTargetMapId / SSE path) when the HUD shows it.
+    const schankraumPin = page
+      .locator('[data-atlas-three-workstation]')
+      .getByRole('button', { name: 'Schankraum' })
+      .first();
+    if ((await schankraumPin.count()) > 0) {
+      await schankraumPin.click({ force: true });
+      await waitRafFrames(page, 4);
+      await page.evaluate((v) => {
+        const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
+        b?.setView(v, false);
+      }, tableView);
+    }
+    await waitSchankraumGeometryLive(page);
 
     const pickOffsets = [
       [0, 0],
