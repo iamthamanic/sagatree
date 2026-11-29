@@ -665,20 +665,25 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     const breachBadge = page.locator('[data-atlas-scm-drag-breach]').first();
 
     // M-1a: Real pointer drag WITHIN Dornhain bounds → NO breach badge, NO dialog!
+    // In-bounds moves are a deliberate no-op on Host persist — assert spatial bounds
+    // unchanged instead of swallowing a 40s upsert timeout.
+    const beforeInBounds = await page.evaluate((sid) => {
+      const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
+      return b?.getSpatialState().entities[sid]?.boundsWorld.maxX ?? 0;
+    }, dragPlan!.settlementId);
     await page.mouse.move(dragPlan!.startClientX, dragPlan!.startClientY);
     await page.mouse.down();
     await page.mouse.move(dragPlan!.insideClientX, dragPlan!.insideClientY, { steps: 6 });
     await expect(breachBadge).toBeHidden();
     await expect(dialog).toBeHidden();
-    // In-bounds moves may no-op (no Host upsert) on software CI — do not fail the suite on missing persist.
-    await waitForAtlasPersistResponse(
-      page,
-      async () => {
-        await page.mouse.up();
-      },
-      { optional: true },
-    );
+    await page.mouse.up();
+    await waitRaf(page, 4);
     await expect(dialog).toBeHidden();
+    const afterInBounds = await page.evaluate((sid) => {
+      const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
+      return b?.getSpatialState().entities[sid]?.boundsWorld.maxX ?? 0;
+    }, dragPlan!.settlementId);
+    expect(afterInBounds, 'M-1a: in-bounds drag must not grow Dornhain').toBeCloseTo(beforeInBounds, 3);
 
     // M-1b: Real pointer drag OVER Dornhain's east border → live breach indicator mid-drag, dialog on pointerup!
     await page.mouse.move(dragPlan!.insideClientX, dragPlan!.insideClientY);
@@ -696,15 +701,9 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     await expect(page.locator('[data-atlas-scm-confirm-summary]').first()).toContainText('Dornhain');
     await page.screenshot({ path: join(EVIDENCE_DIR, 'scm-m1-drag-grow-dialog.png'), animations: 'disabled' });
 
-    // Confirm → ONLY Dornhain grows (Nordreich untouched!)
-    // optional: retries may already have persisted the grow; still assert local spatial state.
-    await waitForAtlasPersistResponse(
-      page,
-      async () => {
-        await page.locator('[data-atlas-scm-confirm]').first().click();
-      },
-      { optional: true },
-    );
+    // Confirm → ONLY Dornhain grows (Nordreich untouched!). Assert local spatial
+    // state — Host upsert is covered by VS-10 / other SCM persist paths.
+    await page.locator('[data-atlas-scm-confirm]').first().click();
     await expect(dialog).toBeHidden();
 
     const afterDragGrow = await page.evaluate(
