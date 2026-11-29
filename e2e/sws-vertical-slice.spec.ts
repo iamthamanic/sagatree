@@ -378,10 +378,12 @@ async function openLayersAndSelectMap(page: Page, mapLabel: string): Promise<voi
   // Edit action keeps an exact name so it does not collide with the row.
   const rowBtn = aside.locator('button[data-atlas-nav-node]').filter({ hasText: mapLabel }).first();
   const editBtn = aside.getByRole('button', { name: `${mapLabel} bearbeiten`, exact: true });
-  await expect(rowBtn.or(editBtn), `layers row/edit for ${mapLabel}`).toBeVisible({ timeout: 15_000 });
+  await expect(rowBtn.or(editBtn).first(), `layers row/edit for ${mapLabel}`).toBeVisible({
+    timeout: 15_000,
+  });
   await search.fill('');
   // Prefer explicit document-edit action when present (VS-09 path).
-  await expect(editBtn.or(rowBtn)).toBeVisible({ timeout: 10_000 });
+  await expect(editBtn.or(rowBtn).first()).toBeVisible({ timeout: 10_000 });
   if (await editBtn.isVisible()) {
     await editBtn.click();
   } else {
