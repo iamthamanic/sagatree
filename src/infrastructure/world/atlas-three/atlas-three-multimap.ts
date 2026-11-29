@@ -673,6 +673,10 @@ export class AtlasThreeMultiMapGraph {
           : 0;
 
       const existing = this.groups.get(entry.mapId);
+      // Indoor rooms must be pickable as soon as LOD activates them — opacity damp
+      // left pivots hidden (op≤0.005) for hundreds of ms on software-GL CI and made
+      // Multi-Map raycasts miss even when scene-plan ids already listed the table.
+      const dampThisNode = useSmoothDamp && source.look !== 'indoor';
       if (existing && existing.buildSignature === sig) {
         // Zero rebuild: update world transform AND smoothly ramp continuous opacity!
         existing.exiting = false;
@@ -681,11 +685,11 @@ export class AtlasThreeMultiMapGraph {
         existing.targetOpacity = targetOpacity;
         existing.targetWaterOpacity = targetWaterOpacity;
         existing.currentOpacity =
-          useSmoothDamp
+          dampThisNode
             ? existing.currentOpacity + (targetOpacity - existing.currentOpacity) * dampAlpha
             : targetOpacity;
         existing.currentWaterOpacity =
-          useSmoothDamp
+          dampThisNode
             ? existing.currentWaterOpacity +
             (targetWaterOpacity - existing.currentWaterOpacity) * dampAlpha
             : targetWaterOpacity;
@@ -895,23 +899,20 @@ export class AtlasThreeMultiMapGraph {
       applyWorldTransformToGroup(pivot, content, entry, source.bounds, baseElevationY);
       this.rootGroup.add(pivot);
 
-      // Start freshly entering child maps from 0 (damped fade-in) instead of jumping 0→100%
+      // Outdoor: damped fade-in. Indoor: snap so Multi-Map picks work on first active frame.
+      const dampNewNode = useSmoothDamp && source.look !== 'indoor';
       const initialOpacity =
         prevOpacity !== undefined
           ? prevOpacity
-          : entry.depth === 1
+          : entry.depth === 1 || !dampNewNode
             ? targetOpacity
-            : useSmoothDamp
-              ? targetOpacity * dampAlpha
-              : targetOpacity;
+            : targetOpacity * dampAlpha;
       const initialWaterOpacity =
         prevWaterOpacity !== undefined
           ? prevWaterOpacity
-          : entry.depth === 1
+          : entry.depth === 1 || !dampNewNode
             ? targetWaterOpacity
-            : useSmoothDamp
-              ? targetWaterOpacity * dampAlpha
-              : targetWaterOpacity;
+            : targetWaterOpacity * dampAlpha;
 
       const node: AtlasThreeMapGroupNode = {
         mapId: entry.mapId,
@@ -1031,8 +1032,12 @@ export class AtlasThreeMultiMapGraph {
   }
 
   getRenderedIds(): string[] {
+    // Only ids from pickable groups. Hidden / exiting groups must not report
+    // geometry as "live" — bridge waits and VS-08 key off these ids, and
+    // getAllPickables already excludes !pivot.visible / exiting groups.
     const out = new Set<string>();
     for (const g of this.groups.values()) {
+      if (!g.pivot.visible || g.exiting) continue;
       for (const id of g.scenePlan.ids) out.add(id);
     }
     return [...out].sort();
