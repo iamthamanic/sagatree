@@ -374,8 +374,9 @@ async function openLayersAndSelectMap(page: Page, mapLabel: string): Promise<voi
   await search.fill(mapLabel);
   await page.waitForTimeout(200);
 
-  // Disjoint exact names — regex `mapLabel` alone also matches `${mapLabel} bearbeiten`.
-  const rowBtn = aside.getByRole('button', { name: mapLabel, exact: true });
+  // Row accessible names include a sub-label ("Raum", "Ort", …) — use nav-node + hasText.
+  // Edit action keeps an exact name so it does not collide with the row.
+  const rowBtn = aside.locator('button[data-atlas-nav-node]').filter({ hasText: mapLabel }).first();
   const editBtn = aside.getByRole('button', { name: `${mapLabel} bearbeiten`, exact: true });
   await expect(rowBtn.or(editBtn), `layers row/edit for ${mapLabel}`).toBeVisible({ timeout: 15_000 });
   await search.fill('');
