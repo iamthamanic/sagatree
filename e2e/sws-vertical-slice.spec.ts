@@ -202,10 +202,10 @@ async function waitMultiMapHydrated(page: Page): Promise<SwsBridgeState> {
 }
 
 /**
- * Wait until `g.tav.table` is in the live id set (raycastable). Do **not** treat
- * activeEditorMapId alone as success — software CI can focus Schankraum without
- * mounting object meshes. Never require `activeMapIds.length >= 6` (keep-coarse
- * may hold ~4) and never use `liveGeometryCount` (terrain chunks alone exceed 4).
+ * Wait until `g.tav.table` appears in rendered ids. Scene-plan ids alone are not
+ * proof of pickability (group opacity can still be ~0 → pivot hidden). VS-08 must
+ * still confirm `pickAt` after this wait. Never require `activeMapIds.length >= 6`
+ * (keep-coarse may hold ~4) and never use `liveGeometryCount` (terrain alone).
  */
 async function waitSchankraumGeometryLive(page: Page): Promise<SwsBridgeState> {
   await expect
@@ -818,11 +818,37 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
     // Allow remaining located child HTTP fetches to settle before the deep jump.
     await page.waitForTimeout(2500);
 
-    // 1. VS-08: Multi-Map raycast hits `g.tav.table` inside Schankraum.
-    // Walk the VS-01 LOD ladder (no jump-cut), then select Schankraum as editor so
-    // object meshes mount. World-space pick at span=0.08 is flaky on software CI
-    // (ids/editor can appear without a hittable mesh); local-space pick after layer
-    // select matches the proven VS-09 drag path.
+    // 1. VS-08: Multi-Map raycast hits `g.tav.table` inside Schankraum (world-space).
+    // Stay in world-focus — do NOT openLayersAndSelectMap here (that enters document-edit
+    // and makes setView/pickAt local). Walk the VS-01 LOD ladder so software CI mounts
+    // deep groups, then pick at `tableWorld` across a few camera candidates while opacity
+    // finishes damping (~180 ms/group).
+    const tableWorldViews = [
+      {
+        mode: 'diorama-oblique' as const,
+        x: ref.tableWorld.x,
+        z: ref.tableWorld.y,
+        span: 0.08,
+        yawRad: 0.42,
+        pitchRad: 1.05,
+      },
+      {
+        mode: 'ortho-topdown' as const,
+        x: ref.tableWorld.x,
+        z: ref.tableWorld.y,
+        span: 0.12,
+        yawRad: 0,
+        pitchRad: Math.PI / 2,
+      },
+      {
+        mode: 'diorama-oblique' as const,
+        x: ref.tableWorld.x,
+        z: ref.tableWorld.y,
+        span: 0.18,
+        yawRad: 0.2,
+        pitchRad: 0.95,
+      },
+    ] as const;
     const zoomLadder = [
       { x: ref.world.x, z: ref.world.y, span: 500 },
       { x: ref.westmark.x, z: ref.westmark.y, span: 160 },
@@ -841,20 +867,22 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
         );
       }, stop);
       await waitRafFrames(page, 4);
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(350);
     }
-
-    await openLayersAndSelectMap(page, 'Schankraum');
-    await expect
-      .poll(
-        async () =>
-          page.evaluate(() => {
-            const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
-            return b?.getDocObject('g.tav.table') ? 1 : 0;
-          }),
-        { timeout: 20_000, message: 'Schankraum doc loaded with g.tav.table' },
-      )
-      .toBe(1);
+    // Prefer in-world Schankraum pin focus (world-focus path) when the HUD shows it.
+    const schankraumPin = page
+      .locator('[data-atlas-three-workstation]')
+      .getByRole('button', { name: 'Schankraum' })
+      .first();
+    if ((await schankraumPin.count()) > 0) {
+      await schankraumPin.click({ force: true });
+      await waitRafFrames(page, 4);
+      await page.evaluate((v) => {
+        const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
+        b?.setView(v, false);
+      }, tableWorldViews[0]);
+    }
+    await page.waitForTimeout(1200);
     await waitSchankraumGeometryLive(page);
 
     const pickOffsets = [
@@ -887,22 +915,22 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
       activeEditorMapId: string | null;
       activeMapIds: readonly string[];
       hasTableId: boolean;
+      viewMode: string;
     } | null = null;
 
+    let viewCursor = 0;
     await expect
       .poll(
         async () => {
-          // Local Schankraum frame (same contract as VS-09 drag) — editor map space.
-          await page.evaluate((pt) => {
+          const view = tableWorldViews[viewCursor % tableWorldViews.length]!;
+          viewCursor += 1;
+          await page.evaluate((v) => {
             const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
-            b?.setView(
-              { mode: 'ortho-topdown', x: pt.x, z: pt.y, span: 260, yawRad: 0, pitchRad: Math.PI / 2 },
-              false,
-            );
-          }, ref.tableLocal);
-          await waitRafFrames(page, 3);
+            b?.setView(v, false);
+          }, view);
+          await waitRafFrames(page, 4);
           multiMapPick = await page.evaluate(
-            ({ pt, offsets }) => {
+            ({ pt, offsets, viewMode }) => {
               const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
               if (!b) throw new Error('__sagatreeAtlas missing');
               const proj = b.projectWorldToScreen(pt.x, pt.y);
@@ -929,13 +957,14 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
                 activeEditorMapId: st.multiMap.activeEditorMapId,
                 activeMapIds: st.multiMap.activeMapIds,
                 hasTableId: st.ids.includes('g.tav.table'),
+                viewMode,
               };
             },
-            { pt: ref.tableLocal, offsets: pickOffsets },
+            { pt: ref.tableWorld, offsets: pickOffsets, viewMode: view.mode },
           );
           return multiMapPick.hit === 'g.tav.table' ? 1 : 0;
         },
-        { timeout: 45_000, message: 'VS-08 multi-map raycast hits g.tav.table after Schankraum select' },
+        { timeout: 90_000, message: 'VS-08 multi-map raycast hits g.tav.table at tableWorld' },
       )
       .toBe(1);
 
@@ -946,6 +975,18 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
     expect(multiMapPick!.hit, 'VS-08 multi-map raycast hits g.tav.table').toBe('g.tav.table');
 
     // 2. VS-09 / VS-11 / VS-10: Edit g.tav.table in Schankraum, Undo/Redo, Persist via Host upsertMap, Reload
+    // Document-edit (local coords) starts here — Multi-Map pick above must stay world-focus.
+    await openLayersAndSelectMap(page, 'Schankraum');
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
+            return b?.getDocObject('g.tav.table') ? 1 : 0;
+          }),
+        { timeout: 20_000, message: 'Schankraum doc loaded with g.tav.table' },
+      )
+      .toBe(1);
     await waitRafFrames(page, 6);
 
     const origObj = await page.evaluate(() => {

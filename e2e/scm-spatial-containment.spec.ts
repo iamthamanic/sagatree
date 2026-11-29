@@ -727,7 +727,8 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     );
 
     // Undo grow (+ optional in-bounds move). Keep undoing while border is still grown.
-    // Oriented containment can leave sub-unit float residue on software CI (±1 WE OK).
+    // Poll exit uses ±1 WE (software-CI oriented-containment float residue); final
+    // asserts also require a real shrink vs post-grow so partial undo cannot hide.
     await expect
       .poll(
         async () => {
@@ -742,7 +743,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
           }, dragPlan!.settlementId);
           return Math.abs(maxX - dragPlan!.settlementOrigMaxX) < 1 ? 1 : 0;
         },
-        { timeout: 20_000, message: 'M-1: undo restores original Dornhain border (±1 world unit)' },
+        { timeout: 20_000, message: 'M-1: undo converges Dornhain border within ±1 WE (poll)' },
       )
       .toBe(1);
 
@@ -750,9 +751,12 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
       const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
       return b?.getSpatialState().entities[sid]?.boundsWorld.maxX ?? 0;
     }, dragPlan!.settlementId);
+    expect(afterUndo, 'M-1: undo must shrink Dornhain below post-grow maxX').toBeLessThan(
+      afterDragGrow.settlementMaxX - 0.05,
+    );
     expect(
       Math.abs(afterUndo - dragPlan!.settlementOrigMaxX),
-      'M-1: undo restores original Dornhain border (±1 world unit)',
+      'M-1: undo restores Dornhain within software-CI float residue (±1 WE)',
     ).toBeLessThan(1);
 
     writeFileSync(
