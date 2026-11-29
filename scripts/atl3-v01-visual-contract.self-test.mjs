@@ -359,10 +359,16 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     .reduce((n, r) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, r).length * r.cameras.length, 0), 0);
   // Prefer explicit lite-only live manifest shape when present; else historical multi-profile baseline.
   if (Array.isArray(manifest.counts?.liveCaptureProfiles) && manifest.counts.liveCaptureProfiles.join() === 'lite') {
-    const liteTotal = contract.profileMatrix
-      .filter((r) => r.profile === 'lite')
+    const liteRows = contract.profileMatrix.filter((r) => r.profile === 'lite');
+    const liteTotal = liteRows.reduce(
+      (n, r) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, r).length * r.cameras.length, 0),
+      0,
+    );
+    const liteDesktop = liteRows
+      .filter((r) => r.viewport === 'desktop')
       .reduce((n, r) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, r).length * r.cameras.length, 0), 0);
     assert.equal(manifest.counts.total, liteTotal);
+    assert.equal(manifest.counts.desktop, liteDesktop, 'lite-only manifest desktop viewport count');
     assert.ok((manifest.counts.byProfile?.lite ?? 0) > 0, 'lite-only live manifest has lite captures');
   } else {
     assert.equal(manifest.counts.desktop, expectedDesktop);
