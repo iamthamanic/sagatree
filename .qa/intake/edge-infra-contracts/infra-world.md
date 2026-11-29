@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `e58dfd7a3917ce74316e3bf3f668bd378c06370d2d9906d8708c318783072aaa`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3a79221b7564df4ca60a9621a78ac59392bc9d48fdec9c830c5adaecb893e9f4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1961,6 +1961,10 @@ export class AtlasThreeMultiMapGraph {
           : 0;
 
       const existing = this.groups.get(entry.mapId);
+      // Indoor rooms must be pickable as soon as LOD activates them — opacity damp
+      // left pivots hidden (op≤0.005) for hundreds of ms on software-GL CI and made
+      // Multi-Map raycasts miss even when scene-plan ids already listed the table.
+      const dampThisNode = useSmoothDamp && source.look !== 'indoor';
       if (existing && existing.buildSignature === sig) {
         // Zero rebuild: update world transform AND smoothly ramp continuous opacity!
         existing.exiting = false;
@@ -1969,11 +1973,11 @@ export class AtlasThreeMultiMapGraph {
         existing.targetOpacity = targetOpacity;
         existing.targetWaterOpacity = targetWaterOpacity;
         existing.currentOpacity =
-          useSmoothDamp
+          dampThisNode
             ? existing.currentOpacity + (targetOpacity - existing.currentOpacity) * dampAlpha
             : targetOpacity;
         existing.currentWaterOpacity =
-          useSmoothDamp
+          dampThisNode
             ? existing.currentWaterOpacity +
             (targetWaterOpacity - existing.currentWaterOpacity) * dampAlpha
             : targetWaterOpacity;
@@ -2183,23 +2187,20 @@ export class AtlasThreeMultiMapGraph {
       applyWorldTransformToGroup(pivot, content, entry, source.bounds, baseElevationY);
       this.rootGroup.add(pivot);
 
-      // Start freshly entering child maps from 0 (damped fade-in) instead of jumping 0→100%
+      // Outdoor: damped fade-in. Indoor: snap so Multi-Map picks work on first active frame.
+      const dampNewNode = useSmoothDamp && source.look !== 'indoor';
       const initialOpacity =
         prevOpacity !== undefined
           ? prevOpacity
-          : entry.depth === 1
+          : entry.depth === 1 || !dampNewNode
             ? targetOpacity
-            : useSmoothDamp
-              ? targetOpacity * dampAlpha
-              : targetOpacity;
+            : targetOpacity * dampAlpha;
       const initialWaterOpacity =
         prevWaterOpacity !== undefined
           ? prevWaterOpacity
-          : entry.depth === 1
+          : entry.depth === 1 || !dampNewNode
             ? targetWaterOpacity
-            : useSmoothDamp
-              ? targetWaterOpacity * dampAlpha
-              : targetWaterOpacity;
+            : targetWaterOpacity * dampAlpha;
 
       const node: AtlasThreeMapGroupNode = {
         mapId: entry.mapId,
@@ -2319,8 +2320,12 @@ export class AtlasThreeMultiMapGraph {
   }
 
   getRenderedIds(): string[] {
+    // Only ids from pickable groups. Hidden / exiting groups must not report
+    // geometry as "live" — bridge waits and VS-08 key off these ids, and
+    // getAllPickables already excludes !pivot.visible / exiting groups.
     const out = new Set<string>();
     for (const g of this.groups.values()) {
+      if (!g.pivot.visible || g.exiting) continue;
       for (const id of g.scenePlan.ids) out.add(id);
     }
     return [...out].sort();
@@ -6393,7 +6398,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `5de04e8dffb048daa6ad01466ae68c30ce7cbc1084d694fb0de510db56713faa` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `cb7fa540841eefa5271247cf37f9b842108a2ee362a6673babd8fdf6a00f3503` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `32194a3b5dc86b64c74232a1e8e43a00f81f56d71f102d0ecaa40fa9b0574e2b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `f1424d351c48da00c142b9528e3b0bdeea2b8fede26d7774dee8fade05f984c6` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `9f5af389947c371823fe85547a512e359725a9938fd402c6064afdec266f4675` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `05daaa14fddd5080ef6ca7abf7fd6b9db24de7cede3cf98cc2ec6bc421b78ff9` |
