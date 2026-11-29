@@ -8,7 +8,7 @@
  *  - Hysteresis: child stays active between sseCoarsenPx and sseRefinePx (no flicker).
  *  - Replacement-Refinement cutouts emitted on parent when child crosses sseReplaceParentPx (D4).
  *  - Unlocated & portal maps honestly excluded (never invent geography, A5).
- *  - Multi-map budget cap (`maxActiveMaps = 6`) respected (Vertical Slice A.2).
+ *  - Multi-map budget cap (`maxActiveMaps = 10`) respected (Vertical Slice A.2 / SWS keep-coarse).
  *  - `switchWorldCameraProjection` preserves focusWorld, yawRad, and span (no yaw=0 reset, E2).
  *  - `projectWorldCameraTo2dViewport` derives 2D view from the single shared World Camera (E1).
  */
@@ -88,7 +88,7 @@ const planWorld2 = atlas.buildAtlasWorldScenePlan({ maps, camera: worldCam, view
 assert.deepEqual(planWorld, planWorld2, 'scene plan is 100% deterministic');
 
 // 3) Zoom deep into Dornhain Tavern Taproom → activeEditorMapId shifts to Schankraum,
-//    budget stays <= 6, parent+child simultaneously in graph with replacement cutouts!
+//    budget stays <= 10, parent+child simultaneously in graph with replacement cutouts!
 const taproomWorld = atlas.localToWorld(bundle.worldNodes, 'dornhain.map.room.taproom', {
   x: 480,
   y: 480,
@@ -106,7 +106,7 @@ const planDeep = atlas.buildAtlasWorldScenePlan({
   viewportPx,
   previousPlan: planWorld,
 });
-assert.ok(planDeep.entries.length <= 6, `budget respected (<=6, got ${planDeep.entries.length})`);
+assert.ok(planDeep.entries.length <= 10, `budget respected (<=10, got ${planDeep.entries.length})`);
 assert.equal(
   planDeep.activeEditorMapId,
   'dornhain.map.room.taproom',
@@ -185,4 +185,4 @@ assert.equal(vp2d.yawRad, 1.15);
 assert.ok(Math.abs(vp2d.scalePxPerWorldUnit - 800 / 240) < 1e-9);
 
 rmSync(tmp, { recursive: true, force: true });
-console.log('✓ atlas-world-scene-plan.self-test: 6/6 (SSE LOD, hysteresis, cutouts, budget<=6, unlocated/portal, unified camera)');
+console.log('✓ atlas-world-scene-plan.self-test: 6/6 (SSE LOD, hysteresis, cutouts, budget<=10, unlocated/portal, unified camera)');

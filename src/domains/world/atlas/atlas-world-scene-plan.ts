@@ -12,7 +12,7 @@
  *  - Emits Replacement-Refinement cutouts (`cutoutRectsLocal`) on parents when detailed
  *    children take over, preventing duplicate geometry / Z-fighting (Checklist D4).
  *  - Decouples `activeEditorMapId` (editor context) from rendered groups (Checklist D5).
- *  - Enforces Multi-Map budget (`maxActiveMaps`, default 6 per Vertical Slice A.2)
+ *  - Enforces Multi-Map budget (`maxActiveMaps`, default 10 per Vertical Slice A.2 / SWS keep-coarse)
  *    and excludes unlocated / broken-chain maps honestly (Checklist A5).
  */
 import type { AtlasWorldCameraState } from './atlas-world-camera';
@@ -102,7 +102,7 @@ export type AtlasWorldSceneExclusion = {
 };
 
 export type AtlasWorldScenePlanConfig = {
-  /** Maximum simultaneously rendered maps (Vertical Slice A.2 default = 6). */
+  /** Maximum simultaneously rendered maps (Vertical Slice A.2 / SWS keep-coarse default = 10). */
   readonly maxActiveMaps: number;
   /** Screen-space span (px) above which a child map refines into view. */
   readonly sseRefinePx: number;
@@ -115,7 +115,7 @@ export type AtlasWorldScenePlanConfig = {
 };
 
 export const DEFAULT_ATLAS_WORLD_SCENE_PLAN_CONFIG: AtlasWorldScenePlanConfig = {
-  maxActiveMaps: 6,
+  maxActiveMaps: 10,
   sseRefinePx: 140,
   sseCoarsenPx: 95,
   sseReplaceParentPx: 220,
@@ -454,7 +454,7 @@ export function buildAtlasWorldScenePlan(input: {
   });
 
   // Never drop a map on the active camera focus chain if the chain itself fits cleanly;
-  // standard cap stays `cfg.maxActiveMaps` (default 6).
+  // standard cap stays `cfg.maxActiveMaps` (default 10).
   const effectiveBudget = Math.max(1, cfg.maxActiveMaps);
   const kept = sortedForBudget.slice(0, effectiveBudget);
   const dropped = sortedForBudget.slice(effectiveBudget);

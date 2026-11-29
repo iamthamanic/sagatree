@@ -490,9 +490,12 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
     // VS-02 / VS-05: Continuous focus & preserved yaw without resets
     expect(zoomTrace.maxYawDrift, 'VS-05 yaw preserved').toBeLessThan(1e-3);
     expect(zoomTrace.maxFocusJump, 'VS-02 continuous focusWorld').toBeLessThan(1e-2);
-    // A.2: Active simultaneously rendered maps bounded (SWS continuous LOD keeps
-    // ancestor/sibling groups for crossfade — budget 10 with soft keep-coarse).
-    expect(zoomTrace.maxActiveMaps, 'A.2 simultaneously active maps <= 10').toBeLessThanOrEqual(10);
+    // A.2: Active simultaneously rendered maps bounded — same constant as product
+    // DEFAULT_ATLAS_WORLD_SCENE_PLAN_CONFIG.maxActiveMaps (SWS keep-coarse = 10).
+    const a2MaxActiveMaps = 10;
+    expect(zoomTrace.maxActiveMaps, `A.2 simultaneously active maps <= ${a2MaxActiveMaps}`).toBeLessThanOrEqual(
+      a2MaxActiveMaps,
+    );
     const weltCp = zoomTrace.checkpointSnapshots[0]!;
     const schankraumCp = zoomTrace.checkpointSnapshots[zoomTrace.checkpointSnapshots.length - 1]!;
     expect(weltCp.activeEditorMapId, 'Welt active editor map id').toBeTruthy();
@@ -583,7 +586,7 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
       rendererInfo: zoomTrace.rendererInfo,
       hardwareVerified: !zoomTrace.rendererInfo.isSoftwareWebgl,
       budgetsA2: {
-        maxSimultaneousActiveMaps: 6,
+        maxSimultaneousActiveMaps: a2MaxActiveMaps,
         frameP95MsSoft: 33.3,
         frameP95MsTarget: 16.7,
         clearRootCountTarget: 0,
@@ -606,7 +609,7 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
         heapDriftPct,
       },
       budgetChecks: {
-        activeMapsWithinBudget: zoomTrace.maxActiveMaps <= 6,
+        activeMapsWithinBudget: zoomTrace.maxActiveMaps <= a2MaxActiveMaps,
         clearRootZero: zoomTrace.maxClearRoot === 0,
         portalOverlayZero: !zoomTrace.sawPortalOverlay,
         frameP95Within30FpsSoft: p95Ms <= 33.3,

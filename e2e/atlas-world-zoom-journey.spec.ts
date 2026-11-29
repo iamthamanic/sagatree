@@ -342,32 +342,32 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
       expect(Math.max(maxDriftPx, settledDriftPx)).toBeLessThan(2.0);
     };
 
-    // Off-center Diorama IN + OUT (fewer CI steps — software GL rAF is ~3–10× slower).
-    const anchorSteps = process.env.CI ? 3 : 8;
+    // Off-center Diorama IN + OUT — fixed step counts in CI and local (deterministic sequence).
+    // CI keeps a longer test timeout; do not shorten the wheel sequence under process.env.CI.
     await assertAnchoredZoom({
       setup: { mode: 'diorama-oblique', x: 500, z: 500, span: 480, yawRad: 0.42 },
       targetWorld: dornWorldPos,
       wheelDeltaY: -180,
-      steps: anchorSteps,
+      steps: 8,
     });
     await assertAnchoredZoom({
       targetWorld: dornWorldPos,
       wheelDeltaY: 180,
-      steps: process.env.CI ? 2 : 6,
+      steps: 6,
     });
     // Rotated Yaw + Perspective over hilly terrain
     await assertAnchoredZoom({
       setup: { mode: 'perspective', x: 420, z: 450, span: 260, yawRad: -0.85, pitchRad: 0.85 },
       targetWorld: { x: 310, z: 340 },
       wheelDeltaY: -160,
-      steps: process.env.CI ? 2 : 6,
+      steps: 6,
     });
     // Ortho-topdown (Draufsicht) off-center zoom keeps exact PI/2 pitch
     await assertAnchoredZoom({
       setup: { mode: 'ortho-topdown', x: 340, z: 440, span: 300, yawRad: 0.35, pitchRad: Math.PI / 2 },
       targetWorld: dornWorldPos,
       wheelDeltaY: -180,
-      steps: process.env.CI ? 2 : 5,
+      steps: 5,
     });
     const orthoAfter = await getBridgeState(page);
     expect(Math.abs(orthoAfter.camera.pitchRad - Math.PI / 2)).toBeLessThan(0.01);

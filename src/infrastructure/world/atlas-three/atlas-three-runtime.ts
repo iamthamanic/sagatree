@@ -1422,7 +1422,7 @@ export class AtlasThreeRuntime {
         previousPlan: this.worldScenePlan,
         focusTargetMapId: this.focusTargetMapId,
         config: {
-          maxActiveMaps: 6,
+          maxActiveMaps: 10,
           sseRefinePx: 140,
           sseCoarsenPx: 95,
           sseReplaceParentPx: 210,

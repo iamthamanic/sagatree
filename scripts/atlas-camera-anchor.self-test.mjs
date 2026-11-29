@@ -401,7 +401,7 @@ assert.equal(owner?.id, 'pl-dorn', 'shallowest owner Dornhain wins over child la
   assert.equal(presFocused.locked, true);
 
   // Honest spatial activeEditorMapId: Südmark countryside -> Südmark; inside Moorbrück -> Moorbrück
-  const runtimeCfg = { maxActiveMaps: 6, sseRefinePx: 140, sseCoarsenPx: 95, sseReplaceParentPx: 210 };
+  const runtimeCfg = { maxActiveMaps: 10, sseRefinePx: 140, sseCoarsenPx: 95, sseReplaceParentPx: 210 };
   const planSuedmarkOpen = pins.buildAtlasWorldScenePlan({
     maps: sceneMaps,
     camera: pins.createAtlasWorldCameraState({ focusWorld: { x: 250, y: 540, z: 0 }, span: 25 }),

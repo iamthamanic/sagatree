@@ -253,12 +253,24 @@ async function openScene(page: Page, scene: SceneSpec): Promise<void> {
   for (const step of scene.navDrill) await focusNavTitle(page, step);
 }
 
+/** Canvas for native Custom-WebGL host or ADR-ST-11 Three workstation. */
+const ATLAS_STAGE_CANVAS =
+  '[data-atlas-native-3d-host] canvas:not(.hidden), [data-atlas-three-workstation] canvas';
+
 async function detectRenderer(page: Page): Promise<{ kind: RendererKind; unmasked: string; preset: string }> {
   return page.evaluate(() => {
-    const host = document.querySelector('[data-atlas-native-3d-host]');
-    const preset = host?.getAttribute('data-atlas-graphics-preset') ?? 'unknown';
-    if (host?.getAttribute('data-atlas-graphics-fallback')) return { kind: 'lite3d-fallback' as const, unmasked: '', preset };
-    const canvas = host?.querySelector('canvas:not(.hidden)') as HTMLCanvasElement | null;
+    const select = document.querySelector('[data-atlas-graphics-preset-select]') as HTMLSelectElement | null;
+    const presetFromSelect = select?.value?.trim() || 'unknown';
+    const native = document.querySelector('[data-atlas-native-3d-host]');
+    const three = document.querySelector('[data-atlas-three-workstation]');
+    const preset =
+      native?.getAttribute('data-atlas-graphics-preset')?.trim() ||
+      presetFromSelect;
+    if (native?.getAttribute('data-atlas-graphics-fallback')) {
+      return { kind: 'lite3d-fallback' as const, unmasked: '', preset };
+    }
+    const canvas = (native?.querySelector('canvas:not(.hidden)') ??
+      three?.querySelector('canvas')) as HTMLCanvasElement | null;
     const gl = canvas?.getContext('webgl2') as WebGL2RenderingContext | null;
     if (!gl) return { kind: 'unknown' as const, unmasked: '', preset };
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -530,7 +542,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
       const st = must(await bridge(page).state(), 'atlas state');
       const geometry = st.geometry ?? [];
       await hideChrome(page, true);
-      const canvas = page.locator('[data-atlas-native-3d-host] canvas:not(.hidden)').first();
+      const canvas = page.locator(ATLAS_STAGE_CANVAS).first();
       const png = await canvas.screenshot({ animations: 'disabled' });
       await hideChrome(page, false);
       const file = `v01__${scene.id}__map-${slug(mapIdOf(scene.id))}__${cam.id}__${zoom.id}__${sha}__${slug(renderer.preset)}-${renderer.kind}__${viewport.id}.png`;
@@ -572,7 +584,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
               await applyCamera(page, contract.cameras[2], scene.zoomLevels[2]);
               await applyCamera(page, cam, zoom);
               await hideChrome(page, true);
-              const again = await page.locator('[data-atlas-native-3d-host] canvas:not(.hidden)').first().screenshot({ animations: 'disabled' });
+              const again = await page.locator(ATLAS_STAGE_CANVAS).first().screenshot({ animations: 'disabled' });
               await hideChrome(page, false);
               mkdirSync(join(EVIDENCE, 'repeat'), { recursive: true });
               const repeatFile = must(captures.at(-1), 'last capture').file;
@@ -590,7 +602,9 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
           perf.push({ sceneId: scene.id, profile: row.profile, ...f, ceilingMs: contract.ciSoftwareCeiling.frameP95Ms, rendererKind, budgetMode: frameBudgetMode(rendererKind, hostKind) });
         } else {
           const dims = await page.evaluate(() => {
-            const c = document.querySelector('[data-atlas-native-3d-host] canvas:not(.hidden)') as HTMLCanvasElement | null;
+            const c = document.querySelector(
+              '[data-atlas-native-3d-host] canvas:not(.hidden), [data-atlas-three-workstation] canvas',
+            ) as HTMLCanvasElement | null;
             const r = c?.getBoundingClientRect();
             return { w: Math.round(r?.width ?? 0), h: Math.round(r?.height ?? 0), overflowX: document.documentElement.scrollWidth - window.innerWidth };
           });
