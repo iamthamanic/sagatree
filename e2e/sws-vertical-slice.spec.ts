@@ -202,27 +202,24 @@ async function waitMultiMapHydrated(page: Page): Promise<SwsBridgeState> {
 }
 
 /**
- * Wait until deep Dornhain children (incl. Schankraum) are sourced into the Multi-Map graph.
- * `groupCount >= 2` alone is not enough for VS-08 jump-to-table picks on software CI.
+ * After a deep camera jump, wait until the scene plan activates the full Dornhain chain
+ * (Welt→…→Schankraum). Must run *after* setView to a room-scale span — at world overview
+ * `activeMapIds` stays small even when all child sources are loaded.
+ * Never use `liveGeometryCount` here: terrain chunks alone already exceed 4.
  */
-async function waitMultiMapDeepHydrated(page: Page): Promise<SwsBridgeState> {
-  await waitMultiMapHydrated(page);
+async function waitMultiMapDeepActive(page: Page): Promise<SwsBridgeState> {
   await expect
     .poll(
       async () => {
-        const s = await page.evaluate(() => {
+        const activeMaps = await page.evaluate(() => {
           const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
-          const st = b?.getState();
-          return {
-            groups: st?.multiMap?.groupCount ?? 0,
-            live: st?.multiMap?.liveGeometryCount ?? 0,
-          };
+          return b?.getState()?.multiMap?.activeMapIds?.length ?? 0;
         });
-        return s.groups >= 6 || s.live >= 4 ? 1 : 0;
+        return activeMaps;
       },
-      { timeout: 60_000, message: 'Multi-Map deep child map sources (Schankraum path)' },
+      { timeout: 60_000, message: 'Multi-Map deep activeMapIds >= 6 after room-scale setView' },
     )
-    .toBe(1);
+    .toBeGreaterThanOrEqual(6);
   return readBridgeState(page);
 }
 
@@ -745,9 +742,45 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
             animations: 'disabled',
           });
         } else {
+          // Software CI: Metal PNG baselines diverge (~0.16). Still fail-closed on a
+          // non-blank capture + multi-map continuity (clearRoot/triangles already asserted).
+          const png = await page.screenshot({ clip, animations: 'disabled' });
+          expect(png.byteLength, `${cam.id} software capture not empty`).toBeGreaterThan(8_000);
+          const sample = await page.evaluate(async (b64) => {
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+            const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const c = document.createElement('canvas');
+            c.width = bmp.width;
+            c.height = bmp.height;
+            const ctx = c.getContext('2d');
+            if (!ctx) return { distinct: 0, std: 0 };
+            ctx.drawImage(bmp, 0, 0);
+            const { data } = ctx.getImageData(0, 0, c.width, c.height);
+            const hist = new Set<number>();
+            let sum = 0;
+            let sumSq = 0;
+            let n = 0;
+            for (let i = 0; i < data.length; i += 16) {
+              const r = data[i]!;
+              const g = data[i + 1]!;
+              const b = data[i + 2]!;
+              hist.add((r << 16) | (g << 8) | b);
+              const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              sum += y;
+              sumSq += y * y;
+              n += 1;
+            }
+            const mean = sum / Math.max(1, n);
+            const std = Math.sqrt(Math.max(0, sumSq / Math.max(1, n) - mean * mean));
+            return { distinct: hist.size, std };
+          }, png.toString('base64'));
+          expect(sample.distinct, `${cam.id} software capture not flat/blank`).toBeGreaterThanOrEqual(24);
+          expect(sample.std, `${cam.id} software capture has contrast`).toBeGreaterThanOrEqual(4);
           test.info().annotations.push({
             type: 'sws-golden-software-ci',
-            description: `${cam.id}: structural-only (no Metal baseline pixel-diff on ${rendererInfo.webglRenderer})`,
+            description: `${cam.id}: structural capture gates on ${rendererInfo.webglRenderer} (distinct=${sample.distinct}, std=${sample.std.toFixed(1)})`,
           });
         }
 
@@ -780,11 +813,13 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await openDornhainAtlas3d(page);
-    await waitMultiMapDeepHydrated(page);
+    await waitMultiMapHydrated(page);
+    // Allow remaining located child HTTP fetches to settle before the deep jump.
+    await page.waitForTimeout(2500);
 
     // 1. VS-08: Multi-Map raycast directly on World root hits `g.tav.table` inside Schankraum!
-    // Jump-cut to table span, then poll until Schankraum geometry is live + pickable (software CI
-    // needs more than 6 rAF frames for deep LOD + source mount).
+    // Jump-cut to table span, wait for activeMapIds chain, then poll pick (software CI needs
+    // more than 6 rAF frames for deep LOD + source mount).
     const tableView = {
       mode: 'diorama-oblique' as const,
       x: ref.tableWorld.x,
@@ -798,6 +833,7 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
       if (!b) throw new Error('__sagatreeAtlas missing');
       b.setView(v, false);
     }, tableView);
+    await waitMultiMapDeepActive(page);
 
     const pickOffsets = [
       [0, 0],
