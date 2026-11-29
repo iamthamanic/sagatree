@@ -37750,7 +37750,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-spatial-containment.ts",
-            "sha256": "b11c9049640b309ae87aa716d425c4a7acbd98482991ab66360af1c41cbf9121"
+            "sha256": "e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67"
           },
           {
             "path": "src/domains/world/atlas/atlas-spatial-edit-prefs.ts",
@@ -38106,7 +38106,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "44547f7363d15678cf0f95b8c63b34000e6732817d7f21fd320dbcb5760f2540",
+      "sourceContractSha256": "07fe2e0997181e0d81e0b3f23627f282e0ccf4129b5b15327234d08e97d9e59c",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

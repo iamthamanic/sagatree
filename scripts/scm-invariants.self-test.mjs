@@ -163,6 +163,73 @@ let passed = 0;
   assert.equal(check.fits, false);
   assert.equal(check.relation, 'CARVED');
   assert.ok(check.violations.some((v) => v.code === 'carved-breach'));
+
+  // Rotated carrier polygon: AABB corners of a contained child can fall outside the
+  // oriented carrier footprint — check must use oriented child corners (Kody Medium).
+  const rot = Math.PI / 4;
+  const cos = Math.cos(rot);
+  const sin = Math.sin(rot);
+  const cx = 300;
+  const cy = 300;
+  const half = 80;
+  const carrierPoly = [
+    [cx + (-half) * cos - (-half) * sin, cy + (-half) * sin + (-half) * cos],
+    [cx + half * cos - (-half) * sin, cy + half * sin + (-half) * cos],
+    [cx + half * cos - half * sin, cy + half * sin + half * cos],
+    [cx + (-half) * cos - half * sin, cy + (-half) * sin + half * cos],
+  ];
+  const childHalf = 20;
+  const childPoly = [
+    [cx + (-childHalf) * cos - (-childHalf) * sin, cy + (-childHalf) * sin + (-childHalf) * cos],
+    [cx + childHalf * cos - (-childHalf) * sin, cy + childHalf * sin + (-childHalf) * cos],
+    [cx + childHalf * cos - childHalf * sin, cy + childHalf * sin + childHalf * cos],
+    [cx + (-childHalf) * cos - childHalf * sin, cy + (-childHalf) * sin + childHalf * cos],
+  ];
+  const childBounds = {
+    minX: Math.min(...childPoly.map((p) => p[0])),
+    minY: Math.min(...childPoly.map((p) => p[1])),
+    maxX: Math.max(...childPoly.map((p) => p[0])),
+    maxY: Math.max(...childPoly.map((p) => p[1])),
+  };
+  const carrierBounds = {
+    minX: Math.min(...carrierPoly.map((p) => p[0])),
+    minY: Math.min(...carrierPoly.map((p) => p[1])),
+    maxX: Math.max(...carrierPoly.map((p) => p[0])),
+    maxY: Math.max(...carrierPoly.map((p) => p[1])),
+  };
+  const rotatedWorld = {
+    rootTopographyId: 'root',
+    entities: {
+      root: {
+        id: 'root',
+        mapId: 'm-root',
+        featureId: 'f-root',
+        labelDe: 'Welt',
+        role: 'world',
+        carrierId: null,
+        boundsWorld: carrierBounds,
+        polygonWorld: carrierPoly,
+        status: 'active',
+      },
+      child: {
+        id: 'child',
+        mapId: 'm-child',
+        featureId: 'f-child',
+        labelDe: 'Ort',
+        role: 'place',
+        carrierId: 'root',
+        boundsWorld: childBounds,
+        polygonWorld: childPoly,
+        status: 'active',
+      },
+    },
+  };
+  const rotatedCheck = scm.checkContainment(rotatedWorld, 'child', childBounds);
+  assert.equal(
+    rotatedCheck.fits,
+    true,
+    'oriented child inside rotated carrier must fit (AABB corner trap)',
+  );
   passed += 1;
 }
 

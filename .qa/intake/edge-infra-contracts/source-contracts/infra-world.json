@@ -331,7 +331,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-spatial-containment.ts",
-      "sha256": "b11c9049640b309ae87aa716d425c4a7acbd98482991ab66360af1c41cbf9121"
+      "sha256": "e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67"
     },
     {
       "path": "src/domains/world/atlas/atlas-spatial-edit-prefs.ts",

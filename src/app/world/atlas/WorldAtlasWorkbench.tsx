@@ -926,14 +926,15 @@ export function WorldAtlasWorkbench({
               restoredById.set(entry.mapId, entry.savedVm);
             }
           }
-          // Restore local root & child state to pre-operation snapshots (with updated server revisions).
-          // Concurrent root canvas edits are blocked while `spatialPersistInFlightRef` is active so
-          // restoring `prevRootDoc` never discards user edits or leaves a half-projected root doc.
+          // Restore local root & child state to pre-operation snapshots (with updated server revisions),
+          // preserving any concurrent user canvas edit made while the failed SCM save was in flight.
           const restoredRoot = restoredById.get(rootMap.id) ?? prevRootVm;
           editorMapRef.current = restoredRoot;
-          if (nextRootDoc !== prevRootDoc) {
+          const latestRootDoc = editor.getLatestCanvasDoc();
+          const userEditedRootDuringScm = latestRootDoc !== nextRootDoc;
+          if (nextRootDoc !== prevRootDoc && !userEditedRootDuringScm) {
             editorCanvasDocRef.current = prevRootDoc;
-            editor.updateCanvasDoc(prevRootDoc);
+            editor.syncCanvasDocSilently(prevRootDoc);
           }
           const restoredChildren = prevChildren.map((vm) => restoredById.get(vm.id) ?? vm);
           childMapVmsRef.current = restoredChildren;
@@ -941,6 +942,8 @@ export function WorldAtlasWorkbench({
           if (rollbackFailed) {
             spatialHydrationStateRef.current = null;
             void editor.reloadActiveMap();
+          } else if (userEditedRootDuringScm) {
+            spatialHydrationStateRef.current = null;
           } else {
             spatialHydrationStateRef.current = {
               rootId: restoredRoot.id,
@@ -1943,7 +1946,8 @@ export function WorldAtlasWorkbench({
               onRestoreWorldFocusConsumed={() => setPendingWorldRestore(null)}
               canEdit={editingAllowed}
               onDocChange={(nextDoc) => {
-                if (spatialPersistInFlightRef.current) return;
+                // Allow concurrent root canvas edits during SCM persist; rollback preserves them
+                // via getLatestCanvasDoc() !== nextRootDoc (Codex P1 / Kody High).
                 editor.updateCanvasDoc(nextDoc);
               }}
               webglRuntime={editor.webglRuntime}

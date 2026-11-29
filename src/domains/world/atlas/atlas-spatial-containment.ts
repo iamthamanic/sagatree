@@ -367,6 +367,80 @@ export function resolveCarrierChain(
   return { ok: true, chain };
 }
 
+// ─── Oriented polygon helpers (carrier / child footprints) ───────────────────
+
+function pointOnSegment2D(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  eps: number,
+): boolean {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-12) return Math.hypot(px - ax, py - ay) <= eps;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t)) <= eps;
+}
+
+function pointInOrOnPolygon2D(
+  px: number,
+  py: number,
+  polygon: readonly SpatialPoint2D[],
+  eps: number,
+): boolean {
+  if (polygon.length < 3) return true;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i]!;
+    const [xj, yj] = polygon[j]!;
+    if (pointOnSegment2D(px, py, xj, yj, xi, yi, eps)) return true;
+    const intersects = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function boundsInsidePolygon2D(
+  bounds: SpatialBounds2D,
+  polygon: readonly SpatialPoint2D[],
+  eps: number,
+): boolean {
+  return (
+    pointInOrOnPolygon2D(bounds.minX, bounds.minY, polygon, eps) &&
+    pointInOrOnPolygon2D(bounds.maxX, bounds.minY, polygon, eps) &&
+    pointInOrOnPolygon2D(bounds.maxX, bounds.maxY, polygon, eps) &&
+    pointInOrOnPolygon2D(bounds.minX, bounds.maxY, polygon, eps)
+  );
+}
+
+/** Map the entity's oriented footprint onto `nextBoundsWorld` (translate + uniform-ish scale). */
+function orientedChildInsideCarrierPolygon(
+  entity: SpatialEntityNode,
+  nextBoundsWorld: SpatialBounds2D,
+  carrierPolygon: readonly SpatialPoint2D[],
+  eps: number,
+): boolean {
+  const sourcePoly = entity.polygonWorld;
+  if (!sourcePoly || sourcePoly.length < 3) {
+    return boundsInsidePolygon2D(nextBoundsWorld, carrierPolygon, eps);
+  }
+  const src = entity.boundsWorld;
+  const srcW = Math.max(1e-9, src.maxX - src.minX);
+  const srcH = Math.max(1e-9, src.maxY - src.minY);
+  const sx = (nextBoundsWorld.maxX - nextBoundsWorld.minX) / srcW;
+  const sy = (nextBoundsWorld.maxY - nextBoundsWorld.minY) / srcH;
+  for (const [x, y] of sourcePoly) {
+    const nx = nextBoundsWorld.minX + (x - src.minX) * sx;
+    const ny = nextBoundsWorld.minY + (y - src.minY) * sy;
+    if (!pointInOrOnPolygon2D(nx, ny, carrierPolygon, eps)) return false;
+  }
+  return true;
+}
+
 // ─── Single-Entity Containment Check (SCM §7) ────────────────────────────────
 
 /**
@@ -489,61 +563,15 @@ export function checkContainment(
     };
   }
 
-function pointOnSegment2D(
-  px: number,
-  py: number,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  eps: number,
-): boolean {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq <= 1e-12) return Math.hypot(px - ax, py - ay) <= eps;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
-  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t)) <= eps;
-}
-
-function pointInOrOnPolygon2D(
-  px: number,
-  py: number,
-  polygon: readonly SpatialPoint2D[],
-  eps: number,
-): boolean {
-  if (polygon.length < 3) return true;
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const [xi, yi] = polygon[i]!;
-    const [xj, yj] = polygon[j]!;
-    if (pointOnSegment2D(px, py, xj, yj, xi, yi, eps)) return true;
-    const intersects = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi;
-    if (intersects) inside = !inside;
-  }
-  return inside;
-}
-
-function boundsInsidePolygon2D(
-  bounds: SpatialBounds2D,
-  polygon: readonly SpatialPoint2D[],
-  eps: number,
-): boolean {
-  return (
-    pointInOrOnPolygon2D(bounds.minX, bounds.minY, polygon, eps) &&
-    pointInOrOnPolygon2D(bounds.maxX, bounds.minY, polygon, eps) &&
-    pointInOrOnPolygon2D(bounds.maxX, bounds.maxY, polygon, eps) &&
-    pointInOrOnPolygon2D(bounds.minX, bounds.maxY, polygon, eps)
-  );
-}
-
   const overflow = computeBoundsOverflow(carrier.boundsWorld, nextBoundsWorld);
   const fitsAabb = boundsContains(carrier.boundsWorld, nextBoundsWorld);
+  // Prefer oriented child corners over AABB corners when the carrier has a rotated polygon —
+  // AABB corners of a contained OBB often fall outside a rotated carrier (Kody Medium #1331).
   const fits =
     fitsAabb &&
     (!carrier.polygonWorld ||
       carrier.polygonWorld.length < 3 ||
-      boundsInsidePolygon2D(nextBoundsWorld, carrier.polygonWorld, SPATIAL_EPSILON));
+      orientedChildInsideCarrierPolygon(entity, nextBoundsWorld, carrier.polygonWorld, SPATIAL_EPSILON));
   if (fits) {
     return {
       fits: true,
