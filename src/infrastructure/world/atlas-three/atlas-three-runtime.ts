@@ -1311,6 +1311,44 @@ export class AtlasThreeRuntime {
     return { webglRenderer, webglVendor, isSoftwareWebgl };
   }
 
+  /**
+   * Project a live Multi-Map / local feature id to canvas pixels from its pickable
+   * mesh/instance world center (not a flat ground estimate). Elevated indoor props
+   * (e.g. `g.tav.table`) miss ground-plane projectWorldPointToScreen on software GL.
+   */
+  projectFeatureIdToScreen(
+    featureId: string,
+  ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {
+    if (!featureId || featureId.startsWith('__')) return null;
+    const allPickables: THREE.Object3D[] =
+      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const worldPos = new THREE.Vector3();
+    for (const obj of allPickables) {
+      if (!obj.visible) continue;
+      const triIds = obj.userData.triIds as string[] | undefined;
+      const instIds = obj.userData.instanceIds as string[] | undefined;
+      if (instIds && obj instanceof THREE.InstancedMesh) {
+        const idx = instIds.indexOf(featureId);
+        if (idx < 0) continue;
+        const m = new THREE.Matrix4();
+        obj.getMatrixAt(idx, m);
+        worldPos.setFromMatrixPosition(m);
+        obj.localToWorld(worldPos);
+        const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
+        return { ...screen, y: worldPos.y };
+      }
+      if (triIds && triIds.includes(featureId)) {
+        obj.updateWorldMatrix(true, false);
+        const box = new THREE.Box3().setFromObject(obj);
+        if (box.isEmpty()) continue;
+        box.getCenter(worldPos);
+        const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
+        return { ...screen, y: worldPos.y };
+      }
+    }
+    return null;
+  }
+
   /** Raycast screen coordinates to canonical feature ID (objects prioritized over terrain/floors). */
   pickCanonicalId(px: number, py: number): string | null {
     const w = this.config.canvas.clientWidth || 1;

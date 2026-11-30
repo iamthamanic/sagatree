@@ -660,9 +660,16 @@ export class AtlasThreeMultiMapGraph {
         targetOpacity = Math.max(0.45, Math.min(1, entry.detailWeight * 0.72));
         targetWaterOpacity = targetOpacity;
       } else if (source.look === 'indoor') {
-        // LOD-active indoor rooms must be fully pickable. Partial detailWeight (0.01–0.049)
-        // previously left pivots "live" in ids while Multi-Map raycasts and VS-08 waits failed.
-        targetOpacity = entry.detailWeight > 0.001 ? 1 : 0;
+        // Snap only the focused / primary indoor room. Keep-coarse neighbors must keep
+        // continuous detailWeight opacity — blanket opacity=1 made every room fully
+        // pickable and stole VS-08 raycasts from the focused Schankraum table.
+        const isPrimaryIndoor =
+          entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
+        targetOpacity = isPrimaryIndoor
+          ? entry.detailWeight > 0.001
+            ? 1
+            : 0
+          : Math.max(0, Math.min(1, entry.detailWeight));
         targetWaterOpacity = targetOpacity;
       } else {
         targetOpacity = Math.max(0, Math.min(1, entry.detailWeight));
@@ -1017,7 +1024,8 @@ export class AtlasThreeMultiMapGraph {
   getAllPickables(): readonly THREE.Object3D[] {
     const out: THREE.Object3D[] = [];
     for (const g of this.groups.values()) {
-      if (!g.pivot.visible || g.exiting) continue;
+      // Keep-coarse / fade-in groups stay visible for context but must not steal raycasts.
+      if (!g.pivot.visible || g.exiting || g.currentOpacity < 0.25) continue;
       for (const p of g.pickables) {
         if (p.visible) out.push(p);
       }

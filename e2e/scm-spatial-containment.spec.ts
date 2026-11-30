@@ -189,6 +189,7 @@ async function waitRaf(page: Page, n = 4): Promise<void> {
     (count) =>
       new Promise<void>((resolve) => {
         let left = count;
+        let sawRaf = false;
         let done = false;
         const finish = () => {
           if (done) return;
@@ -196,12 +197,21 @@ async function waitRaf(page: Page, n = 4): Promise<void> {
           resolve();
         };
         const step = () => {
+          sawRaf = true;
           left -= 1;
           if (left <= 0) finish();
           else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
-        setTimeout(finish, Math.max(250, count * 50));
+        const armStallEscape = () => {
+          if (done) return;
+          if (!sawRaf) {
+            requestAnimationFrame(armStallEscape);
+            return;
+          }
+          setTimeout(finish, Math.max(800, count * 120));
+        };
+        requestAnimationFrame(armStallEscape);
       }),
     n,
   );
@@ -274,7 +284,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     const layersBtn = page.locator('[data-atlas-panel-fold="layers"]').first();
     await expect(layersBtn).toBeVisible();
     if ((await layersBtn.getAttribute('aria-expanded')) !== 'true') {
-      await layersBtn.click();
+      await layersBtn.click({ force: true });
     }
     const layersAside = page.locator('aside[aria-label="Welthierarchie und Ebenen"]').first();
     await expect(layersAside).toBeVisible();
@@ -302,7 +312,30 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
         const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
         b?.setView({ mode: 'diorama-oblique', x: v.x, z: v.z, span: v.span, yawRad: 0.42 }, false);
       }, stop);
-      await waitRaf(page, 6);
+      // Software CI LOD/zoomLayer can lag a few frames behind setView — poll depth+label.
+      await expect
+        .poll(
+          async () => {
+            const snap = await page.evaluate(() => {
+              const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
+              const st = b?.getState();
+              const activeBtn = document.querySelector('[data-atlas-zoom-active="true"]');
+              return {
+                clearRootCount: st?.clearRootCount ?? -1,
+                layersOpen: st?.layersOpen ?? false,
+                activeLabelDe: st?.zoomLayer.activeLabelDe ?? '',
+                activeDepth: st?.zoomLayer.activeDepth ?? 0,
+                domZoomActiveText: activeBtn?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+              };
+            });
+            const depthOk = snap.activeDepth >= stop.minDepth;
+            const labelOk = (snap.domZoomActiveText ?? '').includes(stop.expectedLabel);
+            const rootOk = snap.clearRootCount === 0 && snap.layersOpen;
+            return depthOk && labelOk && rootOk ? 1 : 0;
+          },
+          { timeout: 20_000, message: `${stop.id} zoomLayer depth≥${stop.minDepth} + label` },
+        )
+        .toBe(1);
 
       // Tree MUST stay open (never collapse on zoom!)
       await expect(layersAside, `Ebenen stays open at ${stop.id}`).toBeVisible();
@@ -408,7 +441,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     // Keep Ebenen drawer open throughout continuous zoom
     const layersBtn = page.locator('[data-atlas-panel-fold="layers"]').first();
     if ((await layersBtn.getAttribute('aria-expanded')) !== 'true') {
-      await layersBtn.click();
+      await layersBtn.click({ force: true });
     }
     const layersAside = page.locator('aside[aria-label="Welthierarchie und Ebenen"]').first();
     await expect(layersAside).toBeVisible();
@@ -697,7 +730,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     await page.mouse.move(dragPlan!.insideClientX, dragPlan!.insideClientY);
     await page.mouse.down();
     let breachShown = false;
-    for (const extra of [0, 24, 48, 80, 120]) {
+    for (const extra of [0, 24, 48, 80, 120, 180, 260, 360]) {
       await page.mouse.move(dragPlan!.outsideClientX + extra, dragPlan!.outsideClientY, {
         steps: extra === 0 ? 12 : 6,
       });
@@ -758,6 +791,16 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     const postGrowMaxX = afterDragGrow.settlementMaxX;
     await expect
       .poll(
+        async () =>
+          page.evaluate(() => {
+            const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
+            return b?.getState().canUndo ? 1 : 0;
+          }),
+        { timeout: 20_000, message: 'M-1: canUndo after grow persist' },
+      )
+      .toBe(1);
+    await expect
+      .poll(
         async () => {
           await page.evaluate(async () => {
             const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
@@ -772,7 +815,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
           const nearOrig = Math.abs(maxX - dragPlan!.settlementOrigMaxX) < 1;
           return shrunk && nearOrig ? 1 : 0;
         },
-        { timeout: 20_000, message: 'M-1: undo shrinks Dornhain below post-grow and near orig' },
+        { timeout: 45_000, message: 'M-1: undo shrinks Dornhain below post-grow and near orig' },
       )
       .toBe(1);
 

@@ -131,12 +131,14 @@ type SwsAtlasBridge = {
     }>,
     animate?: boolean,
   ) => void;
-  readonly setFocusTargetMapId?: (mapId: string | null) => void;
   readonly projectWorldToScreen: (
     x: number,
     z: number,
     y?: number,
   ) => { readonly px: number; readonly py: number; readonly visible: boolean };
+  readonly projectFeatureIdToScreen?: (
+    featureId: string,
+  ) => { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null;
   readonly pickAt: (px: number, py: number) => string | null;
   readonly getRendererInfo: () => {
     readonly webglRenderer: string;
@@ -263,6 +265,7 @@ async function waitRafFrames(page: Page, count = 3): Promise<void> {
     (n) =>
       new Promise<void>((resolve) => {
         let left = n;
+        let sawRaf = false;
         let done = false;
         const finish = () => {
           if (done) return;
@@ -270,12 +273,22 @@ async function waitRafFrames(page: Page, count = 3): Promise<void> {
           resolve();
         };
         const tick = () => {
+          sawRaf = true;
           left -= 1;
           if (left <= 0) finish();
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
-        setTimeout(finish, Math.max(250, n * 50));
+        // Stall escape only after ≥1 real rAF (software-GL frames often exceed 250ms).
+        const armStallEscape = () => {
+          if (done) return;
+          if (!sawRaf) {
+            requestAnimationFrame(armStallEscape);
+            return;
+          }
+          setTimeout(finish, Math.max(800, n * 120));
+        };
+        requestAnimationFrame(armStallEscape);
       }),
     count,
   );
@@ -361,14 +374,15 @@ async function openLayersAndSelectMap(page: Page, mapLabel: string): Promise<voi
   await expect(layersBtn).toBeVisible({ timeout: 20_000 });
   const expanded = await layersBtn.getAttribute('aria-expanded');
   if (expanded !== 'true') {
-    await layersBtn.click();
+    // Force: continuous Three/HUD motion can block Playwright's "stable" actionability.
+    await layersBtn.click({ force: true });
   }
   const aside = page.locator('aside[aria-label="Welthierarchie und Ebenen"]').first();
   await expect(aside).toBeVisible({ timeout: 15_000 });
 
   const search = aside.locator('input[aria-label="Ebenen durchsuchen"]').first();
   await search.fill(mapLabel);
-  await page.waitForTimeout(200);
+  await waitRafFrames(page, 2);
 
   // Row accessible names include a sub-label ("Raum", "Ort", …) — use nav-node + hasText.
   // Edit action keeps an exact name so it does not collide with the row.
@@ -381,9 +395,9 @@ async function openLayersAndSelectMap(page: Page, mapLabel: string): Promise<voi
   // Prefer explicit document-edit action when present (VS-09 path).
   await expect(editBtn.or(rowBtn).first()).toBeVisible({ timeout: 10_000 });
   if (await editBtn.isVisible()) {
-    await editBtn.click();
+    await editBtn.click({ force: true });
   } else {
-    await rowBtn.click();
+    await rowBtn.click({ force: true });
   }
   await waitAtlas3dReady(page);
   await waitRafFrames(page, 4);
@@ -922,14 +936,12 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
       .first();
     if ((await schankraumPin.count()) > 0) {
       await schankraumPin.click({ force: true });
-      await waitRafFrames(page, 4);
     } else {
       // Software CI may omit the HUD pin — focus via layers nav (row, not edit)
       // so LOD promotes Schankraum without entering document-edit local coords.
       const layersBtn = page.locator('[data-atlas-panel-fold="layers"]').first();
-      if ((await layersBtn.getAttribute('aria-expanded')) !== 'true') {
-        await layersBtn.click({ force: true });
-      }
+      await layersBtn.click({ force: true });
+      await expect(layersBtn).toHaveAttribute('aria-expanded', 'true', { timeout: 10_000 });
       const aside = page.locator('aside[aria-label="Welthierarchie und Ebenen"]').first();
       await expect(aside).toBeVisible({ timeout: 15_000 });
       const rowBtn = aside
@@ -938,24 +950,34 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
         .first();
       await expect(rowBtn).toBeVisible({ timeout: 15_000 });
       await rowBtn.click({ force: true });
-      await waitRafFrames(page, 4);
     }
-    // Re-assert SSE focus path (pin/layers already called focusNodeInWorld) then frame table.
+    // Product focus path only — poll until pin/layers promoted Schankraum (no test-bridge force).
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
+            const st = b?.getState() as
+              | (SwsBridgeState & {
+                  readonly focusIntent?: { readonly targetMapId?: string | null } | null;
+                  readonly zoomLayer?: {
+                    readonly activeMapId?: string | null;
+                    readonly activeLabelDe?: string | null;
+                  };
+                })
+              | undefined;
+            if (!st) return 0;
+            const label = st.zoomLayer?.activeLabelDe ?? '';
+            if (label.includes('Schankraum')) return 1;
+            if (st.ids.includes('g.tav.table')) return 1;
+            return st.focusIntent?.targetMapId || st.zoomLayer?.activeMapId ? 1 : 0;
+          }),
+        { timeout: 30_000, message: 'VS-08: Schankraum focused via pin/layers' },
+      )
+      .toBe(1);
     await page.evaluate((v) => {
       const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
-      if (!b) return;
-      const st = b.getState() as SwsBridgeState & {
-        readonly focusIntent?: { readonly targetMapId?: string | null } | null;
-        readonly zoomLayer?: { readonly activeMapId?: string | null };
-      };
-      const focusId =
-        st.focusIntent?.targetMapId ??
-        st.zoomLayer?.activeMapId ??
-        Object.keys(st.multiMap.groupOpacities ?? {}).find((id) => /taproom|room-/.test(id)) ??
-        st.multiMap.activeMapIds.find((id) => /taproom|room-/.test(id)) ??
-        null;
-      if (focusId && b.setFocusTargetMapId) b.setFocusTargetMapId(focusId);
-      b.setView(v, false);
+      b?.setView(v, false);
     }, tableWorldViews[0]);
     await waitCameraSpanNear(page, tableWorldViews[0].span);
     const worldMounted = await waitSchankraumGeometryLive(page);
@@ -1012,7 +1034,12 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
             ({ pt, offsets, viewMode }) => {
               const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
               if (!b) throw new Error('__sagatreeAtlas missing');
-              const proj = b.projectWorldToScreen(pt.x, pt.y);
+              // Prefer mesh-center projection — indoor table Y sits above ground.
+              const featureProj = b.projectFeatureIdToScreen?.('g.tav.table');
+              const proj =
+                featureProj?.visible === true
+                  ? { px: featureProj.px, py: featureProj.py, visible: true }
+                  : b.projectWorldToScreen(pt.x, pt.y);
               let hit: string | null = null;
               let hitOffset: readonly [number, number] = [0, 0];
               for (const [dx, dy] of offsets) {

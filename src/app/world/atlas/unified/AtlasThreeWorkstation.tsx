@@ -944,6 +944,14 @@ export function AtlasThreeWorkstation({
             z: number,
             y?: number,
           ) => { readonly px: number; readonly py: number; readonly visible: boolean };
+          projectFeatureIdToScreen: (
+            featureId: string,
+          ) => {
+            readonly px: number;
+            readonly py: number;
+            readonly visible: boolean;
+            readonly y: number;
+          } | null;
           pickWorldPointAtScreen: (
             px: number,
             py: number,
@@ -1106,6 +1114,7 @@ export function AtlasThreeWorkstation({
         },
         projectWorldToScreen: (x, z, y) =>
           rt?.projectWorldPointToScreen(x, z, y) ?? { px: 0, py: 0, visible: false },
+        projectFeatureIdToScreen: (featureId) => rt?.projectFeatureIdToScreen(featureId) ?? null,
         pickWorldPointAtScreen: (px, py) => rt?.pickWorldPointAtScreen(px, py) ?? null,
         getStats: () =>
           rt?.getStats() ?? {

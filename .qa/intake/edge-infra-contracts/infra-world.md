@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6e135550e541a087c918ca7fc64e1d4a4db542e4af6211659c850a8cc8a42a4e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4fb3f9990413ad289404dd74c1c4e0040738f5f502ed0e8bb737f864f1463844`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1948,9 +1948,16 @@ export class AtlasThreeMultiMapGraph {
         targetOpacity = Math.max(0.45, Math.min(1, entry.detailWeight * 0.72));
         targetWaterOpacity = targetOpacity;
       } else if (source.look === 'indoor') {
-        // LOD-active indoor rooms must be fully pickable. Partial detailWeight (0.01–0.049)
-        // previously left pivots "live" in ids while Multi-Map raycasts and VS-08 waits failed.
-        targetOpacity = entry.detailWeight > 0.001 ? 1 : 0;
+        // Snap only the focused / primary indoor room. Keep-coarse neighbors must keep
+        // continuous detailWeight opacity — blanket opacity=1 made every room fully
+        // pickable and stole VS-08 raycasts from the focused Schankraum table.
+        const isPrimaryIndoor =
+          entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
+        targetOpacity = isPrimaryIndoor
+          ? entry.detailWeight > 0.001
+            ? 1
+            : 0
+          : Math.max(0, Math.min(1, entry.detailWeight));
         targetWaterOpacity = targetOpacity;
       } else {
         targetOpacity = Math.max(0, Math.min(1, entry.detailWeight));
@@ -2305,7 +2312,8 @@ export class AtlasThreeMultiMapGraph {
   getAllPickables(): readonly THREE.Object3D[] {
     const out: THREE.Object3D[] = [];
     for (const g of this.groups.values()) {
-      if (!g.pivot.visible || g.exiting) continue;
+      // Keep-coarse / fade-in groups stay visible for context but must not steal raycasts.
+      if (!g.pivot.visible || g.exiting || g.currentOpacity < 0.25) continue;
       for (const p of g.pickables) {
         if (p.visible) out.push(p);
       }
@@ -3334,6 +3342,44 @@ export class AtlasThreeRuntime {
     );
     const isSoftwareWebgl = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(webglRenderer);
     return { webglRenderer, webglVendor, isSoftwareWebgl };
+  }
+
+  /**
+   * Project a live Multi-Map / local feature id to canvas pixels from its pickable
+   * mesh/instance world center (not a flat ground estimate). Elevated indoor props
+   * (e.g. `g.tav.table`) miss ground-plane projectWorldPointToScreen on software GL.
+   */
+  projectFeatureIdToScreen(
+    featureId: string,
+  ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {
+    if (!featureId || featureId.startsWith('__')) return null;
+    const allPickables: THREE.Object3D[] =
+      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const worldPos = new THREE.Vector3();
+    for (const obj of allPickables) {
+      if (!obj.visible) continue;
+      const triIds = obj.userData.triIds as string[] | undefined;
+      const instIds = obj.userData.instanceIds as string[] | undefined;
+      if (instIds && obj instanceof THREE.InstancedMesh) {
+        const idx = instIds.indexOf(featureId);
+        if (idx < 0) continue;
+        const m = new THREE.Matrix4();
+        obj.getMatrixAt(idx, m);
+        worldPos.setFromMatrixPosition(m);
+        obj.localToWorld(worldPos);
+        const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
+        return { ...screen, y: worldPos.y };
+      }
+      if (triIds && triIds.includes(featureId)) {
+        obj.updateWorldMatrix(true, false);
+        const box = new THREE.Box3().setFromObject(obj);
+        if (box.isEmpty()) continue;
+        box.getCenter(worldPos);
+        const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
+        return { ...screen, y: worldPos.y };
+      }
+    }
+    return null;
   }
 
   /** Raycast screen coordinates to canonical feature ID (objects prioritized over terrain/floors). */
@@ -6404,8 +6450,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `5de04e8dffb048daa6ad01466ae68c30ce7cbc1084d694fb0de510db56713faa` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `d8e6ed314227eb7ace8accc6375795fa5a6a2eeec46a6669536832406f5c5dfe` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `f1424d351c48da00c142b9528e3b0bdeea2b8fede26d7774dee8fade05f984c6` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `558bd10b2f9b4c47fa917b413f5e9fd7999f375f7b3d25da73d6e50a1ebe8fe3` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `c8a22f7388bbf6305e4410a36492805db38be29a235b3103f1e37bb3fc7bad94` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `9f5af389947c371823fe85547a512e359725a9938fd402c6064afdec266f4675` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `05daaa14fddd5080ef6ca7abf7fd6b9db24de7cede3cf98cc2ec6bc421b78ff9` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
