@@ -70,11 +70,11 @@ const [{ createHostProjectAdapter }, { HOST_PROJECT_OPS, HOST_PROJECT_RPC_NAMES 
   ]);
 assert(typeof createHostProjectAdapter === 'function', 'createHostProjectAdapter loaded');
 assert(
-  Array.isArray(HOST_PROJECT_OPS) && HOST_PROJECT_OPS.length === 12,
+  Array.isArray(HOST_PROJECT_OPS) && HOST_PROJECT_OPS.length === 13,
   'HOST_PROJECT_OPS count',
 );
 assert(
-  Array.isArray(HOST_PROJECT_RPC_NAMES) && HOST_PROJECT_RPC_NAMES.length === 12,
+  Array.isArray(HOST_PROJECT_RPC_NAMES) && HOST_PROJECT_RPC_NAMES.length === 13,
   'HOST_PROJECT_RPC_NAMES count',
 );
 
@@ -316,6 +316,8 @@ try {
       infra.createProjectSession(actor(actorId), pid, name, notes),
     ensureNativeStarterProject: async (actorId, slug) =>
       infra.ensureNativeStarterProject(actor(actorId), slug),
+    provisionAuenweltTestSaga: async (actorId, input) =>
+      infra.provisionAuenweltTestSaga(actor(actorId), input),
     getMySagaPermissions: async (actorId, pid) =>
       infra.getMySagaPermissions(actor(actorId), pid),
     getSagaLoreTimeline: async (actorId, pid) =>
@@ -337,7 +339,7 @@ try {
       infra.setSagaMemberBundle(actor(actorId), pid, memberId, bundleId),
   });
   assert(bound.transport === 'host', 'adapter transport');
-  assert(bound.rpcNames.length === 12, 'adapter rpcNames');
+  assert(bound.rpcNames.length === 13, 'adapter rpcNames');
   const viaAdapter = await bound.getMySagaPermissions(GM.actorId, publicId);
   assert(viaAdapter.ok && viaAdapter.value.isGm === true, 'adapter getMySagaPermissions');
   const viaOverview = await bound.getSagaOverview(Player.actorId, publicId);

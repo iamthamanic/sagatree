@@ -254,6 +254,35 @@ class ProjectService {
   }
 
   /**
+   * Opt-in Auenwelt test saga (Phase B). Does not replace Dornhain default.
+   */
+  async provisionAuenweltTestSaga(dryRun = false): Promise<{
+    readonly created: boolean;
+    readonly worldId: string;
+    readonly worldPublicId: string;
+    readonly projectId: string;
+    readonly projectPublicId: string;
+    readonly journey: readonly string[];
+    readonly counts: { readonly created: number; readonly reused: number };
+  }> {
+    assertHost();
+    const { provisionHostAuenweltTestSaga } = await import('../host/host-project-http');
+    const result = await provisionHostAuenweltTestSaga(dryRun);
+    return {
+      created: result.created === true,
+      worldId: typeof result.worldId === 'string' ? result.worldId : '',
+      worldPublicId: typeof result.worldPublicId === 'string' ? result.worldPublicId : '',
+      projectId: typeof result.projectId === 'string' ? result.projectId : '',
+      projectPublicId: typeof result.projectPublicId === 'string' ? result.projectPublicId : '',
+      journey: Array.isArray(result.journey) ? result.journey : [],
+      counts: {
+        created: typeof result.counts?.created === 'number' ? result.counts.created : 0,
+        reused: typeof result.counts?.reused === 'number' ? result.counts.reused : 0,
+      },
+    };
+  }
+
+  /**
    * Join project by secret code.
    */
   async joinProject(payload: JoinProjectDto): Promise<ProjectVm> {

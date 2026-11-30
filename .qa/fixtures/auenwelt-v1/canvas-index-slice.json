@@ -1,0 +1,78 @@
+{
+  "format": "auenwelt-canvas-index-slice-v1",
+  "basedOnCommit": "1490c7854b7d6ee45fdb3cccdaefe73f7d27574c",
+  "records": [
+    {
+      "floorId": "p01-b01-fm1",
+      "parentBuildingId": "p01-b01",
+      "suggestedMapKind": "scene",
+      "docPath": "data/unified-canvas/p01-b01-fm1.json",
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 1000.0,
+        "maxY": 800.0
+      },
+      "metersPerCanvasUnit": 0.02,
+      "floorElevationM": -3.2,
+      "importState": "NOT_IMPORTED",
+      "capabilityGaps": [
+        "floor stacking",
+        "stairs",
+        "door states",
+        "window openings",
+        "navigation",
+        "door secrecy",
+        "scene-to-building links"
+      ]
+    },
+    {
+      "floorId": "p01-b01-f0",
+      "parentBuildingId": "p01-b01",
+      "suggestedMapKind": "scene",
+      "docPath": "data/unified-canvas/p01-b01-f0.json",
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 1000.0,
+        "maxY": 800.0
+      },
+      "metersPerCanvasUnit": 0.02,
+      "floorElevationM": 0.0,
+      "importState": "NOT_IMPORTED",
+      "capabilityGaps": [
+        "floor stacking",
+        "stairs",
+        "door states",
+        "window openings",
+        "navigation",
+        "door secrecy",
+        "scene-to-building links"
+      ]
+    },
+    {
+      "floorId": "p01-b01-f1",
+      "parentBuildingId": "p01-b01",
+      "suggestedMapKind": "scene",
+      "docPath": "data/unified-canvas/p01-b01-f1.json",
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 1000.0,
+        "maxY": 800.0
+      },
+      "metersPerCanvasUnit": 0.02,
+      "floorElevationM": 3.2,
+      "importState": "NOT_IMPORTED",
+      "capabilityGaps": [
+        "floor stacking",
+        "stairs",
+        "door states",
+        "window openings",
+        "navigation",
+        "door secrecy",
+        "scene-to-building links"
+      ]
+    }
+  ]
+}

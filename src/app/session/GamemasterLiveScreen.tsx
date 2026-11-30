@@ -10,7 +10,7 @@ import { Button } from '../../shared/ui/button';
 import { Label } from '../../shared/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { useAuth } from '../../lib/auth-context';
-import { useProjectSummaries } from '../project';
+import { AuenweltProvisionPanel, useProjectSummaries } from '../project';
 import { AdventureNpcCreatureInstancesPanel } from './AdventureNpcCreatureInstancesPanel';
 import { AdventureRuntimeControls } from './AdventureRuntimeControls';
 import { SagaPartyLocationGmPanel } from './SagaPartyLocationGmPanel';
@@ -156,6 +156,7 @@ export function GamemasterLiveScreen({
             sagaPublicId={sagaPublicId}
             sessionPublicId={sessionPublicId}
           />
+          <AuenweltProvisionPanel />
           <GoldenAdventureDornhainPanel
             sessionId={runtimeSessionId}
             access={gmAccess}

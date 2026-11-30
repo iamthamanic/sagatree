@@ -30068,7 +30068,7 @@
           },
           {
             "path": "src/infrastructure/host/host-project-http.ts",
-            "sha256": "287a426fb8645638e263a7b2d612d071eec4bf054cc778193b82f6b8252a0f92"
+            "sha256": "82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8"
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
@@ -30188,7 +30188,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+            "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
           },
           {
             "path": "src/infrastructure/session/media/livekit-media-plane-adapter.ts",
@@ -30240,7 +30240,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "107a9c9083032e953a0b408576154ce7ea5fffc054b6ad1c5c324afb2e71016f",
+      "sourceContractSha256": "c49f4aa6b4628da40e32bc1cb5bff2bf74bd1a539b9bab83d24a5d4ddd4387cb",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -33240,7 +33240,7 @@
           },
           {
             "path": "src/infrastructure/host/host-project-http.ts",
-            "sha256": "287a426fb8645638e263a7b2d612d071eec4bf054cc778193b82f6b8252a0f92"
+            "sha256": "82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8"
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
@@ -33332,7 +33332,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+            "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
           },
           {
             "path": "src/lib/authenticatedUser.ts",
@@ -33360,7 +33360,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "12741259448d42f2fa7bc81e1b691a4f8be9a841462a4663c07b520d1170b599",
+      "sourceContractSha256": "1923a8ca3d061280cffff755205ad9495b5bb44baaa4bed03432ff1618ada124",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35529,7 +35529,7 @@
           },
           {
             "path": "src/infrastructure/host/host-project-http.ts",
-            "sha256": "287a426fb8645638e263a7b2d612d071eec4bf054cc778193b82f6b8252a0f92"
+            "sha256": "82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8"
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
@@ -35537,11 +35537,11 @@
           },
           {
             "path": "src/infrastructure/project/host-project-adapter.ts",
-            "sha256": "f8137115741c452c865883275c6d95529faf29ca28620c5adc92eedc30002e90"
+            "sha256": "eb2284fe72bf5df691a618f0a2ca81612b6316f400dcefb9e53ee03a39a36f61"
           },
           {
             "path": "src/infrastructure/project/host-project-ports.contract.ts",
-            "sha256": "96d05101ba2cbe8364ae30bbcde48235a1058a65a43f733d03433d7f26a8236f"
+            "sha256": "535f6293d3585e6f3fd63770ce2b5dd2710f36e8a1f76e284587abe5cc5ffe3f"
           },
           {
             "path": "src/infrastructure/project/project-member-service.ts",
@@ -35549,7 +35549,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+            "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
           },
           {
             "path": "src/infrastructure/project/saga-overview-service.ts",
@@ -35581,7 +35581,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-project.json",
-      "sourceContractSha256": "73e8cb53c17509bb51f308177e111747d967a4846042f132261ae02b2d62e872",
+      "sourceContractSha256": "b5ef6a9e45ed6af36dc7116c59d30702751c939f7c5c85ab811b32d6eafe4f2e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35592,16 +35592,16 @@
           "kind": "auth-helper",
           "name": null,
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 366,
-          "endLine": 366,
+          "line": 395,
+          "endLine": 395,
           "resolution": "dynamic-expression",
           "expression": "getAuthenticatedUserId()",
           "chain": "getAuthenticatedUserId()",
           "arguments": [],
           "enclosingOperation": {
             "path": "src/infrastructure/project/project-service.ts",
-            "line": 364,
-            "endLine": 368,
+            "line": 393,
+            "endLine": 397,
             "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
           }
         }
@@ -35616,16 +35616,16 @@
           "kind": "auth-helper",
           "name": null,
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 366,
-          "endLine": 366,
+          "line": 395,
+          "endLine": 395,
           "resolution": "dynamic-expression",
           "expression": "getAuthenticatedUserId()",
           "chain": "getAuthenticatedUserId()",
           "arguments": [],
           "enclosingOperation": {
             "path": "src/infrastructure/project/project-service.ts",
-            "line": 364,
-            "endLine": 368,
+            "line": 393,
+            "endLine": 397,
             "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
           }
         }
@@ -35644,7 +35644,7 @@
         {
           "path": "src/infrastructure/project/host-project-adapter.ts",
           "line": 22,
-          "endLine": 51,
+          "endLine": 53,
           "name": "createHostProjectAdapter"
         },
         {
@@ -35728,67 +35728,73 @@
         {
           "path": "src/infrastructure/project/project-service.ts",
           "line": 259,
-          "endLine": 263,
+          "endLine": 283,
+          "name": "provisionAuenweltTestSaga"
+        },
+        {
+          "path": "src/infrastructure/project/project-service.ts",
+          "line": 288,
+          "endLine": 292,
           "name": "joinProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 268,
-          "endLine": 274,
+          "line": 297,
+          "endLine": 303,
           "name": "getProjectById"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 279,
-          "endLine": 306,
+          "line": 308,
+          "endLine": 335,
           "name": "updateProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 308,
-          "endLine": 313,
+          "line": 337,
+          "endLine": 342,
           "name": "updateProjectWorldProfile"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 315,
-          "endLine": 326,
+          "line": 344,
+          "endLine": 355,
           "name": "updateProjectLookSettings"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 328,
-          "endLine": 357,
+          "line": 357,
+          "endLine": 386,
           "name": "updateSessionLookSettings"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 359,
-          "endLine": 362,
+          "line": 388,
+          "endLine": 391,
           "name": "deleteProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 364,
-          "endLine": 368,
+          "line": 393,
+          "endLine": 397,
           "name": "leaveProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 370,
-          "endLine": 377,
+          "line": 399,
+          "endLine": 406,
           "name": "getProjectByPublicId"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 379,
-          "endLine": 414,
+          "line": 408,
+          "endLine": 443,
           "name": "getSessionByPublicIds"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 416,
-          "endLine": 449,
+          "line": 445,
+          "endLine": 478,
           "name": "createProjectSession"
         },
         {

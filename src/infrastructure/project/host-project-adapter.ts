@@ -28,6 +28,8 @@ export function createHostProjectAdapter(ports: HostProjectPorts): HostProjectAd
       ports.createProjectSession(actorId, projectId, name, notes),
     ensureNativeStarterProject: (actorId, slug) =>
       ports.ensureNativeStarterProject(actorId, slug),
+    provisionAuenweltTestSaga: (actorId, input) =>
+      ports.provisionAuenweltTestSaga(actorId, input),
     getMySagaPermissions: (actorId, publicId) =>
       ports.getMySagaPermissions(actorId, publicId),
     getSagaLoreTimeline: (actorId, publicId) =>

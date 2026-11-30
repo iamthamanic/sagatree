@@ -247,7 +247,7 @@
     },
     {
       "path": "src/infrastructure/host/host-project-http.ts",
-      "sha256": "287a426fb8645638e263a7b2d612d071eec4bf054cc778193b82f6b8252a0f92"
+      "sha256": "82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8"
     },
     {
       "path": "src/infrastructure/host/host-session-http.ts",
@@ -311,7 +311,7 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+      "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
     },
     {
       "path": "src/lib/authenticatedUser.ts",
@@ -1945,34 +1945,42 @@
     },
     {
       "kind": "TypeAliasDeclaration",
-      "name": "HostProjectSessionDto",
+      "name": "HostAuenweltProvisionDto",
       "path": "src/infrastructure/host/host-project-http.ts",
       "line": 123,
-      "endLine": 130,
+      "endLine": 137,
+      "text": "export type HostAuenweltProvisionDto = {\n  readonly created?: boolean;\n  readonly worldId?: string;\n  readonly worldPublicId?: string;\n  readonly projectId?: string;\n  readonly projectPublicId?: string;\n  readonly sagaId?: string;\n  readonly journey?: readonly string[];\n  readonly counts?: {\n    readonly created?: number;\n    readonly reused?: number;\n    readonly byKind?: Readonly<Record<string, number>>;\n  };\n  readonly rolePlacementNotes?: readonly string[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "HostProjectSessionDto",
+      "path": "src/infrastructure/host/host-project-http.ts",
+      "line": 151,
+      "endLine": 158,
       "text": "export type HostProjectSessionDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly publicId?: string;\n  readonly status?: string;\n  readonly sessionNumber?: number | null;\n  readonly name?: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostProjectMemberDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 248,
-      "endLine": 256,
+      "line": 276,
+      "endLine": 284,
       "text": "export type HostProjectMemberDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly userId: string;\n  readonly characterId: string | null;\n  readonly role: 'gm' | 'player';\n  readonly status: 'active' | 'inactive';\n  readonly joinedAt: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostProjectWriteDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 272,
-      "endLine": 286,
+      "line": 300,
+      "endLine": 314,
       "text": "export type HostProjectWriteDto = {\n  readonly id: string;\n  readonly publicId: string;\n  readonly code: string;\n  readonly name: string;\n  readonly description: string | null;\n  readonly worldId: string;\n  readonly worldProfileId: string;\n  readonly defaultLookProfileId: string | null;\n  readonly allowPlayerCharacterLookOverride: boolean;\n  readonly gmUserId: string;\n  readonly status: string;\n  readonly createdAt: string;\n  readonly updatedAt: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostSessionLookDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 341,
-      "endLine": 349,
+      "line": 369,
+      "endLine": 377,
       "text": "export type HostSessionLookDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly lookProfileId: string | null;\n  readonly publicId?: string;\n  readonly status?: string;\n  readonly sessionNumber?: number | null;\n  readonly name?: string | null;\n};"
     },
     {

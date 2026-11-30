@@ -23,6 +23,15 @@ export type HostStarterProjectVm = Readonly<Record<string, unknown>> & {
   readonly created: boolean;
 };
 
+export type HostAuenweltProvisionVm = Readonly<Record<string, unknown>> & {
+  readonly created: boolean;
+  readonly worldId: string;
+  readonly worldPublicId: string;
+  readonly projectId: string;
+  readonly projectPublicId: string;
+  readonly journey: readonly string[];
+};
+
 export type HostSagaPermissionsVm = Readonly<Record<string, unknown>> & {
   readonly projectId: string;
   readonly isGm: boolean;
@@ -54,6 +63,10 @@ export type HostProjectPorts = {
     actorId: string,
     slug?: string | null,
   ) => Promise<HostProjectResult<HostStarterProjectVm>>;
+  readonly provisionAuenweltTestSaga: (
+    actorId: string,
+    input?: { readonly dryRun?: boolean },
+  ) => Promise<HostProjectResult<HostAuenweltProvisionVm>>;
   readonly getMySagaPermissions: (
     actorId: string,
     publicId: string,
@@ -107,6 +120,7 @@ export type HostProjectPorts = {
 export const HOST_PROJECT_RPC_NAMES = [
   'create_project_session',
   'ensure_native_starter_project',
+  'provision_auenwelt_test_saga',
   'get_my_saga_permissions',
   'get_saga_lore_timeline',
   'get_saga_overview',
@@ -125,6 +139,7 @@ export type HostProjectRpcName = (typeof HOST_PROJECT_RPC_NAMES)[number];
 export const HOST_PROJECT_OPS = [
   'createProjectSession',
   'ensureNativeStarterProject',
+  'provisionAuenweltTestSaga',
   'getMySagaPermissions',
   'getSagaLoreTimeline',
   'getSagaOverview',

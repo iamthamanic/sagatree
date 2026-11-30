@@ -5,11 +5,11 @@
   "sourceFiles": [
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
-      "sha256": "f8137115741c452c865883275c6d95529faf29ca28620c5adc92eedc30002e90"
+      "sha256": "eb2284fe72bf5df691a618f0a2ca81612b6316f400dcefb9e53ee03a39a36f61"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "sha256": "96d05101ba2cbe8364ae30bbcde48235a1058a65a43f733d03433d7f26a8236f"
+      "sha256": "535f6293d3585e6f3fd63770ce2b5dd2710f36e8a1f76e284587abe5cc5ffe3f"
     },
     {
       "path": "src/infrastructure/project/project-member-service.ts",
@@ -17,7 +17,7 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "sha256": "29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6"
+      "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
     },
     {
       "path": "src/infrastructure/project/saga-overview-service.ts",
@@ -59,7 +59,7 @@
     },
     {
       "path": "src/infrastructure/host/host-project-http.ts",
-      "sha256": "287a426fb8645638e263a7b2d612d071eec4bf054cc778193b82f6b8252a0f92"
+      "sha256": "82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8"
     },
     {
       "path": "src/infrastructure/host/host-session-http.ts",
@@ -397,34 +397,42 @@
     },
     {
       "kind": "TypeAliasDeclaration",
-      "name": "HostProjectSessionDto",
+      "name": "HostAuenweltProvisionDto",
       "path": "src/infrastructure/host/host-project-http.ts",
       "line": 123,
-      "endLine": 130,
+      "endLine": 137,
+      "text": "export type HostAuenweltProvisionDto = {\n  readonly created?: boolean;\n  readonly worldId?: string;\n  readonly worldPublicId?: string;\n  readonly projectId?: string;\n  readonly projectPublicId?: string;\n  readonly sagaId?: string;\n  readonly journey?: readonly string[];\n  readonly counts?: {\n    readonly created?: number;\n    readonly reused?: number;\n    readonly byKind?: Readonly<Record<string, number>>;\n  };\n  readonly rolePlacementNotes?: readonly string[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "HostProjectSessionDto",
+      "path": "src/infrastructure/host/host-project-http.ts",
+      "line": 151,
+      "endLine": 158,
       "text": "export type HostProjectSessionDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly publicId?: string;\n  readonly status?: string;\n  readonly sessionNumber?: number | null;\n  readonly name?: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostProjectMemberDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 248,
-      "endLine": 256,
+      "line": 276,
+      "endLine": 284,
       "text": "export type HostProjectMemberDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly userId: string;\n  readonly characterId: string | null;\n  readonly role: 'gm' | 'player';\n  readonly status: 'active' | 'inactive';\n  readonly joinedAt: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostProjectWriteDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 272,
-      "endLine": 286,
+      "line": 300,
+      "endLine": 314,
       "text": "export type HostProjectWriteDto = {\n  readonly id: string;\n  readonly publicId: string;\n  readonly code: string;\n  readonly name: string;\n  readonly description: string | null;\n  readonly worldId: string;\n  readonly worldProfileId: string;\n  readonly defaultLookProfileId: string | null;\n  readonly allowPlayerCharacterLookOverride: boolean;\n  readonly gmUserId: string;\n  readonly status: string;\n  readonly createdAt: string;\n  readonly updatedAt: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostSessionLookDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 341,
-      "endLine": 349,
+      "line": 369,
+      "endLine": 377,
       "text": "export type HostSessionLookDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly lookProfileId: string | null;\n  readonly publicId?: string;\n  readonly status?: string;\n  readonly sessionNumber?: number | null;\n  readonly name?: string | null;\n};"
     },
     {
@@ -497,16 +505,16 @@
       "kind": "auth-helper",
       "name": null,
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 366,
-      "endLine": 366,
+      "line": 395,
+      "endLine": 395,
       "resolution": "dynamic-expression",
       "expression": "getAuthenticatedUserId()",
       "chain": "getAuthenticatedUserId()",
       "arguments": [],
       "enclosingOperation": {
         "path": "src/infrastructure/project/project-service.ts",
-        "line": 364,
-        "endLine": 368,
+        "line": 393,
+        "endLine": 397,
         "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
       }
     }
@@ -610,6 +618,15 @@
       "kind": "dynamic-import"
     },
     {
+      "path": "src/infrastructure/project/project-service.ts",
+      "line": 269,
+      "endLine": 269,
+      "module": "../host/host-project-http",
+      "resolvedPath": "src/infrastructure/host/host-project-http.ts",
+      "expression": "import('../host/host-project-http')",
+      "kind": "dynamic-import"
+    },
+    {
       "path": "src/infrastructure/project/saga-overview-service.ts",
       "line": 7,
       "endLine": 11,
@@ -660,8 +677,8 @@
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 22,
-      "endLine": 51,
-      "text": "export function createHostProjectAdapter(ports: HostProjectPorts): HostProjectAdapter {\n  return {\n    transport: 'host',\n    ops: HOST_PROJECT_OPS,\n    rpcNames: HOST_PROJECT_RPC_NAMES,\n    createProjectSession: (actorId, projectId, name, notes) =>\n      ports.createProjectSession(actorId, projectId, name, notes),\n    ensureNativeStarterProject: (actorId, slug) =>\n      ports.ensureNativeStarterProject(actorId, slug),\n    getMySagaPermissions: (actorId, publicId) =>\n      ports.getMySagaPermissions(actorId, publicId),\n    getSagaLoreTimeline: (actorId, publicId) =>\n      ports.getSagaLoreTimeline(actorId, publicId),\n    getSagaOverview: (actorId, publicId) => ports.getSagaOverview(actorId, publicId),\n    joinProjectByCode: (actorId, code, characterId) =>\n      ports.joinProjectByCode(actorId, code, characterId),\n    leaveProjectMembership: (actorId, projectId) =>\n      ports.leaveProjectMembership(actorId, projectId),\n    listSagaBindings: (actorId, publicId, assetKind) =>\n      ports.listSagaBindings(actorId, publicId, assetKind),\n    listSagaMemberPermissionState: (actorId, publicId) =>\n      ports.listSagaMemberPermissionState(actorId, publicId),\n    setMyProjectCharacter: (actorId, projectId, characterId) =>\n      ports.setMyProjectCharacter(actorId, projectId, characterId),\n    setSagaBindingReveal: (actorId, projectId, bindingId, reveal) =>\n      ports.setSagaBindingReveal(actorId, projectId, bindingId, reveal),\n    setSagaMemberBundle: (actorId, projectId, memberId, bundleId) =>\n      ports.setSagaMemberBundle(actorId, projectId, memberId, bundleId),\n  };\n}"
+      "endLine": 53,
+      "text": "export function createHostProjectAdapter(ports: HostProjectPorts): HostProjectAdapter {\n  return {\n    transport: 'host',\n    ops: HOST_PROJECT_OPS,\n    rpcNames: HOST_PROJECT_RPC_NAMES,\n    createProjectSession: (actorId, projectId, name, notes) =>\n      ports.createProjectSession(actorId, projectId, name, notes),\n    ensureNativeStarterProject: (actorId, slug) =>\n      ports.ensureNativeStarterProject(actorId, slug),\n    provisionAuenweltTestSaga: (actorId, input) =>\n      ports.provisionAuenweltTestSaga(actorId, input),\n    getMySagaPermissions: (actorId, publicId) =>\n      ports.getMySagaPermissions(actorId, publicId),\n    getSagaLoreTimeline: (actorId, publicId) =>\n      ports.getSagaLoreTimeline(actorId, publicId),\n    getSagaOverview: (actorId, publicId) => ports.getSagaOverview(actorId, publicId),\n    joinProjectByCode: (actorId, code, characterId) =>\n      ports.joinProjectByCode(actorId, code, characterId),\n    leaveProjectMembership: (actorId, projectId) =>\n      ports.leaveProjectMembership(actorId, projectId),\n    listSagaBindings: (actorId, publicId, assetKind) =>\n      ports.listSagaBindings(actorId, publicId, assetKind),\n    listSagaMemberPermissionState: (actorId, publicId) =>\n      ports.listSagaMemberPermissionState(actorId, publicId),\n    setMyProjectCharacter: (actorId, projectId, characterId) =>\n      ports.setMyProjectCharacter(actorId, projectId, characterId),\n    setSagaBindingReveal: (actorId, projectId, bindingId, reveal) =>\n      ports.setSagaBindingReveal(actorId, projectId, bindingId, reveal),\n    setSagaMemberBundle: (actorId, projectId, memberId, bundleId) =>\n      ports.setSagaMemberBundle(actorId, projectId, memberId, bundleId),\n  };\n}"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
@@ -684,61 +701,67 @@
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
       "line": 26,
-      "endLine": 30,
+      "endLine": 33,
+      "text": "export type HostAuenweltProvisionVm = Readonly<Record<string, unknown>> & {\n  readonly created: boolean;\n  readonly worldId: string;\n  readonly worldPublicId: string;\n  readonly projectId: string;\n  readonly projectPublicId: string;\n  readonly journey: readonly string[];\n};"
+    },
+    {
+      "path": "src/infrastructure/project/host-project-ports.contract.ts",
+      "line": 35,
+      "endLine": 39,
       "text": "export type HostSagaPermissionsVm = Readonly<Record<string, unknown>> & {\n  readonly projectId: string;\n  readonly isGm: boolean;\n  readonly keys: readonly string[];\n};"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 32,
-      "endLine": 32,
+      "line": 41,
+      "endLine": 41,
       "text": "export type HostSagaOverviewVm = Readonly<Record<string, unknown>>;"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 33,
-      "endLine": 33,
+      "line": 42,
+      "endLine": 42,
       "text": "export type HostSagaLoreTimelineVm = Readonly<Record<string, unknown>>;"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 34,
-      "endLine": 36,
+      "line": 43,
+      "endLine": 45,
       "text": "export type HostSagaBindingVm = Readonly<Record<string, unknown>> & {\n  readonly id: string;\n};"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 37,
-      "endLine": 40,
+      "line": 46,
+      "endLine": 49,
       "text": "export type HostSagaMemberPermissionStateVm = Readonly<Record<string, unknown>> & {\n  readonly memberId: string;\n  readonly userId: string;\n};"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 46,
-      "endLine": 104,
-      "text": "export type HostProjectPorts = {\n  readonly createProjectSession: (\n    actorId: string,\n    projectId: string,\n    name?: string | null,\n    notes?: string | null,\n  ) => Promise<HostProjectResult<HostProjectSessionVm>>;\n  readonly ensureNativeStarterProject: (\n    actorId: string,\n    slug?: string | null,\n  ) => Promise<HostProjectResult<HostStarterProjectVm>>;\n  readonly getMySagaPermissions: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<HostSagaPermissionsVm>>;\n  readonly getSagaLoreTimeline: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<HostSagaLoreTimelineVm>>;\n  readonly getSagaOverview: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<HostSagaOverviewVm>>;\n  readonly joinProjectByCode: (\n    actorId: string,\n    code: string,\n    characterId?: string | null,\n  ) => Promise<HostProjectResult<{ readonly projectId: string }>>;\n  readonly leaveProjectMembership: (\n    actorId: string,\n    projectId: string,\n  ) => Promise<HostProjectResult<{ readonly ok: true }>>;\n  readonly listSagaBindings: (\n    actorId: string,\n    publicId: string,\n    assetKind?: string | null,\n  ) => Promise<HostProjectResult<readonly HostSagaBindingVm[]>>;\n  readonly listSagaMemberPermissionState: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<readonly HostSagaMemberPermissionStateVm[]>>;\n  readonly setMyProjectCharacter: (\n    actorId: string,\n    projectId: string,\n    characterId?: string | null,\n  ) => Promise<HostProjectResult<{ readonly memberId: string }>>;\n  readonly setSagaBindingReveal: (\n    actorId: string,\n    projectId: string,\n    bindingId: string,\n    reveal: string,\n  ) => Promise<HostProjectResult<HostSagaBindingVm>>;\n  readonly setSagaMemberBundle: (\n    actorId: string,\n    projectId: string,\n    memberId: string,\n    bundleId: string,\n  ) => Promise<HostProjectResult<Readonly<Record<string, unknown>>>>;\n};"
+      "line": 55,
+      "endLine": 117,
+      "text": "export type HostProjectPorts = {\n  readonly createProjectSession: (\n    actorId: string,\n    projectId: string,\n    name?: string | null,\n    notes?: string | null,\n  ) => Promise<HostProjectResult<HostProjectSessionVm>>;\n  readonly ensureNativeStarterProject: (\n    actorId: string,\n    slug?: string | null,\n  ) => Promise<HostProjectResult<HostStarterProjectVm>>;\n  readonly provisionAuenweltTestSaga: (\n    actorId: string,\n    input?: { readonly dryRun?: boolean },\n  ) => Promise<HostProjectResult<HostAuenweltProvisionVm>>;\n  readonly getMySagaPermissions: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<HostSagaPermissionsVm>>;\n  readonly getSagaLoreTimeline: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<HostSagaLoreTimelineVm>>;\n  readonly getSagaOverview: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<HostSagaOverviewVm>>;\n  readonly joinProjectByCode: (\n    actorId: string,\n    code: string,\n    characterId?: string | null,\n  ) => Promise<HostProjectResult<{ readonly projectId: string }>>;\n  readonly leaveProjectMembership: (\n    actorId: string,\n    projectId: string,\n  ) => Promise<HostProjectResult<{ readonly ok: true }>>;\n  readonly listSagaBindings: (\n    actorId: string,\n    publicId: string,\n    assetKind?: string | null,\n  ) => Promise<HostProjectResult<readonly HostSagaBindingVm[]>>;\n  readonly listSagaMemberPermissionState: (\n    actorId: string,\n    publicId: string,\n  ) => Promise<HostProjectResult<readonly HostSagaMemberPermissionStateVm[]>>;\n  readonly setMyProjectCharacter: (\n    actorId: string,\n    projectId: string,\n    characterId?: string | null,\n  ) => Promise<HostProjectResult<{ readonly memberId: string }>>;\n  readonly setSagaBindingReveal: (\n    actorId: string,\n    projectId: string,\n    bindingId: string,\n    reveal: string,\n  ) => Promise<HostProjectResult<HostSagaBindingVm>>;\n  readonly setSagaMemberBundle: (\n    actorId: string,\n    projectId: string,\n    memberId: string,\n    bundleId: string,\n  ) => Promise<HostProjectResult<Readonly<Record<string, unknown>>>>;\n};"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 107,
-      "endLine": 120,
-      "text": "export const HOST_PROJECT_RPC_NAMES = [\n  'create_project_session',\n  'ensure_native_starter_project',\n  'get_my_saga_permissions',\n  'get_saga_lore_timeline',\n  'get_saga_overview',\n  'join_project_by_code',\n  'leave_project_membership',\n  'list_saga_bindings',\n  'list_saga_member_permission_state',\n  'set_my_project_character',\n  'set_saga_binding_reveal',\n  'set_saga_member_bundle',\n] as const;"
+      "line": 120,
+      "endLine": 134,
+      "text": "export const HOST_PROJECT_RPC_NAMES = [\n  'create_project_session',\n  'ensure_native_starter_project',\n  'provision_auenwelt_test_saga',\n  'get_my_saga_permissions',\n  'get_saga_lore_timeline',\n  'get_saga_overview',\n  'join_project_by_code',\n  'leave_project_membership',\n  'list_saga_bindings',\n  'list_saga_member_permission_state',\n  'set_my_project_character',\n  'set_saga_binding_reveal',\n  'set_saga_member_bundle',\n] as const;"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 122,
-      "endLine": 122,
+      "line": 136,
+      "endLine": 136,
       "text": "export type HostProjectRpcName = (typeof HOST_PROJECT_RPC_NAMES)[number];"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 125,
-      "endLine": 138,
-      "text": "export const HOST_PROJECT_OPS = [\n  'createProjectSession',\n  'ensureNativeStarterProject',\n  'getMySagaPermissions',\n  'getSagaLoreTimeline',\n  'getSagaOverview',\n  'joinProjectByCode',\n  'leaveProjectMembership',\n  'listSagaBindings',\n  'listSagaMemberPermissionState',\n  'setMyProjectCharacter',\n  'setSagaBindingReveal',\n  'setSagaMemberBundle',\n] as const;"
+      "line": 139,
+      "endLine": 153,
+      "text": "export const HOST_PROJECT_OPS = [\n  'createProjectSession',\n  'ensureNativeStarterProject',\n  'provisionAuenweltTestSaga',\n  'getMySagaPermissions',\n  'getSagaLoreTimeline',\n  'getSagaOverview',\n  'joinProjectByCode',\n  'leaveProjectMembership',\n  'listSagaBindings',\n  'listSagaMemberPermissionState',\n  'setMyProjectCharacter',\n  'setSagaBindingReveal',\n  'setSagaMemberBundle',\n] as const;"
     },
     {
       "path": "src/infrastructure/project/host-project-ports.contract.ts",
-      "line": 140,
-      "endLine": 140,
+      "line": 155,
+      "endLine": 155,
       "text": "export type HostProjectOp = (typeof HOST_PROJECT_OPS)[number];"
     },
     {
@@ -749,8 +772,8 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 452,
-      "endLine": 452,
+      "line": 481,
+      "endLine": 481,
       "text": "export const projectService = new ProjectService();"
     },
     {
@@ -788,9 +811,9 @@
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 22,
-      "endLine": 51,
+      "endLine": 53,
       "name": "createHostProjectAdapter",
-      "text": "export function createHostProjectAdapter(ports: HostProjectPorts): HostProjectAdapter {\n  return {\n    transport: 'host',\n    ops: HOST_PROJECT_OPS,\n    rpcNames: HOST_PROJECT_RPC_NAMES,\n    createProjectSession: (actorId, projectId, name, notes) =>\n      ports.createProjectSession(actorId, projectId, name, notes),\n    ensureNativeStarterProject: (actorId, slug) =>\n      ports.ensureNativeStarterProject(actorId, slug),\n    getMySagaPermissions: (actorId, publicId) =>\n      ports.getMySagaPermissions(actorId, publicId),\n    getSagaLoreTimeline: (actorId, publicId) =>\n      ports.getSagaLoreTimeline(actorId, publicId),\n    getSagaOverview: (actorId, publicId) => ports.getSagaOverview(actorId, publicId),\n    joinProjectByCode: (actorId, code, characterId) =>\n      ports.joinProjectByCode(actorId, code, characterId),\n    leaveProjectMembership: (actorId, projectId) =>\n      ports.leaveProjectMembership(actorId, projectId),\n    listSagaBindings: (actorId, publicId, assetKind) =>\n      ports.listSagaBindings(actorId, publicId, assetKind),\n    listSagaMemberPermissionState: (actorId, publicId) =>\n      ports.listSagaMemberPermissionState(actorId, publicId),\n    setMyProjectCharacter: (actorId, projectId, characterId) =>\n      ports.setMyProjectCharacter(actorId, projectId, characterId),\n    setSagaBindingReveal: (actorId, projectId, bindingId, reveal) =>\n      ports.setSagaBindingReveal(actorId, projectId, bindingId, reveal),\n    setSagaMemberBundle: (actorId, projectId, memberId, bundleId) =>\n      ports.setSagaMemberBundle(actorId, projectId, memberId, bundleId),\n  };\n}"
+      "text": "export function createHostProjectAdapter(ports: HostProjectPorts): HostProjectAdapter {\n  return {\n    transport: 'host',\n    ops: HOST_PROJECT_OPS,\n    rpcNames: HOST_PROJECT_RPC_NAMES,\n    createProjectSession: (actorId, projectId, name, notes) =>\n      ports.createProjectSession(actorId, projectId, name, notes),\n    ensureNativeStarterProject: (actorId, slug) =>\n      ports.ensureNativeStarterProject(actorId, slug),\n    provisionAuenweltTestSaga: (actorId, input) =>\n      ports.provisionAuenweltTestSaga(actorId, input),\n    getMySagaPermissions: (actorId, publicId) =>\n      ports.getMySagaPermissions(actorId, publicId),\n    getSagaLoreTimeline: (actorId, publicId) =>\n      ports.getSagaLoreTimeline(actorId, publicId),\n    getSagaOverview: (actorId, publicId) => ports.getSagaOverview(actorId, publicId),\n    joinProjectByCode: (actorId, code, characterId) =>\n      ports.joinProjectByCode(actorId, code, characterId),\n    leaveProjectMembership: (actorId, projectId) =>\n      ports.leaveProjectMembership(actorId, projectId),\n    listSagaBindings: (actorId, publicId, assetKind) =>\n      ports.listSagaBindings(actorId, publicId, assetKind),\n    listSagaMemberPermissionState: (actorId, publicId) =>\n      ports.listSagaMemberPermissionState(actorId, publicId),\n    setMyProjectCharacter: (actorId, projectId, characterId) =>\n      ports.setMyProjectCharacter(actorId, projectId, characterId),\n    setSagaBindingReveal: (actorId, projectId, bindingId, reveal) =>\n      ports.setSagaBindingReveal(actorId, projectId, bindingId, reveal),\n    setSagaMemberBundle: (actorId, projectId, memberId, bundleId) =>\n      ports.setSagaMemberBundle(actorId, projectId, memberId, bundleId),\n  };\n}"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
@@ -811,68 +834,75 @@
       "line": 31,
       "endLine": 32,
       "name": "callback",
-      "text": "(actorId, publicId) =>\n      ports.getMySagaPermissions(actorId, publicId)"
+      "text": "(actorId, input) =>\n      ports.provisionAuenweltTestSaga(actorId, input)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 33,
       "endLine": 34,
       "name": "callback",
-      "text": "(actorId, publicId) =>\n      ports.getSagaLoreTimeline(actorId, publicId)"
+      "text": "(actorId, publicId) =>\n      ports.getMySagaPermissions(actorId, publicId)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 35,
-      "endLine": 35,
+      "endLine": 36,
       "name": "callback",
-      "text": "(actorId, publicId) => ports.getSagaOverview(actorId, publicId)"
+      "text": "(actorId, publicId) =>\n      ports.getSagaLoreTimeline(actorId, publicId)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
-      "line": 36,
+      "line": 37,
       "endLine": 37,
       "name": "callback",
-      "text": "(actorId, code, characterId) =>\n      ports.joinProjectByCode(actorId, code, characterId)"
+      "text": "(actorId, publicId) => ports.getSagaOverview(actorId, publicId)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 38,
       "endLine": 39,
       "name": "callback",
-      "text": "(actorId, projectId) =>\n      ports.leaveProjectMembership(actorId, projectId)"
+      "text": "(actorId, code, characterId) =>\n      ports.joinProjectByCode(actorId, code, characterId)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 40,
       "endLine": 41,
       "name": "callback",
-      "text": "(actorId, publicId, assetKind) =>\n      ports.listSagaBindings(actorId, publicId, assetKind)"
+      "text": "(actorId, projectId) =>\n      ports.leaveProjectMembership(actorId, projectId)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 42,
       "endLine": 43,
       "name": "callback",
-      "text": "(actorId, publicId) =>\n      ports.listSagaMemberPermissionState(actorId, publicId)"
+      "text": "(actorId, publicId, assetKind) =>\n      ports.listSagaBindings(actorId, publicId, assetKind)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 44,
       "endLine": 45,
       "name": "callback",
-      "text": "(actorId, projectId, characterId) =>\n      ports.setMyProjectCharacter(actorId, projectId, characterId)"
+      "text": "(actorId, publicId) =>\n      ports.listSagaMemberPermissionState(actorId, publicId)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 46,
       "endLine": 47,
       "name": "callback",
-      "text": "(actorId, projectId, bindingId, reveal) =>\n      ports.setSagaBindingReveal(actorId, projectId, bindingId, reveal)"
+      "text": "(actorId, projectId, characterId) =>\n      ports.setMyProjectCharacter(actorId, projectId, characterId)"
     },
     {
       "path": "src/infrastructure/project/host-project-adapter.ts",
       "line": 48,
       "endLine": 49,
+      "name": "callback",
+      "text": "(actorId, projectId, bindingId, reveal) =>\n      ports.setSagaBindingReveal(actorId, projectId, bindingId, reveal)"
+    },
+    {
+      "path": "src/infrastructure/project/host-project-adapter.ts",
+      "line": 50,
+      "endLine": 51,
       "name": "callback",
       "text": "(actorId, projectId, memberId, bundleId) =>\n      ports.setSagaMemberBundle(actorId, projectId, memberId, bundleId)"
     },
@@ -1040,105 +1070,112 @@
     {
       "path": "src/infrastructure/project/project-service.ts",
       "line": 259,
-      "endLine": 263,
+      "endLine": 283,
+      "name": "provisionAuenweltTestSaga",
+      "text": "async provisionAuenweltTestSaga(dryRun = false): Promise<{\n    readonly created: boolean;\n    readonly worldId: string;\n    readonly worldPublicId: string;\n    readonly projectId: string;\n    readonly projectPublicId: string;\n    readonly journey: readonly string[];\n    readonly counts: { readonly created: number; readonly reused: number };\n  }> {\n    assertHost();\n    const { provisionHostAuenweltTestSaga } = await import('../host/host-project-http');\n    const result = await provisionHostAuenweltTestSaga(dryRun);\n    return {\n      created: result.created === true,\n      worldId: typeof result.worldId === 'string' ? result.worldId : '',\n      worldPublicId: typeof result.worldPublicId === 'string' ? result.worldPublicId : '',\n      projectId: typeof result.projectId === 'string' ? result.projectId : '',\n      projectPublicId: typeof result.projectPublicId === 'string' ? result.projectPublicId : '',\n      journey: Array.isArray(result.journey) ? result.journey : [],\n      counts: {\n        created: typeof result.counts?.created === 'number' ? result.counts.created : 0,\n        reused: typeof result.counts?.reused === 'number' ? result.counts.reused : 0,\n      },\n    };\n  }"
+    },
+    {
+      "path": "src/infrastructure/project/project-service.ts",
+      "line": 288,
+      "endLine": 292,
       "name": "joinProject",
       "text": "async joinProject(payload: JoinProjectDto): Promise<ProjectVm> {\n    assertHost();\n    const membership = await projectMemberService.joinByCode(payload);\n    return this.getProjectById(membership.project_id);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 268,
-      "endLine": 274,
+      "line": 297,
+      "endLine": 303,
       "name": "getProjectById",
       "text": "async getProjectById(id: string): Promise<ProjectVm> {\n    assertHost();\n    const rows = await fetchHostLibraryProjects();\n    const row = rows.find((item) => item.id === id);\n    if (!row) throw new Error('Project not found');\n    return this.mergeHostSessions(row);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 271,
-      "endLine": 271,
+      "line": 300,
+      "endLine": 300,
       "name": "callback",
       "text": "(item) => item.id === id"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 279,
-      "endLine": 306,
+      "line": 308,
+      "endLine": 335,
       "name": "updateProject",
       "text": "async updateProject(id: string, updates: Partial<ProjectDto>): Promise<ProjectVm> {\n    assertHost();\n    const updated = await updateHostProject(id, {\n      name: typeof updates.name === 'string' ? updates.name : undefined,\n      description:\n        updates.description === undefined\n          ? undefined\n          : updates.description === null\n            ? null\n            : String(updates.description),\n      status: typeof updates.status === 'string' ? updates.status : undefined,\n      worldProfileId:\n        updates.world_profile_id !== undefined\n          ? updates.world_profile_id\n          : updates.world_id !== undefined\n            ? updates.world_id\n            : undefined,\n      defaultLookProfileId:\n        updates.default_look_profile_id === undefined\n          ? undefined\n          : updates.default_look_profile_id,\n      allowPlayerCharacterLookOverride:\n        typeof updates.allow_player_character_look_override === 'boolean'\n          ? updates.allow_player_character_look_override\n          : undefined,\n    });\n    return this.mergeHostSessions(updated);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 308,
-      "endLine": 313,
+      "line": 337,
+      "endLine": 342,
       "name": "updateProjectWorldProfile",
       "text": "async updateProjectWorldProfile(\n    projectId: string,\n    worldProfileId: string | null,\n  ): Promise<ProjectVm> {\n    return this.updateProject(projectId, { world_profile_id: worldProfileId });\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 315,
-      "endLine": 326,
+      "line": 344,
+      "endLine": 355,
       "name": "updateProjectLookSettings",
       "text": "async updateProjectLookSettings(\n    projectId: string,\n    settings: {\n      defaultLookProfileId: string | null;\n      allowPlayerCharacterLookOverride: boolean;\n    },\n  ): Promise<ProjectVm> {\n    return this.updateProject(projectId, {\n      default_look_profile_id: settings.defaultLookProfileId,\n      allow_player_character_look_override: settings.allowPlayerCharacterLookOverride,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 328,
-      "endLine": 357,
+      "line": 357,
+      "endLine": 386,
       "name": "updateSessionLookSettings",
       "text": "async updateSessionLookSettings(\n    sessionId: string,\n    settings: { lookProfileId: string | null },\n  ): Promise<SessionVm> {\n    assertHost();\n    const updated = await updateHostSessionLook(sessionId, settings.lookProfileId);\n    return {\n      id: updated.id,\n      publicId: typeof updated.publicId === 'string' ? updated.publicId : '',\n      projectId: updated.projectId,\n      sessionNumber:\n        typeof updated.sessionNumber === 'number' ? updated.sessionNumber : 0,\n      name: updated.name ?? null,\n      notes: null,\n      status:\n        updated.status === 'scheduled' ||\n        updated.status === 'waiting' ||\n        updated.status === 'active' ||\n        updated.status === 'paused' ||\n        updated.status === 'completed' ||\n        updated.status === 'cancelled'\n          ? updated.status\n          : 'scheduled',\n      startedAt: null,\n      endedAt: null,\n      durationMinutes: null,\n      lookProfileId: updated.lookProfileId,\n      createdAt: new Date().toISOString(),\n    };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 359,
-      "endLine": 362,
+      "line": 388,
+      "endLine": 391,
       "name": "deleteProject",
       "text": "async deleteProject(id: string): Promise<void> {\n    assertHost();\n    await deleteHostProject(id);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 364,
-      "endLine": 368,
+      "line": 393,
+      "endLine": 397,
       "name": "leaveProject",
       "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 370,
-      "endLine": 377,
+      "line": 399,
+      "endLine": 406,
       "name": "getProjectByPublicId",
       "text": "async getProjectByPublicId(publicId: string): Promise<ProjectVm> {\n    assertHost();\n    const wanted = publicId.trim().toUpperCase();\n    const rows = await fetchHostLibraryProjects();\n    const row = rows.find((p) => (p.publicId ?? '').trim().toUpperCase() === wanted);\n    if (!row) throw new Error('Project not found');\n    return this.mergeHostSessions(row);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 374,
-      "endLine": 374,
+      "line": 403,
+      "endLine": 403,
       "name": "callback",
       "text": "(p) => (p.publicId ?? '').trim().toUpperCase() === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 379,
-      "endLine": 414,
+      "line": 408,
+      "endLine": 443,
       "name": "getSessionByPublicIds",
       "text": "async getSessionByPublicIds(\n    sagaPublicId: string,\n    sessionPublicId: string,\n  ): Promise<{ project: ProjectVm; session: SessionVm }> {\n    assertHost();\n    const project = await this.getProjectByPublicId(sagaPublicId);\n    const wanted = sessionPublicId.trim().toUpperCase();\n    let session = project.sessions.find((row) => row.publicId === wanted);\n    if (!session) {\n      const rows = await fetchHostSessions();\n      const match = rows.find(\n        (r) =>\n          r.projectId === project.id && (r.publicId ?? '').trim().toUpperCase() === wanted,\n      );\n      if (!match) {\n        throw new Error('Session not found in saga');\n      }\n      const dto = this.mapHostPlaySessionToSessionDto(match);\n      session = {\n        id: dto.id,\n        publicId: typeof dto.public_id === 'string' ? dto.public_id : '',\n        projectId: dto.project_id,\n        sessionNumber: dto.session_number,\n        name: dto.name,\n        notes: dto.notes,\n        status: dto.status,\n        startedAt: dto.started_at,\n        endedAt: dto.ended_at,\n        durationMinutes: dto.duration_minutes ?? null,\n        lookProfileId:\n          typeof dto.look_profile_id === 'string' ? dto.look_profile_id : null,\n        createdAt: dto.created_at,\n      };\n    }\n    return { project, session };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 386,
-      "endLine": 386,
+      "line": 415,
+      "endLine": 415,
       "name": "callback",
       "text": "(row) => row.publicId === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 390,
-      "endLine": 391,
+      "line": 419,
+      "endLine": 420,
       "name": "callback",
       "text": "(r) =>\n          r.projectId === project.id && (r.publicId ?? '').trim().toUpperCase() === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 416,
-      "endLine": 449,
+      "line": 445,
+      "endLine": 478,
       "name": "createProjectSession",
       "text": "async createProjectSession(payload: {\n    projectId: string;\n    name?: string;\n    notes?: string;\n  }): Promise<SessionVm> {\n    assertHost();\n    const row = await createHostProjectSession(\n      payload.projectId,\n      payload.name ?? null,\n      payload.notes ?? null,\n    );\n    const status =\n      row.status === 'scheduled' ||\n      row.status === 'waiting' ||\n      row.status === 'active' ||\n      row.status === 'paused' ||\n      row.status === 'completed'\n        ? row.status\n        : 'scheduled';\n    return {\n      id: row.id,\n      publicId: typeof row.publicId === 'string' ? row.publicId : '',\n      projectId: row.projectId,\n      sessionNumber: typeof row.sessionNumber === 'number' ? row.sessionNumber : 0,\n      name: row.name ?? null,\n      notes: null,\n      status,\n      startedAt: null,\n      endedAt: null,\n      durationMinutes: null,\n      lookProfileId: null,\n      createdAt: new Date().toISOString(),\n    };\n  }"
     },

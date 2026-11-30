@@ -111,7 +111,13 @@ function infraStatus(error: string): number {
   if (error === '22023' || error === 'INVALID_PAYLOAD' || error === 'INVALID_CODE') {
     return 422;
   }
-  if (error === 'store-unavailable' || error === 'DATABASE_BUSY') return 503;
+  if (
+    error === 'store-unavailable' ||
+    error === 'DATABASE_BUSY' ||
+    error === 'auenwelt-canvas-missing'
+  ) {
+    return 503;
+  }
   return 400;
 }
 
@@ -392,6 +398,23 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
     );
     if (!result.ok) return c.json({ error: result.error }, infraStatus(result.error));
     return c.json(result.value, 200);
+  });
+
+  /** Phase B — opt-in Auenwelt test saga (does not replace Dornhain default). */
+  app.post('/api/v1/projects/provision-auenwelt', async (c) => {
+    const parsed = await readJsonSafe(c);
+    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    const body = asRecord(parsed.body);
+    const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const result = infra.provisionAuenweltTestSaga(actorResult.actor, {
+      dryRun: body.dryRun === true,
+    });
+    if (!result.ok) return c.json({ error: result.error }, infraStatus(result.error));
+    const created = result.value.created === true;
+    return c.json(result.value, created ? 201 : 200);
   });
 
   app.post('/api/v1/projects/join', async (c) => {

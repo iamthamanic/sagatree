@@ -1,0 +1,2802 @@
+{
+  "format": "sagatree-reference-world-v1",
+  "id": "auenwelt-v1",
+  "version": "1.0.0",
+  "title": "Auenwelt",
+  "authoredOn": "2026-11-27",
+  "origin": "original_authored_fixture",
+  "scope": "vertical_slice",
+  "coordinates": {
+    "units": "metre",
+    "x": "east",
+    "y": "south",
+    "z": "up",
+    "worldBounds": [
+      0,
+      0,
+      12000000,
+      8000000
+    ],
+    "projection": "fictional_flat_cartesian",
+    "earthCRS": null,
+    "polygonClosure": "implicit",
+    "roomAreas": "gross area to wall centreline",
+    "rotation": "radians; positive is clockwise in the displayed x-east/y-south plane"
+  },
+  "continents": [
+    {
+      "id": "westbogen",
+      "name": "Westbogen",
+      "description": "Gemaessigte Ackerlaender, bewaldete Hoehen und ein Binnenmeer.",
+      "polygonWorldM": [
+        [
+          800000,
+          1000000
+        ],
+        [
+          2800000,
+          600000
+        ],
+        [
+          4800000,
+          1600000
+        ],
+        [
+          4600000,
+          4800000
+        ],
+        [
+          2800000,
+          5400000
+        ],
+        [
+          600000,
+          3800000
+        ]
+      ]
+    }
+  ],
+  "countries": [
+    {
+      "id": "lindenmark",
+      "parentContinentId": "westbogen",
+      "name": "Lindenmark",
+      "polygonWorldM": [
+        [
+          800000,
+          1000000
+        ],
+        [
+          2800000,
+          600000
+        ],
+        [
+          2800000.0,
+          5400000.0
+        ],
+        [
+          600000,
+          3800000
+        ]
+      ],
+      "capitalPlaceId": "p01",
+      "economy": "Getreide, Flusshandel und Holz",
+      "law": "Gemeindefrieden; verschlossene Privatraeume erfordern Schluessel; Grenzwege erfordern Reisepass.",
+      "color": "#a8c997"
+    }
+  ],
+  "places": [
+    {
+      "id": "p01",
+      "parentCountryId": "lindenmark",
+      "name": "Brueckenstadt",
+      "kind": "river_city",
+      "originWorldM": [
+        1800000,
+        2000000
+      ],
+      "rotationRad": 0,
+      "boundsLocalM": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "description": "Brueckenstadt ist ein river city. Die Testwirtschaft beruht auf Getreide, Flusshandel und Holz. Die gezeigten Gebaeude bilden die gesamte begehbare Test-Siedlung.",
+      "waterSupply": "Flusswasser und Brunnen",
+      "foodSupply": "Lagerbestaende und Lieferungen des Partnerortes",
+      "terrain": [
+        {
+          "id": "p01-river",
+          "kind": "water",
+          "polygonLocalM": [
+            [
+              485,
+              0
+            ],
+            [
+              515,
+              0
+            ],
+            [
+              515,
+              1000
+            ],
+            [
+              485,
+              1000
+            ]
+          ],
+          "depthM": 2.5,
+          "walkable": false
+        },
+        {
+          "id": "p01-market",
+          "kind": "market",
+          "polygonLocalM": [
+            [
+              60,
+              445
+            ],
+            [
+              115,
+              445
+            ],
+            [
+              115,
+              480
+            ],
+            [
+              60,
+              480
+            ]
+          ],
+          "walkable": true
+        }
+      ],
+      "roads": [
+        {
+          "id": "p01-road-main",
+          "widthM": 12,
+          "pointsLocalM": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              500
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-west",
+          "widthM": 8,
+          "pointsLocalM": [
+            [
+              80,
+              50
+            ],
+            [
+              80,
+              950
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-east",
+          "widthM": 8,
+          "pointsLocalM": [
+            [
+              920,
+              50
+            ],
+            [
+              920,
+              950
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-0-0",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              80,
+              110
+            ],
+            [
+              485,
+              110
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-0-1",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              515,
+              110
+            ],
+            [
+              920,
+              110
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-1-0",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              80,
+              240
+            ],
+            [
+              485,
+              240
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-1-1",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              515,
+              240
+            ],
+            [
+              920,
+              240
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-2-0",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              80,
+              370
+            ],
+            [
+              485,
+              370
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-2-1",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              515,
+              370
+            ],
+            [
+              920,
+              370
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-3-0",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              80,
+              500
+            ],
+            [
+              485,
+              500
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-3-1",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              515,
+              500
+            ],
+            [
+              920,
+              500
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-4-0",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              80,
+              630
+            ],
+            [
+              485,
+              630
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-4-1",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              515,
+              630
+            ],
+            [
+              920,
+              630
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-5-0",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              80,
+              760
+            ],
+            [
+              485,
+              760
+            ]
+          ]
+        },
+        {
+          "id": "p01-road-row-5-1",
+          "widthM": 6,
+          "pointsLocalM": [
+            [
+              515,
+              760
+            ],
+            [
+              920,
+              760
+            ]
+          ]
+        }
+      ],
+      "bridge": {
+        "id": "p01-bridge",
+        "polygonLocalM": [
+          [
+            480,
+            490
+          ],
+          [
+            520,
+            490
+          ],
+          [
+            520,
+            510
+          ],
+          [
+            480,
+            510
+          ]
+        ],
+        "clearWidthM": 12,
+        "loadLimitKg": 4000,
+        "state": "open",
+        "description": "Einzige Querung des Flusses innerhalb dieser Ortskarte."
+      },
+      "environment": {
+        "baseElevationM": 120,
+        "season": "Fruehling",
+        "weather": "dry"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "id": "p01-b01",
+      "parentPlaceId": "p01",
+      "name": "Zur Bruecke",
+      "kind": "inn",
+      "description": "Beherbergung, warme Mahlzeiten und ein Treffpunkt fuer Reisende.",
+      "originPlaceM": [
+        142.411294,
+        139.684403
+      ],
+      "rotationRad": 0.2617993877991494,
+      "widthM": 20,
+      "depthM": 16,
+      "footprintPlaceM": [
+        [
+          142.411294,
+          139.684403
+        ],
+        [
+          161.729811,
+          144.860784
+        ],
+        [
+          157.588706,
+          160.315597
+        ],
+        [
+          138.270189,
+          155.139216
+        ]
+      ],
+      "entryPlaceM": [
+        152.070552,
+        142.272593
+      ],
+      "accessPathPlaceM": [
+        [
+          152.070552,
+          142.272593
+        ],
+        [
+          152.070552,
+          110
+        ]
+      ],
+      "material": "stone_ground_wood_upper",
+      "roof": {
+        "type": "gable",
+        "eaveHeightM": 6.4,
+        "ridgeHeightM": 8.8
+      },
+      "ownerActorId": "p01-b01-owner",
+      "openingHours": [
+        "06:00",
+        "23:00"
+      ],
+      "capacityPeople": 15,
+      "floorIds": [
+        "p01-b01-fm1",
+        "p01-b01-f0",
+        "p01-b01-f1"
+      ],
+      "doorKeyId": "p01-b01-key",
+      "baselineStock": {
+        "water_litre": 80,
+        "food_portions": 40,
+        "firewood_kg": 50
+      },
+      "origin": "original_authored_fixture"
+    }
+  ],
+  "floors": [
+    {
+      "id": "p01-b01-fm1",
+      "parentBuildingId": "p01-b01",
+      "index": -1,
+      "name": "Keller",
+      "elevationM": -3.2,
+      "ceilingHeightM": 2.8,
+      "widthM": 20,
+      "depthM": 16,
+      "roomIds": [
+        "p01-b01-fm1-r01",
+        "p01-b01-fm1-r02",
+        "p01-b01-fm1-r03",
+        "p01-b01-fm1-r04",
+        "p01-b01-fm1-r05"
+      ]
+    },
+    {
+      "id": "p01-b01-f0",
+      "parentBuildingId": "p01-b01",
+      "index": 0,
+      "name": "Erdgeschoss",
+      "elevationM": 0.0,
+      "ceilingHeightM": 2.8,
+      "widthM": 20,
+      "depthM": 16,
+      "roomIds": [
+        "p01-b01-f0-r01",
+        "p01-b01-f0-r02",
+        "p01-b01-f0-r03",
+        "p01-b01-f0-r04",
+        "p01-b01-f0-r05"
+      ]
+    },
+    {
+      "id": "p01-b01-f1",
+      "parentBuildingId": "p01-b01",
+      "index": 1,
+      "name": "Obergeschoss 1",
+      "elevationM": 3.2,
+      "ceilingHeightM": 2.8,
+      "widthM": 20,
+      "depthM": 16,
+      "roomIds": [
+        "p01-b01-f1-r01",
+        "p01-b01-f1-r02",
+        "p01-b01-f1-r03",
+        "p01-b01-f1-r04",
+        "p01-b01-f1-r05"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "p01-b01-fm1-r01",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-fm1",
+      "name": "Vorratskeller",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          0,
+          0
+        ],
+        [
+          9.0,
+          0
+        ],
+        [
+          9.0,
+          8.0
+        ],
+        [
+          0,
+          8.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": -3.2,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": false,
+      "description": "Vorratskeller im Keller des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "unlit",
+      "ambientTemperatureC": 12,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-fm1-r02",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-fm1",
+      "name": "Werkzeugkeller",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          0,
+          8.0
+        ],
+        [
+          9.0,
+          8.0
+        ],
+        [
+          9.0,
+          16.0
+        ],
+        [
+          0,
+          16.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": -3.2,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": false,
+      "description": "Werkzeugkeller im Keller des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "unlit",
+      "ambientTemperatureC": 12,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-fm1-r03",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-fm1",
+      "name": "Getraenkekeller",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          11.0,
+          0
+        ],
+        [
+          20.0,
+          0
+        ],
+        [
+          20.0,
+          8.0
+        ],
+        [
+          11.0,
+          8.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": -3.2,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": false,
+      "description": "Getraenkekeller im Keller des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "unlit",
+      "ambientTemperatureC": 12,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-fm1-r04",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-fm1",
+      "name": "Archivkammer",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          11.0,
+          8.0
+        ],
+        [
+          20.0,
+          8.0
+        ],
+        [
+          20.0,
+          16.0
+        ],
+        [
+          11.0,
+          16.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": -3.2,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": true,
+      "description": "Archivkammer im Keller des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "unlit",
+      "ambientTemperatureC": 12,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-fm1-r05",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-fm1",
+      "name": "Flur und Treppenpodest",
+      "kind": "circulation",
+      "polygonBuildingM": [
+        [
+          9.0,
+          0
+        ],
+        [
+          11.0,
+          0
+        ],
+        [
+          11.0,
+          16
+        ],
+        [
+          9.0,
+          16
+        ]
+      ],
+      "areaM2": 32.0,
+      "floorElevationM": -3.2,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": false,
+      "description": "Flur und Treppenpodest im Keller des Gebaeudes Zur Bruecke; feste Testgeometrie, 32 Quadratmeter Bruttoflaeche.",
+      "lighting": "unlit",
+      "ambientTemperatureC": 12,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f0-r01",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f0",
+      "name": "Schankraum",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          0,
+          0
+        ],
+        [
+          9.0,
+          0
+        ],
+        [
+          9.0,
+          8.0
+        ],
+        [
+          0,
+          8.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 0.0,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "public",
+      "secret": false,
+      "description": "Schankraum im Erdgeschoss des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "busy"
+    },
+    {
+      "id": "p01-b01-f0-r02",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f0",
+      "name": "Kueche",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          0,
+          8.0
+        ],
+        [
+          9.0,
+          8.0
+        ],
+        [
+          9.0,
+          16.0
+        ],
+        [
+          0,
+          16.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 0.0,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": false,
+      "description": "Kueche im Erdgeschoss des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f0-r03",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f0",
+      "name": "Speiseraum",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          11.0,
+          0
+        ],
+        [
+          20.0,
+          0
+        ],
+        [
+          20.0,
+          8.0
+        ],
+        [
+          11.0,
+          8.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 0.0,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": false,
+      "description": "Speiseraum im Erdgeschoss des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f0-r04",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f0",
+      "name": "Vorratsraum",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          11.0,
+          8.0
+        ],
+        [
+          20.0,
+          8.0
+        ],
+        [
+          20.0,
+          16.0
+        ],
+        [
+          11.0,
+          16.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 0.0,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "private",
+      "secret": false,
+      "description": "Vorratsraum im Erdgeschoss des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f0-r05",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f0",
+      "name": "Flur und Treppenpodest",
+      "kind": "circulation",
+      "polygonBuildingM": [
+        [
+          9.0,
+          0
+        ],
+        [
+          11.0,
+          0
+        ],
+        [
+          11.0,
+          16
+        ],
+        [
+          9.0,
+          16
+        ]
+      ],
+      "areaM2": 32.0,
+      "floorElevationM": 0.0,
+      "ceilingHeightM": 2.8,
+      "material": "stein",
+      "access": "public",
+      "secret": false,
+      "description": "Flur und Treppenpodest im Erdgeschoss des Gebaeudes Zur Bruecke; feste Testgeometrie, 32 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f1-r01",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f1",
+      "name": "Schlafraum West",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          0,
+          0
+        ],
+        [
+          9.0,
+          0
+        ],
+        [
+          9.0,
+          8.0
+        ],
+        [
+          0,
+          8.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 3.2,
+      "ceilingHeightM": 2.8,
+      "material": "holz",
+      "access": "private",
+      "secret": false,
+      "description": "Schlafraum West im Obergeschoss 1 des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f1-r02",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f1",
+      "name": "Wohnraum",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          0,
+          8.0
+        ],
+        [
+          9.0,
+          8.0
+        ],
+        [
+          9.0,
+          16.0
+        ],
+        [
+          0,
+          16.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 3.2,
+      "ceilingHeightM": 2.8,
+      "material": "holz",
+      "access": "private",
+      "secret": false,
+      "description": "Wohnraum im Obergeschoss 1 des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f1-r03",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f1",
+      "name": "Schlafraum Ost",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          11.0,
+          0
+        ],
+        [
+          20.0,
+          0
+        ],
+        [
+          20.0,
+          8.0
+        ],
+        [
+          11.0,
+          8.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 3.2,
+      "ceilingHeightM": 2.8,
+      "material": "holz",
+      "access": "private",
+      "secret": false,
+      "description": "Schlafraum Ost im Obergeschoss 1 des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f1-r04",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f1",
+      "name": "Leinenkammer",
+      "kind": "usable_room",
+      "polygonBuildingM": [
+        [
+          11.0,
+          8.0
+        ],
+        [
+          20.0,
+          8.0
+        ],
+        [
+          20.0,
+          16.0
+        ],
+        [
+          11.0,
+          16.0
+        ]
+      ],
+      "areaM2": 72.0,
+      "floorElevationM": 3.2,
+      "ceilingHeightM": 2.8,
+      "material": "holz",
+      "access": "private",
+      "secret": false,
+      "description": "Leinenkammer im Obergeschoss 1 des Gebaeudes Zur Bruecke; feste Testgeometrie, 72 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    },
+    {
+      "id": "p01-b01-f1-r05",
+      "parentBuildingId": "p01-b01",
+      "floorId": "p01-b01-f1",
+      "name": "Flur und Treppenpodest",
+      "kind": "circulation",
+      "polygonBuildingM": [
+        [
+          9.0,
+          0
+        ],
+        [
+          11.0,
+          0
+        ],
+        [
+          11.0,
+          16
+        ],
+        [
+          9.0,
+          16
+        ]
+      ],
+      "areaM2": 32.0,
+      "floorElevationM": 3.2,
+      "ceilingHeightM": 2.8,
+      "material": "holz",
+      "access": "private",
+      "secret": false,
+      "description": "Flur und Treppenpodest im Obergeschoss 1 des Gebaeudes Zur Bruecke; feste Testgeometrie, 32 Quadratmeter Bruttoflaeche.",
+      "lighting": "daylight_plus_lamp",
+      "ambientTemperatureC": 18,
+      "noise": "quiet"
+    }
+  ],
+  "walls": [
+    {
+      "id": "p01-b01-fm1-w01",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        0,
+        0
+      ],
+      "bM": [
+        9.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r01"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w02",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        9.0,
+        0
+      ],
+      "bM": [
+        11.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r05"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w03",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        11.0,
+        0
+      ],
+      "bM": [
+        20.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r03"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w04",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        0,
+        8.0
+      ],
+      "bM": [
+        9.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r01",
+        "p01-b01-fm1-r02"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-fm1-w05",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        11.0,
+        8.0
+      ],
+      "bM": [
+        20.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r03",
+        "p01-b01-fm1-r04"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-fm1-w06",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        0,
+        16.0
+      ],
+      "bM": [
+        9.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r02"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w07",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        9.0,
+        16.0
+      ],
+      "bM": [
+        11.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r05"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w08",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        11.0,
+        16.0
+      ],
+      "bM": [
+        20.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r04"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w09",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        0,
+        0
+      ],
+      "bM": [
+        0,
+        8.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r01"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w10",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        0,
+        8.0
+      ],
+      "bM": [
+        0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r02"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w11",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        9.0,
+        0
+      ],
+      "bM": [
+        9.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r01",
+        "p01-b01-fm1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-fm1-w12",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        9.0,
+        8.0
+      ],
+      "bM": [
+        9.0,
+        16.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r02",
+        "p01-b01-fm1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-fm1-w13",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        11.0,
+        0
+      ],
+      "bM": [
+        11.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r03",
+        "p01-b01-fm1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-fm1-w14",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        11.0,
+        8.0
+      ],
+      "bM": [
+        11.0,
+        16.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r04",
+        "p01-b01-fm1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-fm1-w15",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        20.0,
+        0
+      ],
+      "bM": [
+        20.0,
+        8.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r03"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-fm1-w16",
+      "floorId": "p01-b01-fm1",
+      "aM": [
+        20.0,
+        8.0
+      ],
+      "bM": [
+        20.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-fm1-r04"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w01",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        0,
+        0
+      ],
+      "bM": [
+        9.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r01"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w02",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        9.0,
+        0
+      ],
+      "bM": [
+        11.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r05"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w03",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        11.0,
+        0
+      ],
+      "bM": [
+        20.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r03"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w04",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        0,
+        8.0
+      ],
+      "bM": [
+        9.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r01",
+        "p01-b01-f0-r02"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f0-w05",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        11.0,
+        8.0
+      ],
+      "bM": [
+        20.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r03",
+        "p01-b01-f0-r04"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f0-w06",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        0,
+        16.0
+      ],
+      "bM": [
+        9.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r02"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w07",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        9.0,
+        16.0
+      ],
+      "bM": [
+        11.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r05"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w08",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        11.0,
+        16.0
+      ],
+      "bM": [
+        20.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r04"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w09",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        0,
+        0
+      ],
+      "bM": [
+        0,
+        8.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r01"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w10",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        0,
+        8.0
+      ],
+      "bM": [
+        0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r02"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w11",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        9.0,
+        0
+      ],
+      "bM": [
+        9.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r01",
+        "p01-b01-f0-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f0-w12",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        9.0,
+        8.0
+      ],
+      "bM": [
+        9.0,
+        16.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r02",
+        "p01-b01-f0-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f0-w13",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        11.0,
+        0
+      ],
+      "bM": [
+        11.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r03",
+        "p01-b01-f0-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f0-w14",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        11.0,
+        8.0
+      ],
+      "bM": [
+        11.0,
+        16.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r04",
+        "p01-b01-f0-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f0-w15",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        20.0,
+        0
+      ],
+      "bM": [
+        20.0,
+        8.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r03"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f0-w16",
+      "floorId": "p01-b01-f0",
+      "aM": [
+        20.0,
+        8.0
+      ],
+      "bM": [
+        20.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "stone",
+      "adjacentRoomIds": [
+        "p01-b01-f0-r04"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w01",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        0,
+        0
+      ],
+      "bM": [
+        9.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r01"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w02",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        9.0,
+        0
+      ],
+      "bM": [
+        11.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r05"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w03",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        11.0,
+        0
+      ],
+      "bM": [
+        20.0,
+        0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r03"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w04",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        0,
+        8.0
+      ],
+      "bM": [
+        9.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r01",
+        "p01-b01-f1-r02"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f1-w05",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        11.0,
+        8.0
+      ],
+      "bM": [
+        20.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r03",
+        "p01-b01-f1-r04"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f1-w06",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        0,
+        16.0
+      ],
+      "bM": [
+        9.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r02"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w07",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        9.0,
+        16.0
+      ],
+      "bM": [
+        11.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r05"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w08",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        11.0,
+        16.0
+      ],
+      "bM": [
+        20.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r04"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w09",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        0,
+        0
+      ],
+      "bM": [
+        0,
+        8.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r01"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w10",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        0,
+        8.0
+      ],
+      "bM": [
+        0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r02"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w11",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        9.0,
+        0
+      ],
+      "bM": [
+        9.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r01",
+        "p01-b01-f1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f1-w12",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        9.0,
+        8.0
+      ],
+      "bM": [
+        9.0,
+        16.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r02",
+        "p01-b01-f1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f1-w13",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        11.0,
+        0
+      ],
+      "bM": [
+        11.0,
+        8.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r03",
+        "p01-b01-f1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f1-w14",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        11.0,
+        8.0
+      ],
+      "bM": [
+        11.0,
+        16.0
+      ],
+      "thicknessM": 0.15,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r04",
+        "p01-b01-f1-r05"
+      ],
+      "exterior": false
+    },
+    {
+      "id": "p01-b01-f1-w15",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        20.0,
+        0
+      ],
+      "bM": [
+        20.0,
+        8.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r03"
+      ],
+      "exterior": true
+    },
+    {
+      "id": "p01-b01-f1-w16",
+      "floorId": "p01-b01-f1",
+      "aM": [
+        20.0,
+        8.0
+      ],
+      "bM": [
+        20.0,
+        16.0
+      ],
+      "thicknessM": 0.3,
+      "heightM": 2.8,
+      "material": "timber_plaster",
+      "adjacentRoomIds": [
+        "p01-b01-f1-r04"
+      ],
+      "exterior": true
+    }
+  ],
+  "openings": [
+    {
+      "id": "p01-b01-fm1-w11-door",
+      "floorId": "p01-b01-fm1",
+      "wallId": "p01-b01-fm1-w11",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-fm1-r01",
+        "p01-b01-fm1-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-fm1-w12-door",
+      "floorId": "p01-b01-fm1",
+      "wallId": "p01-b01-fm1-w12",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-fm1-r02",
+        "p01-b01-fm1-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-fm1-w13-door",
+      "floorId": "p01-b01-fm1",
+      "wallId": "p01-b01-fm1-w13",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-fm1-r03",
+        "p01-b01-fm1-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-fm1-w14-door",
+      "floorId": "p01-b01-fm1",
+      "wallId": "p01-b01-fm1-w14",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-fm1-r04",
+        "p01-b01-fm1-r05"
+      ],
+      "state": "locked",
+      "keyId": "p01-b01-key",
+      "secret": true,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f0-w01-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w01",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f0-w02-door",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w02",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 1.2,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f0-r05",
+        "p01-b01-outside"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f0-w03-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w03",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f0-w06-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w06",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f0-w08-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w08",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f0-w09-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w09",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f0-w10-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w10",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f0-w11-door",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w11",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f0-r01",
+        "p01-b01-f0-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f0-w12-door",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w12",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f0-r02",
+        "p01-b01-f0-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f0-w13-door",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w13",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f0-r03",
+        "p01-b01-f0-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f0-w14-door",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w14",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f0-r04",
+        "p01-b01-f0-r05"
+      ],
+      "state": "locked",
+      "keyId": "p01-b01-key",
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f0-w15-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w15",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f0-w16-window",
+      "floorId": "p01-b01-f0",
+      "wallId": "p01-b01-f0-w16",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w01-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w01",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w03-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w03",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w06-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w06",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w08-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w08",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w09-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w09",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w10-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w10",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w11-door",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w11",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f1-r01",
+        "p01-b01-f1-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f1-w12-door",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w12",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f1-r02",
+        "p01-b01-f1-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f1-w13-door",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w13",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f1-r03",
+        "p01-b01-f1-r05"
+      ],
+      "state": "closed",
+      "keyId": null,
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f1-w14-door",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w14",
+      "kind": "door",
+      "t": 0.5,
+      "widthM": 0.9,
+      "heightM": 2.1,
+      "sillHeightM": 0,
+      "connects": [
+        "p01-b01-f1-r04",
+        "p01-b01-f1-r05"
+      ],
+      "state": "locked",
+      "keyId": "p01-b01-key",
+      "secret": false,
+      "traversable": true
+    },
+    {
+      "id": "p01-b01-f1-w15-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w15",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    },
+    {
+      "id": "p01-b01-f1-w16-window",
+      "floorId": "p01-b01-f1",
+      "wallId": "p01-b01-f1-w16",
+      "kind": "window",
+      "t": 0.5,
+      "widthM": 1.0,
+      "heightM": 1.2,
+      "sillHeightM": 0.9,
+      "connects": [],
+      "state": "glazed",
+      "keyId": null,
+      "secret": false,
+      "traversable": false
+    }
+  ],
+  "verticalLinks": [
+    {
+      "id": "p01-b01-fm1-stairs",
+      "parentBuildingId": "p01-b01",
+      "kind": "stairs",
+      "fromFloorId": "p01-b01-fm1",
+      "toFloorId": "p01-b01-f0",
+      "fromRoomId": "p01-b01-fm1-r05",
+      "toRoomId": "p01-b01-f0-r05",
+      "footprintBuildingM": [
+        [
+          9.3,
+          6.0
+        ],
+        [
+          10.700000000000001,
+          6.0
+        ],
+        [
+          10.700000000000001,
+          10.0
+        ],
+        [
+          9.3,
+          10.0
+        ]
+      ],
+      "riseM": 3.2,
+      "steps": 18,
+      "clearWidthM": 1.4,
+      "travelSeconds": 8,
+      "bidirectional": true
+    },
+    {
+      "id": "p01-b01-f0-stairs",
+      "parentBuildingId": "p01-b01",
+      "kind": "stairs",
+      "fromFloorId": "p01-b01-f0",
+      "toFloorId": "p01-b01-f1",
+      "fromRoomId": "p01-b01-f0-r05",
+      "toRoomId": "p01-b01-f1-r05",
+      "footprintBuildingM": [
+        [
+          9.3,
+          6.0
+        ],
+        [
+          10.700000000000001,
+          6.0
+        ],
+        [
+          10.700000000000001,
+          10.0
+        ],
+        [
+          9.3,
+          10.0
+        ]
+      ],
+      "riseM": 3.2,
+      "steps": 18,
+      "clearWidthM": 1.4,
+      "travelSeconds": 8,
+      "bidirectional": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "p01-b01-fm1-r01-obj1",
+      "roomId": "p01-b01-fm1-r01",
+      "floorId": "p01-b01-fm1",
+      "type": "fass",
+      "xM": 1.5,
+      "yM": 1.5,
+      "zM": -3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-fm1-r02-obj1",
+      "roomId": "p01-b01-fm1-r02",
+      "floorId": "p01-b01-fm1",
+      "type": "fass",
+      "xM": 1.5,
+      "yM": 9.5,
+      "zM": -3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-fm1-r03-obj1",
+      "roomId": "p01-b01-fm1-r03",
+      "floorId": "p01-b01-fm1",
+      "type": "fass",
+      "xM": 12.5,
+      "yM": 1.5,
+      "zM": -3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-fm1-r04-obj1",
+      "roomId": "p01-b01-fm1-r04",
+      "floorId": "p01-b01-fm1",
+      "type": "fass",
+      "xM": 12.5,
+      "yM": 9.5,
+      "zM": -3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": true,
+      "inventory": {
+        "copper": 12
+      }
+    },
+    {
+      "id": "p01-b01-f0-r01-obj1",
+      "roomId": "p01-b01-f0-r01",
+      "floorId": "p01-b01-f0",
+      "type": "tisch",
+      "xM": 1.5,
+      "yM": 1.5,
+      "zM": 0.0,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-f0-r02-obj1",
+      "roomId": "p01-b01-f0-r02",
+      "floorId": "p01-b01-f0",
+      "type": "tisch",
+      "xM": 1.5,
+      "yM": 9.5,
+      "zM": 0.0,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-f0-r03-obj1",
+      "roomId": "p01-b01-f0-r03",
+      "floorId": "p01-b01-f0",
+      "type": "tisch",
+      "xM": 12.5,
+      "yM": 1.5,
+      "zM": 0.0,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-f0-r04-obj1",
+      "roomId": "p01-b01-f0-r04",
+      "floorId": "p01-b01-f0",
+      "type": "tisch",
+      "xM": 12.5,
+      "yM": 9.5,
+      "zM": 0.0,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-f1-r01-obj1",
+      "roomId": "p01-b01-f1-r01",
+      "floorId": "p01-b01-f1",
+      "type": "bett",
+      "xM": 1.5,
+      "yM": 1.5,
+      "zM": 3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-f1-r02-obj1",
+      "roomId": "p01-b01-f1-r02",
+      "floorId": "p01-b01-f1",
+      "type": "tisch",
+      "xM": 1.5,
+      "yM": 9.5,
+      "zM": 3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-f1-r03-obj1",
+      "roomId": "p01-b01-f1-r03",
+      "floorId": "p01-b01-f1",
+      "type": "bett",
+      "xM": 12.5,
+      "yM": 1.5,
+      "zM": 3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    },
+    {
+      "id": "p01-b01-f1-r04-obj1",
+      "roomId": "p01-b01-f1-r04",
+      "floorId": "p01-b01-f1",
+      "type": "tisch",
+      "xM": 12.5,
+      "yM": 9.5,
+      "zM": 3.2,
+      "widthM": 0.7,
+      "depthM": 0.7,
+      "heightM": 0.8,
+      "angleRad": 0,
+      "movable": true,
+      "weightKg": 15,
+      "secret": false,
+      "inventory": {}
+    }
+  ],
+  "actors": [
+    {
+      "id": "p01-b01-owner",
+      "name": "Bewohner 01-01",
+      "role": "innkeeper",
+      "homeBuildingId": "p01-b01",
+      "keys": [
+        "p01-b01-key"
+      ],
+      "moneyCopper": 40,
+      "needs": {
+        "waterLitresPerDay": 2,
+        "foodPortionsPerDay": 2
+      },
+      "schedule": [
+        {
+          "start": "00:00",
+          "end": "08:00",
+          "roomId": "p01-b01-f1-r01",
+          "activity": "rest"
+        },
+        {
+          "start": "08:00",
+          "end": "18:00",
+          "roomId": "p01-b01-f0-r01",
+          "activity": "work"
+        },
+        {
+          "start": "18:00",
+          "end": "24:00",
+          "roomId": "p01-b01-f1-r01",
+          "activity": "rest"
+        }
+      ]
+    }
+  ],
+  "productDisplayNames": {
+    "world": "Auenwelt",
+    "place": "Brückefurt",
+    "building": "Herberge am Fluss",
+    "roomGastraum": "Gastraum",
+    "sourcePlaceName": "Brueckenstadt",
+    "sourceBuildingName": "Zur Bruecke",
+    "sourceRoomName": "Schankraum",
+    "sourceRoomId": "p01-b01-f0-r01"
+  },
+  "verticalSlicePath": [
+    "auenwelt-v1",
+    "westbogen",
+    "lindenmark",
+    "p01",
+    "p01-b01",
+    "p01-b01-f0-r01"
+  ],
+  "counts": {
+    "continents": 1,
+    "countries": 1,
+    "places": 1,
+    "buildings": 1,
+    "floors": 3,
+    "rooms": 15,
+    "walls": 48,
+    "openings": 29,
+    "verticalLinks": 2,
+    "objects": 12,
+    "actors": 1
+  }
+}

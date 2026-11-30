@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-project.json](source-contracts/infra-project.json) (SHA-256 `73e8cb53c17509bb51f308177e111747d967a4846042f132261ae02b2d62e872`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-project.json](source-contracts/infra-project.json) (SHA-256 `b5ef6a9e45ed6af36dc7116c59d30702751c939f7c5c85ab811b32d6eafe4f2e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -46,14 +46,14 @@ None in the reviewed source.
 
 ### auth-helper: session identity
 
-`src/infrastructure/project/project-service.ts:366` — dynamic-expression.
+`src/infrastructure/project/project-service.ts:395` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 getAuthenticatedUserId()
 ```
 
-Enclosing operation: `src/infrastructure/project/project-service.ts:364`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/project/project-service.ts:393`; complete request/default/result/error logic is in the declarations below and the snapshot.
 
 ## Complete public declarations and facade operation contracts
 
@@ -79,6 +79,8 @@ export function createHostProjectAdapter(ports: HostProjectPorts): HostProjectAd
       ports.createProjectSession(actorId, projectId, name, notes),
     ensureNativeStarterProject: (actorId, slug) =>
       ports.ensureNativeStarterProject(actorId, slug),
+    provisionAuenweltTestSaga: (actorId, input) =>
+      ports.provisionAuenweltTestSaga(actorId, input),
     getMySagaPermissions: (actorId, publicId) =>
       ports.getMySagaPermissions(actorId, publicId),
     getSagaLoreTimeline: (actorId, publicId) =>
@@ -132,6 +134,19 @@ export type HostStarterProjectVm = Readonly<Record<string, unknown>> & {
 ### src/infrastructure/project/host-project-ports.contract.ts:26
 
 ```ts
+export type HostAuenweltProvisionVm = Readonly<Record<string, unknown>> & {
+  readonly created: boolean;
+  readonly worldId: string;
+  readonly worldPublicId: string;
+  readonly projectId: string;
+  readonly projectPublicId: string;
+  readonly journey: readonly string[];
+};
+```
+
+### src/infrastructure/project/host-project-ports.contract.ts:35
+
+```ts
 export type HostSagaPermissionsVm = Readonly<Record<string, unknown>> & {
   readonly projectId: string;
   readonly isGm: boolean;
@@ -139,19 +154,19 @@ export type HostSagaPermissionsVm = Readonly<Record<string, unknown>> & {
 };
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:32
+### src/infrastructure/project/host-project-ports.contract.ts:41
 
 ```ts
 export type HostSagaOverviewVm = Readonly<Record<string, unknown>>;
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:33
+### src/infrastructure/project/host-project-ports.contract.ts:42
 
 ```ts
 export type HostSagaLoreTimelineVm = Readonly<Record<string, unknown>>;
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:34
+### src/infrastructure/project/host-project-ports.contract.ts:43
 
 ```ts
 export type HostSagaBindingVm = Readonly<Record<string, unknown>> & {
@@ -159,7 +174,7 @@ export type HostSagaBindingVm = Readonly<Record<string, unknown>> & {
 };
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:37
+### src/infrastructure/project/host-project-ports.contract.ts:46
 
 ```ts
 export type HostSagaMemberPermissionStateVm = Readonly<Record<string, unknown>> & {
@@ -168,7 +183,7 @@ export type HostSagaMemberPermissionStateVm = Readonly<Record<string, unknown>> 
 };
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:46
+### src/infrastructure/project/host-project-ports.contract.ts:55
 
 ```ts
 export type HostProjectPorts = {
@@ -182,6 +197,10 @@ export type HostProjectPorts = {
     actorId: string,
     slug?: string | null,
   ) => Promise<HostProjectResult<HostStarterProjectVm>>;
+  readonly provisionAuenweltTestSaga: (
+    actorId: string,
+    input?: { readonly dryRun?: boolean },
+  ) => Promise<HostProjectResult<HostAuenweltProvisionVm>>;
   readonly getMySagaPermissions: (
     actorId: string,
     publicId: string,
@@ -232,12 +251,13 @@ export type HostProjectPorts = {
 };
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:107
+### src/infrastructure/project/host-project-ports.contract.ts:120
 
 ```ts
 export const HOST_PROJECT_RPC_NAMES = [
   'create_project_session',
   'ensure_native_starter_project',
+  'provision_auenwelt_test_saga',
   'get_my_saga_permissions',
   'get_saga_lore_timeline',
   'get_saga_overview',
@@ -251,18 +271,19 @@ export const HOST_PROJECT_RPC_NAMES = [
 ] as const;
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:122
+### src/infrastructure/project/host-project-ports.contract.ts:136
 
 ```ts
 export type HostProjectRpcName = (typeof HOST_PROJECT_RPC_NAMES)[number];
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:125
+### src/infrastructure/project/host-project-ports.contract.ts:139
 
 ```ts
 export const HOST_PROJECT_OPS = [
   'createProjectSession',
   'ensureNativeStarterProject',
+  'provisionAuenweltTestSaga',
   'getMySagaPermissions',
   'getSagaLoreTimeline',
   'getSagaOverview',
@@ -276,7 +297,7 @@ export const HOST_PROJECT_OPS = [
 ] as const;
 ```
 
-### src/infrastructure/project/host-project-ports.contract.ts:140
+### src/infrastructure/project/host-project-ports.contract.ts:155
 
 ```ts
 export type HostProjectOp = (typeof HOST_PROJECT_OPS)[number];
@@ -347,7 +368,7 @@ export const projectMemberService = {
 };
 ```
 
-### src/infrastructure/project/project-service.ts:452
+### src/infrastructure/project/project-service.ts:481
 
 ```ts
 export const projectService = new ProjectService();
@@ -477,7 +498,7 @@ export const sagaPermissionService = {
 
 ## Remaining backend helper operations
 
-### src/infrastructure/project/project-service.ts:364
+### src/infrastructure/project/project-service.ts:393
 
 ```ts
 async leaveProject(projectId: string): Promise<void> {
@@ -499,12 +520,12 @@ async leaveProject(projectId: string): Promise<void> {
 | `src/domains/saga/permissions/lore-timeline.ts` | `f245a4b02ce971d772808ddcdb70944992ba7f8cb0fbc1d012e5f6c93e11b48b` |
 | `src/domains/session/contracts/session-lifecycle.ts` | `c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be` |
 | `src/infrastructure/host/host-library-http.ts` | `c56b88c60d6c9491fc7b6e6e1143ac4985ffdab5dff16afef8a54bce79629a07` |
-| `src/infrastructure/host/host-project-http.ts` | `287a426fb8645638e263a7b2d612d071eec4bf054cc778193b82f6b8252a0f92` |
+| `src/infrastructure/host/host-project-http.ts` | `82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8` |
 | `src/infrastructure/host/host-session-http.ts` | `f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56` |
-| `src/infrastructure/project/host-project-adapter.ts` | `f8137115741c452c865883275c6d95529faf29ca28620c5adc92eedc30002e90` |
-| `src/infrastructure/project/host-project-ports.contract.ts` | `96d05101ba2cbe8364ae30bbcde48235a1058a65a43f733d03433d7f26a8236f` |
+| `src/infrastructure/project/host-project-adapter.ts` | `eb2284fe72bf5df691a618f0a2ca81612b6316f400dcefb9e53ee03a39a36f61` |
+| `src/infrastructure/project/host-project-ports.contract.ts` | `535f6293d3585e6f3fd63770ce2b5dd2710f36e8a1f76e284587abe5cc5ffe3f` |
 | `src/infrastructure/project/project-member-service.ts` | `40fc648e091c11dcdcf4535747d9db0cd6dc5da9e475663c3ff60dff9a53e594` |
-| `src/infrastructure/project/project-service.ts` | `29846df2ae25287b68cba443a9c85f2f9952fa9cc1afd3faf762a78eb57a6fa6` |
+| `src/infrastructure/project/project-service.ts` | `006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97` |
 | `src/infrastructure/project/saga-overview-service.ts` | `29f68ebd797d4fc19e5aaede3860e9bd2984bc7123fb37e4557f4a5ea5407a28` |
 | `src/infrastructure/project/saga-permission-service.ts` | `e177bbfaa085cc5ab6a03f9ba437ba003766443da87b02cfaa2ae2348f9ec6e1` |
 | `src/lib/authenticatedUser.ts` | `5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403` |

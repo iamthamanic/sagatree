@@ -8,6 +8,7 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '../../shared/ui/button';
 import { pathForSagaNew, pathForSagaSection } from '../shell';
+import { AuenweltProvisionPanel } from './AuenweltProvisionPanel';
 import { useProjectSummaries } from './hooks/useProjectSummaries';
 
 export type SagaListPanelProps = {
@@ -107,6 +108,12 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
           ))}
         </ul>
       ) : null}
+
+      <AuenweltProvisionPanel
+        onProvisioned={() => {
+          void refreshProjects();
+        }}
+      />
 
       <Button type="button" variant="ghost" className="min-h-11 self-start" onClick={onNavigateHome}>
         Zurück zum Dashboard
