@@ -794,9 +794,10 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
         async () =>
           page.evaluate(() => {
             const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
-            return b?.getState().canUndo ? 1 : 0;
+            // Spatial undo lives on getSpatialState — getState().canUndo is document-edit only.
+            return b?.getSpatialState().canUndo ? 1 : 0;
           }),
-        { timeout: 20_000, message: 'M-1: canUndo after grow persist' },
+        { timeout: 20_000, message: 'M-1: spatial canUndo after grow persist' },
       )
       .toBe(1);
     await expect
@@ -804,7 +805,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
         async () => {
           await page.evaluate(async () => {
             const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
-            if (b?.getState().canUndo) await b.undoSpatial();
+            if (b?.getSpatialState().canUndo) await b.undoSpatial();
           });
           await page.waitForTimeout(200);
           const maxX = await page.evaluate((sid) => {
