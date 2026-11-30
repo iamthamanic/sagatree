@@ -38046,7 +38046,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "c8a22f7388bbf6305e4410a36492805db38be29a235b3103f1e37bb3fc7bad94"
+            "sha256": "198caf7a17b731d4ec6761b1a782b3c8eecd5f796b67425bb99bf6c8af4af0ad"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
@@ -38106,7 +38106,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "b2321e18d69ead134bbddd5a533cba4fda45629d42d06166e47663af2a4c5640",
+      "sourceContractSha256": "f19efad9bfac70a9d6121f2235fe4f04698cc5732993fdf008eceeb7dd7ea60e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38884,37 +38884,37 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
           "line": 1319,
-          "endLine": 1350,
+          "endLine": 1373,
           "name": "projectFeatureIdToScreen"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 1353,
-          "endLine": 1382,
+          "line": 1376,
+          "endLine": 1405,
           "name": "pickCanonicalId"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 1384,
-          "endLine": 1389,
+          "line": 1407,
+          "endLine": 1412,
           "name": "getRenderedIds"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 1391,
-          "endLine": 1405,
+          "line": 1414,
+          "endLine": 1428,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 1866,
-          "endLine": 1954,
+          "line": 1889,
+          "endLine": 1977,
           "name": "tick"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 1958,
-          "endLine": 1987,
+          "line": 1981,
+          "endLine": 2010,
           "name": "dispose"
         },
         {

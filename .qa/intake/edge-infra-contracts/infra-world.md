@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b2321e18d69ead134bbddd5a533cba4fda45629d42d06166e47663af2a4c5640`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `f19efad9bfac70a9d6121f2235fe4f04698cc5732993fdf008eceeb7dd7ea60e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3370,11 +3370,34 @@ export class AtlasThreeRuntime {
         const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
         return { ...screen, y: worldPos.y };
       }
-      if (triIds && triIds.includes(featureId)) {
+      if (triIds && obj instanceof THREE.Mesh) {
+        const geometry = obj.geometry;
+        const position = geometry.getAttribute('position');
+        if (!position) continue;
+        const index = geometry.getIndex();
+        const vertLimit = index ? index.count : position.count;
+        let faceHits = 0;
+        const acc = new THREE.Vector3();
+        const tmp = new THREE.Vector3();
+        for (let faceIdx = 0; faceIdx < triIds.length; faceIdx++) {
+          if (triIds[faceIdx] !== featureId) continue;
+          if (faceIdx * 3 + 2 >= vertLimit) continue;
+          const ia = index ? index.getX(faceIdx * 3) : faceIdx * 3;
+          const ib = index ? index.getX(faceIdx * 3 + 1) : faceIdx * 3 + 1;
+          const ic = index ? index.getX(faceIdx * 3 + 2) : faceIdx * 3 + 2;
+          if (ia >= position.count || ib >= position.count || ic >= position.count) continue;
+          tmp.set(
+            (position.getX(ia) + position.getX(ib) + position.getX(ic)) / 3,
+            (position.getY(ia) + position.getY(ib) + position.getY(ic)) / 3,
+            (position.getZ(ia) + position.getZ(ib) + position.getZ(ic)) / 3,
+          );
+          acc.add(tmp);
+          faceHits += 1;
+        }
+        if (faceHits === 0) continue;
+        worldPos.copy(acc).multiplyScalar(1 / faceHits);
         obj.updateWorldMatrix(true, false);
-        const box = new THREE.Box3().setFromObject(obj);
-        if (box.isEmpty()) continue;
-        box.getCenter(worldPos);
+        obj.localToWorld(worldPos);
         const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
         return { ...screen, y: worldPos.y };
       }
@@ -6451,7 +6474,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `5de04e8dffb048daa6ad01466ae68c30ce7cbc1084d694fb0de510db56713faa` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `07a2ddf2e802555e624a6ded33da4bccfd9ce34d6f54e60508209d335c49678b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `c8a22f7388bbf6305e4410a36492805db38be29a235b3103f1e37bb3fc7bad94` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `198caf7a17b731d4ec6761b1a782b3c8eecd5f796b67425bb99bf6c8af4af0ad` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `9f5af389947c371823fe85547a512e359725a9938fd402c6064afdec266f4675` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `05daaa14fddd5080ef6ca7abf7fd6b9db24de7cede3cf98cc2ec6bc421b78ff9` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

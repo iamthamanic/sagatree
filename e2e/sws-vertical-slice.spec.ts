@@ -967,10 +967,11 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
                 })
               | undefined;
             if (!st) return 0;
+            // Require Schankraum signals only — any prior ladder activeMapId is a no-op trap.
             const label = st.zoomLayer?.activeLabelDe ?? '';
             if (label.includes('Schankraum')) return 1;
             if (st.ids.includes('g.tav.table')) return 1;
-            return st.focusIntent?.targetMapId || st.zoomLayer?.activeMapId ? 1 : 0;
+            return 0;
           }),
         { timeout: 30_000, message: 'VS-08: Schankraum focused via pin/layers' },
       )

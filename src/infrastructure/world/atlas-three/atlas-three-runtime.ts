@@ -1337,11 +1337,34 @@ export class AtlasThreeRuntime {
         const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
         return { ...screen, y: worldPos.y };
       }
-      if (triIds && triIds.includes(featureId)) {
+      if (triIds && obj instanceof THREE.Mesh) {
+        const geometry = obj.geometry;
+        const position = geometry.getAttribute('position');
+        if (!position) continue;
+        const index = geometry.getIndex();
+        const vertLimit = index ? index.count : position.count;
+        let faceHits = 0;
+        const acc = new THREE.Vector3();
+        const tmp = new THREE.Vector3();
+        for (let faceIdx = 0; faceIdx < triIds.length; faceIdx++) {
+          if (triIds[faceIdx] !== featureId) continue;
+          if (faceIdx * 3 + 2 >= vertLimit) continue;
+          const ia = index ? index.getX(faceIdx * 3) : faceIdx * 3;
+          const ib = index ? index.getX(faceIdx * 3 + 1) : faceIdx * 3 + 1;
+          const ic = index ? index.getX(faceIdx * 3 + 2) : faceIdx * 3 + 2;
+          if (ia >= position.count || ib >= position.count || ic >= position.count) continue;
+          tmp.set(
+            (position.getX(ia) + position.getX(ib) + position.getX(ic)) / 3,
+            (position.getY(ia) + position.getY(ib) + position.getY(ic)) / 3,
+            (position.getZ(ia) + position.getZ(ib) + position.getZ(ic)) / 3,
+          );
+          acc.add(tmp);
+          faceHits += 1;
+        }
+        if (faceHits === 0) continue;
+        worldPos.copy(acc).multiplyScalar(1 / faceHits);
         obj.updateWorldMatrix(true, false);
-        const box = new THREE.Box3().setFromObject(obj);
-        if (box.isEmpty()) continue;
-        box.getCenter(worldPos);
+        obj.localToWorld(worldPos);
         const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
         return { ...screen, y: worldPos.y };
       }
