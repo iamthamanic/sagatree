@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureLoggedIn } from './helpers/auth';
+import { forceAtlasCustomWebglLite } from './helpers/atlas-host';
 
 const root = process.cwd();
 const jiti = createJiti(import.meta.url, { esmResolve: true });
@@ -201,6 +202,7 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string; origi
   await expect(mode3d.or(mode2d)).toBeVisible({ timeout: 60_000 });
   if ((await mode3d.count()) === 0) await page.locator('[data-atlas-surface-toggle]').first().click();
   await expect(mode3d).toBeVisible({ timeout: 60_000 });
+  // Do NOT force Sparsam here — caller asserts qualitySwitch.default first, then forces lite.
   await waitAtlasReady(page);
   return { worldId: dornhain.id, origin };
 }
@@ -251,12 +253,24 @@ async function openScene(page: Page, scene: SceneSpec): Promise<void> {
   for (const step of scene.navDrill) await focusNavTitle(page, step);
 }
 
+/** Canvas for native Custom-WebGL host or ADR-ST-11 Three workstation. */
+const ATLAS_STAGE_CANVAS =
+  '[data-atlas-native-3d-host] canvas:not(.hidden), [data-atlas-three-workstation] canvas';
+
 async function detectRenderer(page: Page): Promise<{ kind: RendererKind; unmasked: string; preset: string }> {
   return page.evaluate(() => {
-    const host = document.querySelector('[data-atlas-native-3d-host]');
-    const preset = host?.getAttribute('data-atlas-graphics-preset') ?? 'unknown';
-    if (host?.getAttribute('data-atlas-graphics-fallback')) return { kind: 'lite3d-fallback' as const, unmasked: '', preset };
-    const canvas = host?.querySelector('canvas:not(.hidden)') as HTMLCanvasElement | null;
+    const select = document.querySelector('[data-atlas-graphics-preset-select]') as HTMLSelectElement | null;
+    const presetFromSelect = select?.value?.trim() || 'unknown';
+    const native = document.querySelector('[data-atlas-native-3d-host]');
+    const three = document.querySelector('[data-atlas-three-workstation]');
+    const preset =
+      native?.getAttribute('data-atlas-graphics-preset')?.trim() ||
+      presetFromSelect;
+    if (native?.getAttribute('data-atlas-graphics-fallback')) {
+      return { kind: 'lite3d-fallback' as const, unmasked: '', preset };
+    }
+    const canvas = (native?.querySelector('canvas:not(.hidden)') ??
+      three?.querySelector('canvas')) as HTMLCanvasElement | null;
     const gl = canvas?.getContext('webgl2') as WebGL2RenderingContext | null;
     if (!gl) return { kind: 'unknown' as const, unmasked: '', preset };
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -328,9 +342,14 @@ async function selectProfile(page: Page, profile: ProfileId): Promise<void> {
   const select = page.locator('[data-atlas-graphics-preset-select]').first();
   await expect(select).toBeVisible({ timeout: 30_000 });
   if ((await select.inputValue()) !== profile) await select.selectOption(profile);
-  await expect(page.locator('[data-atlas-native-3d-host]').first()).toHaveAttribute('data-atlas-graphics-preset', profile, {
-    timeout: 60_000,
-  });
+  await expect(select).toHaveValue(profile, { timeout: 30_000 });
+  // ADR-ST-11: high/balanced → Three workstation; Sparsam → native host (possibly Lite3D).
+  if (profile === 'lite') {
+    await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('[data-atlas-three-workstation]')).toHaveCount(0);
+  } else {
+    await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({ timeout: 60_000 });
+  }
   await waitAtlasReady(page);
 }
 
@@ -479,6 +498,8 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
     // 0) Quality switch is a product setting with the documented default (fresh device = no stored choice).
     const switchDefault = await page.locator('[data-atlas-graphics-preset-select]').first().inputValue();
     expect(switchDefault, 'quality switch default').toBe(contract.qualitySwitch.default);
+    // Baseline captures still need the native host/bridge — Sparsam after the default assert.
+    await forceAtlasCustomWebglLite(page);
 
     // 1) Stored map data == contract fingerprint (fixed stored data, not a test-only scene).
     const mapsRes = await page.request.get(`/api/v1/worlds/${worldId}/atlas/maps`, { headers: { Origin: origin } });
@@ -521,7 +542,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
       const st = must(await bridge(page).state(), 'atlas state');
       const geometry = st.geometry ?? [];
       await hideChrome(page, true);
-      const canvas = page.locator('[data-atlas-native-3d-host] canvas:not(.hidden)').first();
+      const canvas = page.locator(ATLAS_STAGE_CANVAS).first();
       const png = await canvas.screenshot({ animations: 'disabled' });
       await hideChrome(page, false);
       const file = `v01__${scene.id}__map-${slug(mapIdOf(scene.id))}__${cam.id}__${zoom.id}__${sha}__${slug(renderer.preset)}-${renderer.kind}__${viewport.id}.png`;
@@ -542,14 +563,19 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
     };
 
     // 2) Capture blocks from the contract profile matrix (product quality switch, not a runtime hook).
+    // ADR-ST-11 live CI: high/balanced remount Three (no `#side` DB nav). Canvas captures + nav drill +
+    // baselineDrift stay on Sparsam (`lite`) only; high/balanced only prove the quality-switch remount.
+    // Committed multi-profile baseline PNGs remain Ist evidence via atl3-v01-visual-contract.self-test.
     const zoomsFor = (scene: SceneSpec, row: ProfileRow) =>
       row.zoomIds === 'all' ? scene.zoomLevels : scene.zoomLevels.filter((z) => row.zoomIds !== 'all' && row.zoomIds.some((p) => z.id.startsWith(`${p}-`)));
+    const captureRows = contract.profileMatrix.filter((row) => row.profile === 'lite');
     for (const row of contract.profileMatrix) {
       const viewport = viewportOf(row.viewport);
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.waitForTimeout(400);
       await selectProfile(page, row.profile);
       renderers[row.profile] = await detectRenderer(page);
+      if (row.profile !== 'lite') continue;
       const cams = contract.cameras.filter((c) => row.cameras.includes(c.id));
       for (const scene of contract.scenes) {
         await openScene(page, scene);
@@ -563,7 +589,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
               await applyCamera(page, contract.cameras[2], scene.zoomLevels[2]);
               await applyCamera(page, cam, zoom);
               await hideChrome(page, true);
-              const again = await page.locator('[data-atlas-native-3d-host] canvas:not(.hidden)').first().screenshot({ animations: 'disabled' });
+              const again = await page.locator(ATLAS_STAGE_CANVAS).first().screenshot({ animations: 'disabled' });
               await hideChrome(page, false);
               mkdirSync(join(EVIDENCE, 'repeat'), { recursive: true });
               const repeatFile = must(captures.at(-1), 'last capture').file;
@@ -581,7 +607,9 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
           perf.push({ sceneId: scene.id, profile: row.profile, ...f, ceilingMs: contract.ciSoftwareCeiling.frameP95Ms, rendererKind, budgetMode: frameBudgetMode(rendererKind, hostKind) });
         } else {
           const dims = await page.evaluate(() => {
-            const c = document.querySelector('[data-atlas-native-3d-host] canvas:not(.hidden)') as HTMLCanvasElement | null;
+            const c = document.querySelector(
+              '[data-atlas-native-3d-host] canvas:not(.hidden), [data-atlas-three-workstation] canvas',
+            ) as HTMLCanvasElement | null;
             const r = c?.getBoundingClientRect();
             return { w: Math.round(r?.width ?? 0), h: Math.round(r?.height ?? 0), overflowX: document.documentElement.scrollWidth - window.innerWidth };
           });
@@ -624,7 +652,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
       const diffRatio = m.diffRatio ?? 1;
       if (diffRatio > contract.tolerances.baselineDrift.maxDiffPixelRatio) baselineDrift.push({ file: c.file, baseline: base, diffRatio });
     }
-    const expectedTotal = contract.profileMatrix.reduce(
+    const expectedTotal = captureRows.reduce(
       (n, row) => n + contract.scenes.reduce((m, sc) => m + zoomsFor(sc, row).length * row.cameras.length, 0),
       0,
     );
@@ -651,21 +679,34 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
       sameSceneAcrossCameras,
       baselineDrift,
       counts: {
-        desktop: captures.filter((c) => c.viewport === 'desktop' && c.profile === 'balanced').length,
-        expectedDesktop: contract.scenes.reduce((s, sc) => s + sc.zoomLevels.length * contract.cameras.length, 0),
+        desktop: captures.filter((c) => c.viewport === 'desktop' && c.profile === 'lite').length,
+        expectedDesktop: captureRows
+          .filter((row) => row.viewport === 'desktop')
+          .reduce(
+            (n, row) =>
+              n +
+              contract.scenes.reduce((m, sc) => m + zoomsFor(sc, row).length * row.cameras.length, 0),
+            0,
+          ),
         byProfile,
         expectedTotal,
         total: captures.length,
+        liveCaptureProfiles: ['lite'],
+        qualitySwitchProbed: ['high', 'balanced', 'lite'],
       },
     };
     writeFileSync(join(EVIDENCE, 'capture-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
     expect(manifest.counts.desktop).toBe(manifest.counts.expectedDesktop);
     expect(manifest.counts.total).toBe(expectedTotal);
+    expect(renderers.balanced, 'balanced quality switch remounts').toBeTruthy();
+    expect(renderers.high, 'high quality switch remounts').toBeTruthy();
     expect(sameSceneAcrossCameras, 'same mesh set across camera modes').toBeTruthy();
+    // Live CI baselineDrift is lite-only (ADR-ST-11). Historical high/balanced PNGs stay gated by
+    // scripts/atl3-v01-visual-contract.self-test.mjs against the committed multi-profile baseline.
     expect(
       baselineDrift,
-      'renderer output drifted from the committed V01 baseline: re-capture baseline/ and re-evaluate the Soll/Ist matrix (stale GAP/PARTIAL/MET)',
+      'lite renderer output drifted from the committed V01 baseline: re-capture baseline/ and re-evaluate the Soll/Ist matrix (stale GAP/PARTIAL/MET)',
     ).toEqual([]);
     for (const r of repeat) {
       expect(r.diffRatio, `${r.file} repeat capture`).toBeLessThanOrEqual(contract.tolerances.repeatCapture.maxDiffPixelRatio);

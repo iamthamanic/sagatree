@@ -43,6 +43,10 @@ assert(
 );
 assert(src.includes('waitForRequiredChecks'), 'workflow_run path polls sibling checks');
 assert(src.includes('--slurp'), 'paginate uses --slurp so multi-page reviews parse');
+assert(
+  src.includes('GH_JSON_MAX_BUFFER_BYTES') && src.includes('maxBuffer: GH_JSON_MAX_BUFFER_BYTES'),
+  'ghJson raises maxBuffer past Node default to avoid ENOBUFS on large PR payloads',
+);
 assert(src.includes('skipCommentIds') || src.includes('graphqlThreadCommentIds'), 'REST skips GraphQL thread ids');
 assert(src.includes('kodus-merge-gate') || src.includes('resolveKodusReviewForHead'), 'Kodus review wired');
 assert(src.includes('requireKodusReview'), 'requireKodusReview config hook');

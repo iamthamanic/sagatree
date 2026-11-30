@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createJiti } from 'jiti';
 import { ensureLoggedIn } from './helpers/auth';
+import { forceAtlasCustomWebglLite } from './helpers/atlas-host';
 
 const root = process.cwd();
 const selfTest = join(root, 'scripts/atl2-g04-golden-visual.self-test.mjs');
@@ -89,6 +90,13 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string }> {
   const dornhain = (body.worlds ?? []).find((w) => w.title === 'Dornhain');
   expect(dornhain?.publicId).toBeTruthy();
 
+  await page.addInitScript((key) => {
+    try {
+      localStorage.setItem(key, 'lite');
+    } catch {
+      /* ignore */
+    }
+  }, 'sagatree-atlas-graphics-preset');
   await page.goto(`/library/worlds/${dornhain!.publicId}/map`);
   await expect(page.locator('[data-world-atlas-workbench]').first()).toBeVisible({
     timeout: 45_000,
@@ -101,7 +109,7 @@ async function openDornhainAtlas3d(page: Page): Promise<{ worldId: string }> {
     await page.locator('[data-atlas-surface-toggle]').first().click();
   }
   await expect(mode3d).toBeVisible({ timeout: 60_000 });
-  await waitAtlasReady(page);
+  await forceAtlasCustomWebglLite(page);
   return { worldId: dornhain!.id };
 }
 

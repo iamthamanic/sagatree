@@ -26,6 +26,7 @@ import {
   atlasWorldId,
   focusAtlasNavTitle,
   openAtlasWorldRoot,
+  forceAtlasCustomWebglLite,
   openDornhainAtlas3d,
   waitAtlas3dReady,
 } from './helpers/atlas-host';
@@ -45,7 +46,14 @@ const GOLDEN_TITLES = {
 } as const;
 /** Room scale has no own product map: it is the building map at a room camera span. */
 const ROOM_SPAN_MAX = 120;
-const GOLDEN_TAVERN_OBJECT_IDS = ['g.tav.table', 'g.tav.chair-a', 'g.tav.chair-b', 'g.tav.barrel'];
+const GOLDEN_TAVERN_OBJECT_IDS = [
+  'g.tav.table',
+  'g.tav.chair-a',
+  'g.tav.chair-b',
+  'g.tav.barrel',
+  'g.tav.lantern',
+  'g.tav.rug',
+];
 
 type AtlasMapRow = { readonly id: string; readonly title: string; readonly revision: number };
 type CanvasObject = { readonly id: string; readonly type: string };
@@ -206,7 +214,7 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
     test.skip(!HOST, 'requires browser-e2e-with-host');
     test.setTimeout(420_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    const { worldPublicId } = await openDornhainAtlas3d(page);
+    const { worldPublicId } = await openDornhainAtlas3d(page, { customWebglLite: true });
     const origin = new URL(page.url()).origin;
     const worldId = await atlasWorldId(page);
 
@@ -246,6 +254,11 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
       await zoomOut(page);
 
       // ── Dungeon generate = preview in the 3D runtime (stays WebGL, no Golden map write).
+      // Dungeon Generator lives cleanly inside the collapsible Werkzeuge panel (no stage overlap).
+      const toolsFold = page.locator('[data-atlas-panel-fold="tools"]').first();
+      if ((await toolsFold.count()) > 0 && (await toolsFold.getAttribute('aria-expanded')) !== 'true') {
+        await toolsFold.click();
+      }
       const generate = page.locator('[data-atlas-dungeon-generate]').first();
       // Control must exist on the crypt map — a missing/hidden generator is a regression.
       await expect(generate, 'dungeon "Generieren" control on crypt').toBeVisible({ timeout: 20_000 });
@@ -281,6 +294,8 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
 
       await page.reload();
       await expect(page.locator('[data-world-atlas-workbench]').first()).toBeVisible({ timeout: 45_000 });
+      // Reload clears Sparsam seed — re-assert native host before 3D continuity checks.
+      await forceAtlasCustomWebglLite(page);
       await toSurface(page, '3d');
       await drillToTavern(page);
       expect((await atlasBridgeState(page))?.props, '3D props after reload').toBe(editedIds.length);
@@ -328,7 +343,7 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
     test.skip(!HOST, 'requires browser-e2e-with-host');
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    const { worldPublicId } = await openDornhainAtlas3d(page);
+    const { worldPublicId } = await openDornhainAtlas3d(page, { customWebglLite: true });
     const origin = new URL(page.url()).origin;
     const worldId = await atlasWorldId(page);
     const maps = await listMaps(page.request, origin, worldId);
@@ -429,7 +444,7 @@ test.describe('ATL2-H03 Golden journey (#1236)', () => {
       test.skip(!HOST, 'requires browser-e2e-with-host');
       test.setTimeout(240_000);
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      const { worldPublicId } = await openDornhainAtlas3d(page);
+      const { worldPublicId } = await openDornhainAtlas3d(page, { customWebglLite: true });
       const origin = new URL(page.url()).origin;
       const maps = await listMaps(page.request, origin, await atlasWorldId(page));
       await drillToTavern(page);

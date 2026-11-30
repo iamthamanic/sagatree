@@ -114,6 +114,9 @@ export function loadMergeGateConfig(configRoot = root) {
  * Parse `gh api` JSON. When `--paginate` is used without `--slurp`, gh emits
  * one JSON document per page; concatenate via `--slurp` automatically.
  */
+/** PR #1331 review/comment payloads exceed Node's default 1 MiB spawn buffer (ENOBUFS → empty fail-closed). */
+const GH_JSON_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
+
 export function ghJson(args, { cwd = root } = {}) {
   const finalArgs = [...args];
   if (finalArgs.includes('--paginate') && !finalArgs.includes('--slurp')) {
@@ -124,6 +127,7 @@ export function ghJson(args, { cwd = root } = {}) {
       encoding: 'utf8',
       cwd,
       stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: GH_JSON_MAX_BUFFER_BYTES,
     });
     const parsed = JSON.parse(out);
     // --slurp wraps each page in an array; flatten common list shapes.
@@ -138,7 +142,11 @@ export function ghJson(args, { cwd = root } = {}) {
     }
     return parsed;
   } catch (err) {
-    const stderr = err?.stderr?.toString?.() ?? err?.message ?? String(err);
+    const stderr =
+      err?.stderr?.toString?.() ||
+      err?.message ||
+      (err?.code ? `spawnSync gh ${err.code}` : '') ||
+      String(err);
     const error = new Error(`GitHub API failed (fail-closed): ${stderr}`);
     error.cause = err;
     throw error;

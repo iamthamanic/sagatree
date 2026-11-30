@@ -32,7 +32,8 @@ test.describe('ATL2-H01 atlas cleanup', () => {
       test.skip(!HOST, 'requires browser-e2e-with-host');
       test.setTimeout(180_000);
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openDornhainAtlas3d(page);
+      // Custom-WebGL contract: Sparsam falls back to native host (ADR-ST-11 Three is default).
+      await openDornhainAtlas3d(page, { customWebglLite: true });
 
       // 3D surface: exactly one productive host + runtime, no Three inventory, no 2D rail.
       await expect(page.locator('[data-atlas-native-3d-host]')).toHaveCount(1);

@@ -38,13 +38,23 @@ async function signIn(page: Page, actor: string) {
   await expect(page.getByRole('button', { name: 'Einloggen', exact: true })).toHaveCount(0);
 }
 
+/** ADR-ST-11: high/balanced mount Three inside the native-3d shell; wait for workbench + surface. */
+async function expectProductAtlasSurface(page: Page): Promise<void> {
+  await expect(page.locator('[data-world-atlas-workbench]').first()).toBeVisible({ timeout: 60_000 });
+  const surface = page
+    .locator(
+      '[data-atlas-native-3d][data-atlas-controlled="true"], [data-atlas-three-workstation]',
+    )
+    .first();
+  await expect(surface).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator('[data-atlas-demo="true"]')).toHaveCount(0);
+}
+
 test('Owner uses the real product WebGL atlas and persisted world navigation', async ({ page }) => {
   await signIn(page, 'owner');
   await page.goto(`/library/worlds/${f.worldPublicId}/map`);
   // Host atlas may resolve by public id; assert the composed product surface rather than a brittle RPC URL.
-  const native = page.locator('[data-atlas-native-3d][data-atlas-controlled="true"]');
-  await expect(native).toBeVisible({ timeout: 45_000 });
-  await expect(page.locator('[data-atlas-demo="true"]')).toHaveCount(0);
+  await expectProductAtlasSurface(page);
   await page.getByRole('button', { name: 'Ebenen', exact: true }).click();
   const nav = page.locator('[data-atlas-nav-source="db"]');
   await expect(nav).toBeVisible({ timeout: 20_000 });
@@ -56,7 +66,7 @@ test('Foreign owner is denied by real Host authz and the product screen', async 
   await signIn(page, 'outsider');
   await page.goto(`/library/worlds/${f.worldPublicId}/map`);
   await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('[data-atlas-native-3d]')).toHaveCount(0);
+  await expect(page.locator('[data-atlas-native-3d], [data-atlas-three-workstation]')).toHaveCount(0);
 });
 
 test('Second remote player keeps an isolated Dornhain atlas copy', async ({ browser }) => {
@@ -67,23 +77,19 @@ test('Second remote player keeps an isolated Dornhain atlas copy', async ({ brow
   const ownerPage = await ownerContext.newPage();
   await signIn(ownerPage, 'owner');
   await ownerPage.goto(`/library/worlds/${f.worldPublicId}/map`);
-  await expect(
-    ownerPage.locator('[data-atlas-native-3d][data-atlas-controlled="true"]'),
-  ).toBeVisible({ timeout: 45_000 });
+  await expectProductAtlasSurface(ownerPage);
 
   const playerContext = await browser.newContext();
   const playerPage = await playerContext.newPage();
   try {
     await signIn(playerPage, 'player1');
     await playerPage.goto(`/library/worlds/${f.playerWorldPublicId}/map`);
-    await expect(
-      playerPage.locator('[data-atlas-native-3d][data-atlas-controlled="true"]'),
-    ).toBeVisible({ timeout: 45_000 });
+    await expectProductAtlasSurface(playerPage);
 
     // Cross-owner public id must not render the owner's atlas for the player session.
     await playerPage.goto(`/library/worlds/${f.worldPublicId}/map`);
     await expect(playerPage.getByRole('alert')).toBeVisible({ timeout: 20_000 });
-    await expect(playerPage.locator('[data-atlas-native-3d]')).toHaveCount(0);
+    await expect(playerPage.locator('[data-atlas-native-3d], [data-atlas-three-workstation]')).toHaveCount(0);
   } finally {
     await playerContext.close();
     await ownerContext.close();
