@@ -307,7 +307,9 @@ function stubCanvas(titleHint: string): Record<string, unknown> {
 function loadCanvas(fixtureDir: string, rel: string | null, titleHint: string): Record<string, unknown> {
   if (!rel) return stubCanvas(titleHint);
   const path = join(fixtureDir, rel);
-  if (!existsSync(path)) return stubCanvas(titleHint);
+  if (!existsSync(path)) {
+    throw new Error(`auenwelt-canvas-missing:${rel}`);
+  }
   const raw = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
   return { ...raw, demoSeed: false };
 }
@@ -366,6 +368,28 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       return { id, created: true };
     };
 
+    let txOpen = false;
+    const abortTx = (result: ProvisionAuenweltResult): ProvisionAuenweltResult => {
+      if (txOpen) {
+        db.exec('ROLLBACK');
+        txOpen = false;
+      }
+      return result;
+    };
+    const commitTx = (result: ProvisionAuenweltResult): ProvisionAuenweltResult => {
+      if (txOpen) {
+        db.exec('COMMIT');
+        txOpen = false;
+      }
+      return result;
+    };
+
+    if (!dryRun) {
+      db.exec('BEGIN IMMEDIATE');
+      txOpen = true;
+    }
+
+    try {
     const worldRes = resolveOrCreate('world', AUENWELT_SOURCE.world, () =>
       scopedId(ownerUserId, 'world'),
     );
@@ -381,12 +405,43 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           .prepare(`SELECT public_id, owner_user_id FROM worlds WHERE id = ?`)
           .get(worldRes.id) as { public_id: string; owner_user_id: string } | undefined;
         if (!row || row.owner_user_id !== ownerUserId) {
-          return { ok: false, error: '42501' };
+          return abortTx({ ok: false, error: '42501' });
         }
         worldPublicId = row.public_id;
       }
     } else {
       worldPublicId = worldRes.created ? 'WO-DRY01' : 'WO-EXIST';
+    }
+
+    // Resolve/copy pregen characters before saga payload so refs use runtime IDs.
+    const catalog = dornhainFixtureCatalog();
+    const pregenRefs: { id: string; displayName: string }[] = [];
+    for (const ch of catalog.characters) {
+      const res = resolveOrCreate('character', ch.id, () => scopedId(ownerUserId, ch.id));
+      pregenRefs.push({ id: res.id, displayName: ch.displayName });
+      if (!dryRun && res.created) {
+        const pub = `CH-${publicIdBody(`${ownerUserId}:${ch.id}`)}`;
+        db.prepare(
+          `INSERT OR IGNORE INTO characters
+           (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
+            updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
+           VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, 1, ?, NULL, NULL)`,
+        ).run(
+          res.id,
+          ownerUserId,
+          ch.displayName,
+          now,
+          pub,
+          now,
+          ch.archetype,
+          JSON.stringify({
+            archetype: ch.archetype,
+            sagaSlug: AUENWELT_SAGA_SLUG,
+            copiedFrom: ch.id,
+            packageId: AUENWELT_PACKAGE_ID,
+          }),
+        );
+      }
     }
 
     const slug = ownedSlug(ownerUserId);
@@ -428,7 +483,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             { id: AUENWELT_SOURCE.building, label: AUENWELT_JOURNEY[2] },
             { id: AUENWELT_SOURCE.roomGastraum, label: AUENWELT_JOURNEY[3] },
           ],
-          pregens: dornhainFixtureCatalog().characters.map((c) => c.id),
+          pregens: pregenRefs,
           initialAdventure: { scene: 'gastraum', journey: [...AUENWELT_JOURNEY] },
         }),
         now,
@@ -467,9 +522,17 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         ).run(projectRes.id, ownerUserId, now, randomUUID());
       } else {
         const row = db
-          .prepare(`SELECT public_id, gm_user_id FROM projects WHERE id = ?`)
-          .get(projectRes.id) as { public_id: string; gm_user_id: string } | undefined;
-        if (!row || row.gm_user_id !== ownerUserId) return { ok: false, error: '42501' };
+          .prepare(`SELECT public_id, gm_user_id, COALESCE(status, 'active') AS status FROM projects WHERE id = ?`)
+          .get(projectRes.id) as
+          | { public_id: string; gm_user_id: string; status: string }
+          | undefined;
+        if (!row || row.gm_user_id !== ownerUserId) return abortTx({ ok: false, error: '42501' });
+        if (row.status === 'archived') {
+          db.prepare(`UPDATE projects SET status = 'active', updated_at = ? WHERE id = ?`).run(
+            now,
+            projectRes.id,
+          );
+        }
         projectPublicId = row.public_id;
       }
     } else {
@@ -515,7 +578,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           ? mapIds.get(map.parentMapSourceId) ?? null
           : null;
         const canvas = loadCanvas(fixtureDir, map.canvasRelPath, map.title);
-        const generatorMeta = {
+        const generatorMeta: Record<string, unknown> = {
           engine: 'unified_canvas',
           seed: map.seedKey,
           packageId: AUENWELT_PACKAGE_ID,
@@ -525,15 +588,20 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           auenwelt: true,
           demoSeed: false,
           unifiedCanvas: canvas,
-          parentSpatialAnchor: parentMapId
-            ? {
-                parentMapId,
-                centerX: map.parentAnchor.centerX,
-                centerY: map.parentAnchor.centerY,
-                extentX: map.parentAnchor.extentX,
-                extentY: map.parentAnchor.extentY,
-              }
-            : null,
+          // Atlas reads mapFrame.parentAnchor (not parentSpatialAnchor).
+          mapFrame: {
+            parentAnchor: parentMapId
+              ? {
+                  parentMapId,
+                  centerX: map.parentAnchor.centerX,
+                  centerY: map.parentAnchor.centerY,
+                  extentX: map.parentAnchor.extentX,
+                  extentY: map.parentAnchor.extentY,
+                  rotationRad: 0,
+                  metersPerUnit: null,
+                }
+              : null,
+          },
         };
         db.prepare(
           `INSERT INTO world_atlas_maps (
@@ -570,7 +638,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 worldRes.id,
                 placeId,
                 res.id,
-                JSON.stringify(map.parentAnchor),
+                JSON.stringify({
+                  x: map.parentAnchor.centerX,
+                  y: map.parentAnchor.centerY,
+                }),
                 now,
                 now,
               );
@@ -584,34 +655,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
     }
 
-    // Copy Dornhain catalog with new IDs (no shared mutables)
-    const catalog = dornhainFixtureCatalog();
-    for (const ch of catalog.characters) {
-      const res = resolveOrCreate('character', ch.id, () => scopedId(ownerUserId, ch.id));
-      if (!dryRun && res.created) {
-        const pub = `CH-${publicIdBody(`${ownerUserId}:${ch.id}`)}`;
-        db.prepare(
-          `INSERT OR IGNORE INTO characters
-           (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
-            updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
-           VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, 1, ?, NULL, NULL)`,
-        ).run(
-          res.id,
-          ownerUserId,
-          ch.displayName,
-          now,
-          pub,
-          now,
-          ch.archetype,
-          JSON.stringify({
-            archetype: ch.archetype,
-            sagaSlug: AUENWELT_SAGA_SLUG,
-            copiedFrom: ch.id,
-            packageId: AUENWELT_PACKAGE_ID,
-          }),
-        );
-      }
-    }
+    // Copy Dornhain catalog items/monsters with new IDs (characters resolved earlier for pregens)
     for (const itemId of catalog.itemDefinitionIds) {
       const res = resolveOrCreate('item_definition', itemId, () => scopedId(ownerUserId, itemId));
       if (!dryRun && res.created) {
@@ -792,10 +836,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     ];
 
     const anyCreated = createdTotal > 0;
-    return {
+    return commitTx({
       ok: true,
       value: {
-        created: anyCreated,
+        created: dryRun ? false : anyCreated,
         dryRun,
         worldId: worldRes.id,
         worldPublicId,
@@ -809,6 +853,20 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         rolePlacementNotes: roleNotes,
         capabilities,
       },
-    };
+    });
+    } catch (err) {
+      if (txOpen) {
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          /* ignore rollback errors */
+        }
+        txOpen = false;
+      }
+      if (err instanceof Error && err.message.startsWith('auenwelt-canvas-missing:')) {
+        return { ok: false, error: 'auenwelt-canvas-missing' };
+      }
+      throw err;
+    }
   };
 }
