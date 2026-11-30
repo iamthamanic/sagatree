@@ -1046,12 +1046,12 @@ export class AtlasThreeMultiMapGraph {
   }
 
   getRenderedIds(): string[] {
-    // Only ids from pickable groups. Hidden / exiting groups must not report
-    // geometry as "live" — bridge waits and VS-08 key off these ids, and
-    // getAllPickables already excludes !pivot.visible / exiting groups.
+    // Only ids from pickable groups. Hidden / exiting / keep-coarse groups must not
+    // report geometry as "live" — bridge waits and VS-08 key off these ids, matching
+    // getAllPickables (opacity < 0.25 excluded so fade-in neighbors cannot false-ready).
     const out = new Set<string>();
     for (const g of this.groups.values()) {
-      if (!g.pivot.visible || g.exiting) continue;
+      if (!g.pivot.visible || g.exiting || g.currentOpacity < 0.25) continue;
       for (const id of g.scenePlan.ids) out.add(id);
     }
     return [...out].sort();

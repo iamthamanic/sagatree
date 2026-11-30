@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4fb3f9990413ad289404dd74c1c4e0040738f5f502ed0e8bb737f864f1463844`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b2321e18d69ead134bbddd5a533cba4fda45629d42d06166e47663af2a4c5640`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2334,12 +2334,12 @@ export class AtlasThreeMultiMapGraph {
   }
 
   getRenderedIds(): string[] {
-    // Only ids from pickable groups. Hidden / exiting groups must not report
-    // geometry as "live" — bridge waits and VS-08 key off these ids, and
-    // getAllPickables already excludes !pivot.visible / exiting groups.
+    // Only ids from pickable groups. Hidden / exiting / keep-coarse groups must not
+    // report geometry as "live" — bridge waits and VS-08 key off these ids, matching
+    // getAllPickables (opacity < 0.25 excluded so fade-in neighbors cannot false-ready).
     const out = new Set<string>();
     for (const g of this.groups.values()) {
-      if (!g.pivot.visible || g.exiting) continue;
+      if (!g.pivot.visible || g.exiting || g.currentOpacity < 0.25) continue;
       for (const id of g.scenePlan.ids) out.add(id);
     }
     return [...out].sort();
@@ -6450,7 +6450,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `5de04e8dffb048daa6ad01466ae68c30ce7cbc1084d694fb0de510db56713faa` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `558bd10b2f9b4c47fa917b413f5e9fd7999f375f7b3d25da73d6e50a1ebe8fe3` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `07a2ddf2e802555e624a6ded33da4bccfd9ce34d6f54e60508209d335c49678b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `c8a22f7388bbf6305e4410a36492805db38be29a235b3103f1e37bb3fc7bad94` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `9f5af389947c371823fe85547a512e359725a9938fd402c6064afdec266f4675` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `05daaa14fddd5080ef6ca7abf7fd6b9db24de7cede3cf98cc2ec6bc421b78ff9` |
