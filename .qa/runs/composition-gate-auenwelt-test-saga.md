@@ -1,7 +1,7 @@
 # Composition Gate — auenwelt-test-saga
 
 - Feature slug: `auenwelt-test-saga`
-- HEAD_SHA: df3529fd6b173f602f4814dfe6cd4d4656adc54e
+- HEAD_SHA: 8b9e7ec4d032f7f6152979b9ae110f2d1bf32442
 - BASE_SHA: 291c2ff6e5662ab17767324a29c3b2a3cc56db10
 - WORKTREE: `feat/auenwelt-test-saga` — Owner-scoped Auenwelt test-saga provision (Phase B): fixture slice, crosswalk table, opt-in Host route, Saga-list panel; Dornhain golden seeds untouched
 - Date: 2026-11-30
