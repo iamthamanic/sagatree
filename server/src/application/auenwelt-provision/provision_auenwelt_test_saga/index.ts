@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Actor } from '../../../modules/identity/index.ts';
 import type { HostDatabase } from '../../../persistence/index.ts';
+import { isSqliteBusyError } from '../../../persistence/index.ts';
 import { dornhainFixtureCatalog } from '../../../migration/cutover/index.ts';
 import {
   AUENWELT_DATA_VERSION,
@@ -384,12 +385,12 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       return result;
     };
 
+    try {
     if (!dryRun) {
       db.exec('BEGIN IMMEDIATE');
       txOpen = true;
     }
 
-    try {
     const worldRes = resolveOrCreate('world', AUENWELT_SOURCE.world, () =>
       scopedId(ownerUserId, 'world'),
     );
@@ -865,6 +866,9 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
       if (err instanceof Error && err.message.startsWith('auenwelt-canvas-missing:')) {
         return { ok: false, error: 'auenwelt-canvas-missing' };
+      }
+      if (isSqliteBusyError(err)) {
+        return { ok: false, error: 'DATABASE_BUSY' };
       }
       throw err;
     }

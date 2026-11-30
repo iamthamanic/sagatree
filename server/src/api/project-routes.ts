@@ -111,7 +111,13 @@ function infraStatus(error: string): number {
   if (error === '22023' || error === 'INVALID_PAYLOAD' || error === 'INVALID_CODE') {
     return 422;
   }
-  if (error === 'store-unavailable' || error === 'DATABASE_BUSY') return 503;
+  if (
+    error === 'store-unavailable' ||
+    error === 'DATABASE_BUSY' ||
+    error === 'auenwelt-canvas-missing'
+  ) {
+    return 503;
+  }
   return 400;
 }
 
