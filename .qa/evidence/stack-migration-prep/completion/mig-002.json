@@ -5,7 +5,7 @@
   "result": "PASS",
   "githubClosed": true,
   "mergeRef": "PR #860 \u2192 main (after #782)",
-  "note": "Inventories regenerated after primary-indoor opacity snap + featureId screen projection for VS-08; edge inventory sha256 refreshed.",
+  "note": "Inventories regenerated after rendered-ids opacity gate + VS-08 mesh pick; edge inventory sha256 refreshed.",
   "checks": [
     {
       "command": "legacy inventory matrix",
@@ -23,7 +23,7 @@
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "5375e016c720da5bd0146168494a7545617f1a310a4915d056e2f21cb91e1fee"
+      "sha256": "7bb03c281f1afe25a86ed078776b9e0826fffdb9209ce171fc03629276fddf81"
     }
   ],
   "testedCommit": "361d3bd31d8f9cc7bf1918dda2c5d25b174eaab1"
