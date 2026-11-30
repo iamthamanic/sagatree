@@ -48,8 +48,8 @@ try {
   assert(dry.value.dryRun === true, 'dryRun flag');
   assert(dry.value.counts.created > 0, 'dry-run would create');
   assert(
-    Array.isArray(dry.value.journey) && dry.value.journey[0] === 'Auenwelt',
-    'journey starts with Auenwelt',
+    Array.isArray(dry.value.journey) && dry.value.journey[0] === 'Terra Cona',
+    'journey starts with Terra Cona',
   );
 
   const worldsBefore = db.prepare(`SELECT COUNT(*) AS n FROM worlds`).get().n;
@@ -65,18 +65,29 @@ try {
 
   const places = db
     .prepare(
-      `SELECT name, kind, seed_key FROM world_places WHERE world_profile_id = ? ORDER BY sort_order`,
+      `SELECT name, kind, seed_key, status FROM world_places WHERE world_profile_id = ? ORDER BY sort_order`,
     )
     .all(first.value.worldId);
-  assert(places.length === 5, `places=5 got ${places.length}`);
-  assert(places.some((p) => p.name === 'Brückefurt'), 'Brückefurt place');
-  assert(places.some((p) => p.name === 'Herberge am Fluss'), 'Herberge place');
-  assert(places.some((p) => p.name === 'Gastraum'), 'Gastraum place');
+  const activePlaces = places.filter((p) => p.status !== 'archived');
+  assert(activePlaces.length >= 560, `places>=560 got ${activePlaces.length}`);
+  assert(activePlaces.some((p) => p.name === 'Glastardh Empire'), 'Glastardh Empire country');
+  assert(activePlaces.some((p) => p.name === 'Ologdurbuz Empire'), 'Ologdurbuz Empire country');
+  assert(activePlaces.some((p) => p.name === 'Vlonvhel'), 'Vlonvhel capital');
+  assert(activePlaces.some((p) => p.name === 'Herberge (Demo)'), 'Herberge demo');
+  assert(activePlaces.some((p) => p.name === 'Gastraum'), 'Gastraum place');
+  assert(!activePlaces.some((p) => p.name === 'Westbogen'), 'no Westbogen');
+  assert(!activePlaces.some((p) => p.name === 'Brückefurt'), 'no Brückefurt');
+
+  const world = db
+    .prepare(`SELECT title FROM worlds WHERE id = ?`)
+    .get(first.value.worldId);
+  assert(world?.title === 'Terra Cona', `world title Terra Cona got ${world?.title}`);
 
   const maps = db
     .prepare(`SELECT title, kind FROM world_atlas_maps WHERE world_profile_id = ?`)
     .all(first.value.worldId);
-  assert(maps.length >= 6, `maps>=6 got ${maps.length}`);
+  assert(maps.length >= 48, `maps>=48 got ${maps.length}`);
+  assert(maps.some((m) => m.title === 'Terra Cona'), 'Terra Cona map');
   assert(maps.some((m) => m.title === 'Gastraum'), 'Gastraum map');
 
   const gastraumMap = db

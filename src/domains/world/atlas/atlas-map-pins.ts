@@ -66,7 +66,13 @@ export const ATLAS_MAP_PIN_FOCUS_SPAN: Readonly<Record<WorldNodeKind, number>> =
   room: 20,
 };
 
-/** World maps reveal building / room pins only when zoomed in; other scales show every pin. */
+/**
+ * World maps reveal pins progressively (Google-Maps style):
+ *  - continent / country: overview + region
+ *  - place (settlement/burg): region → local only (never dump hundreds at world span)
+ *  - building / room: close zoom only
+ * Other scales (settlement / interior) show every pin on that map.
+ */
 export function atlasMapPinVisible(
   pin: Pick<AtlasMapPin, 'kind'>,
   scale: AtlasMapScale,
@@ -75,6 +81,8 @@ export function atlasMapPinVisible(
   if (scale !== 'world') return true;
   if (pin.kind === 'building') return span < 140;
   if (pin.kind === 'room') return span < 45;
+  // Settlements / burgs: local zoom only (mirrors Terra Cona burg fade ~300 WE).
+  if (pin.kind === 'place') return span < 300;
   return true;
 }
 

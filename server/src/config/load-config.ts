@@ -56,6 +56,50 @@ function parseTrustedOrigins(
   return normalized;
 }
 
+/**
+ * Vite `npm run dev` serves the product UI on :3004 with a same-origin `/api`
+ * proxy. Solo Better Auth must trust that browser Origin or every sign-in /
+ * whoami call returns INVALID_ORIGIN / ORIGIN_DENIED (see vite.config.ts).
+ * Remote mode never gets these defaults — set SAGATREE_AUTH_TRUSTED_ORIGINS.
+ */
+const SOLO_DEV_FRONTEND_ORIGINS = [
+  'http://localhost:3004',
+  'http://127.0.0.1:3004',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+] as const;
+
+function mergeSoloDevFrontendOrigins(
+  mode: 'solo' | 'remote',
+  trusted: readonly string[],
+  env: NodeJS.ProcessEnv,
+): string[] | { error: string } {
+  if (mode !== 'solo') return [...trusted];
+  const extras = [...SOLO_DEV_FRONTEND_ORIGINS];
+  const rawExtra = (env.SAGATREE_DEV_FRONTEND_ORIGINS ?? '').trim();
+  if (rawExtra) {
+    for (const part of rawExtra.split(',')) {
+      const trimmed = part.trim();
+      if (trimmed) extras.push(trimmed);
+    }
+  }
+  const normalizedExtras = normalizeTrustedOrigins(extras);
+  if (!normalizedExtras) {
+    return {
+      error:
+        'SAGATREE_DEV_FRONTEND_ORIGINS must be valid http(s) origins (comma-separated)',
+    };
+  }
+  const seen = new Set(trusted);
+  const out = [...trusted];
+  for (const origin of normalizedExtras) {
+    if (seen.has(origin)) continue;
+    seen.add(origin);
+    out.push(origin);
+  }
+  return out;
+}
+
 /** Wildcard / all-interfaces binds must not invent a loopback auth base URL. */
 function isWildcardBindHost(host: string): boolean {
   return host === '0.0.0.0' || host === '::' || host === '[::]';
@@ -190,14 +234,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): HostConfig | C
       return { code: 'AUTH_MISCONFIG', message: trustedParsed.error };
     }
     // Always include the auth base origin so same-origin clients remain trusted.
-    const trustedOrigins = trustedParsed.includes(baseOrigin)
+    const withBase = trustedParsed.includes(baseOrigin)
       ? trustedParsed
       : [baseOrigin, ...trustedParsed];
+    const trustedMerged = mergeSoloDevFrontendOrigins(mode, withBase, env);
+    if ('error' in trustedMerged) {
+      return { code: 'AUTH_MISCONFIG', message: trustedMerged.error };
+    }
     // Canonical origin form — no trailing slash (matches browser Origin).
     auth = {
       secret,
       baseURL: baseOrigin,
-      trustedOrigins,
+      trustedOrigins: trustedMerged,
       cookieSecure,
     };
   }

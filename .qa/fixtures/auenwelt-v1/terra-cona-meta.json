@@ -1,0 +1,6974 @@
+{
+  "mapName": "Terra Cona",
+  "azgaarVersion": "1.160.0",
+  "width": 1512,
+  "height": 781,
+  "seed": "803099696",
+  "basemapPublicUrl": "/auenwelt/terra-cona-basemap.png",
+  "basemapTileLayer": {
+    "urlTemplate": "/auenwelt/terra-cona-tiles/{id}.png",
+    "rows": 13,
+    "cols": 21,
+    "rowLetters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K",
+      "L",
+      "M"
+    ],
+    "azgaarWidth": 1512,
+    "azgaarHeight": 781
+  },
+  "atlasLabels": [
+    {
+      "id": "w.tc.label.state.3",
+      "text": "Ologdurbuz Empire",
+      "x": 780.8,
+      "y": 570.4,
+      "kind": "state",
+      "rank": 696,
+      "stateId": 3
+    },
+    {
+      "id": "w.tc.label.state.17",
+      "text": "Glastardh Empire",
+      "x": 127.8,
+      "y": 259,
+      "kind": "state",
+      "rank": 231,
+      "stateId": 17
+    },
+    {
+      "id": "w.tc.label.state.5",
+      "text": "Shadish Theocracy",
+      "x": 388.8,
+      "y": 472.1,
+      "kind": "state",
+      "rank": 221,
+      "stateId": 5
+    },
+    {
+      "id": "w.tc.label.state.7",
+      "text": "Kingdom of Bilad Al Dardar",
+      "x": 685.2,
+      "y": 471.5,
+      "kind": "state",
+      "rank": 129,
+      "stateId": 7
+    },
+    {
+      "id": "w.tc.label.state.13",
+      "text": "Kingdom of Horsland",
+      "x": 561.5,
+      "y": 635.6,
+      "kind": "state",
+      "rank": 124,
+      "stateId": 13
+    },
+    {
+      "id": "w.tc.label.state.14",
+      "text": "Republic of Ledsland",
+      "x": 105.8,
+      "y": 79.2,
+      "kind": "state",
+      "rank": 124,
+      "stateId": 14
+    },
+    {
+      "id": "w.tc.label.state.21",
+      "text": "Principality of Terra Lutei",
+      "x": 655,
+      "y": 201.5,
+      "kind": "state",
+      "rank": 117,
+      "stateId": 21
+    },
+    {
+      "id": "w.tc.label.state.10",
+      "text": "Kingdom of Margrund",
+      "x": 55.2,
+      "y": 373.6,
+      "kind": "state",
+      "rank": 116,
+      "stateId": 10
+    },
+    {
+      "id": "w.tc.label.state.18",
+      "text": "Fontanan Theocracy",
+      "x": 63.9,
+      "y": 526.1,
+      "kind": "state",
+      "rank": 110,
+      "stateId": 18
+    },
+    {
+      "id": "w.tc.label.state.12",
+      "text": "Kingdom of Posuzg",
+      "x": 851.2,
+      "y": 554.9,
+      "kind": "state",
+      "rank": 108,
+      "stateId": 12
+    },
+    {
+      "id": "w.tc.label.state.16",
+      "text": "Principality of Rhauzelyrr",
+      "x": 610.5,
+      "y": 398,
+      "kind": "state",
+      "rank": 97,
+      "stateId": 16
+    },
+    {
+      "id": "w.tc.label.state.4",
+      "text": "Principality of Romica",
+      "x": 622.1,
+      "y": 307.6,
+      "kind": "state",
+      "rank": 87,
+      "stateId": 4
+    },
+    {
+      "id": "w.tc.label.state.23",
+      "text": "Servanian Theocracy",
+      "x": 121.4,
+      "y": 459,
+      "kind": "state",
+      "rank": 76,
+      "stateId": 23
+    },
+    {
+      "id": "w.tc.label.state.19",
+      "text": "Grand Duchy of Warwold",
+      "x": 201.4,
+      "y": 598,
+      "kind": "state",
+      "rank": 66,
+      "stateId": 19
+    },
+    {
+      "id": "w.tc.label.state.2",
+      "text": "Raudnoran Theocracy",
+      "x": 186.1,
+      "y": 457.2,
+      "kind": "state",
+      "rank": 65,
+      "stateId": 2
+    },
+    {
+      "id": "w.tc.label.state.6",
+      "text": "Grand Duchy of Leofwinia",
+      "x": 366.4,
+      "y": 387.3,
+      "kind": "state",
+      "rank": 65,
+      "stateId": 6
+    },
+    {
+      "id": "w.tc.label.state.15",
+      "text": "Grand Duchy of Rhimuzgar",
+      "x": 806.6,
+      "y": 296.2,
+      "kind": "state",
+      "rank": 64,
+      "stateId": 15
+    },
+    {
+      "id": "w.tc.label.state.1",
+      "text": "Emirate of Turiyya",
+      "x": 765.2,
+      "y": 496.5,
+      "kind": "state",
+      "rank": 39,
+      "stateId": 1
+    },
+    {
+      "id": "w.tc.label.state.11",
+      "text": "Grand Duchy of Singnor",
+      "x": 170,
+      "y": 375.4,
+      "kind": "state",
+      "rank": 38,
+      "stateId": 11
+    },
+    {
+      "id": "w.tc.label.state.9",
+      "text": "Diocese of Beornland",
+      "x": 201.5,
+      "y": 174.9,
+      "kind": "state",
+      "rank": 37,
+      "stateId": 9
+    },
+    {
+      "id": "w.tc.label.state.8",
+      "text": "Duchy of Elfricia",
+      "x": 182.6,
+      "y": 731.3,
+      "kind": "state",
+      "rank": 25,
+      "stateId": 8
+    },
+    {
+      "id": "w.tc.label.state.20",
+      "text": "Duchy of Fishland",
+      "x": 47.4,
+      "y": 162.4,
+      "kind": "state",
+      "rank": 22,
+      "stateId": 20
+    },
+    {
+      "id": "w.tc.label.state.22",
+      "text": "Duchy of Nimfalas",
+      "x": 192.7,
+      "y": 258.4,
+      "kind": "state",
+      "rank": 5,
+      "stateId": 22
+    },
+    {
+      "id": "w.tc.label.burg.16",
+      "text": "Vlonvhel",
+      "x": 610.5,
+      "y": 398,
+      "kind": "capital",
+      "rank": 32.438,
+      "stateId": 16,
+      "burgId": 16
+    },
+    {
+      "id": "w.tc.label.burg.23",
+      "text": "Margheritano",
+      "x": 121.4,
+      "y": 459,
+      "kind": "capital",
+      "rank": 27.494,
+      "stateId": 23,
+      "burgId": 23
+    },
+    {
+      "id": "w.tc.label.burg.15",
+      "text": "Rukhuputh",
+      "x": 806.6,
+      "y": 296.2,
+      "kind": "capital",
+      "rank": 26.658,
+      "stateId": 15,
+      "burgId": 15
+    },
+    {
+      "id": "w.tc.label.burg.1",
+      "text": "Al Jawf",
+      "x": 765.2,
+      "y": 496.5,
+      "kind": "capital",
+      "rank": 25.02,
+      "stateId": 1,
+      "burgId": 1
+    },
+    {
+      "id": "w.tc.label.burg.22",
+      "text": "Lanthirost",
+      "x": 192.7,
+      "y": 258.4,
+      "kind": "capital",
+      "rank": 20.651,
+      "stateId": 22,
+      "burgId": 22
+    },
+    {
+      "id": "w.tc.label.burg.21",
+      "text": "Ad Burgum",
+      "x": 655,
+      "y": 201.5,
+      "kind": "capital",
+      "rank": 18.581,
+      "stateId": 21,
+      "burgId": 21
+    },
+    {
+      "id": "w.tc.label.burg.10",
+      "text": "Haukmo",
+      "x": 55.2,
+      "y": 373.6,
+      "kind": "capital",
+      "rank": 17.634,
+      "stateId": 10,
+      "burgId": 10
+    },
+    {
+      "id": "w.tc.label.burg.12",
+      "text": "Durbagoi",
+      "x": 851.2,
+      "y": 554.9,
+      "kind": "capital",
+      "rank": 16.338,
+      "stateId": 12,
+      "burgId": 12
+    },
+    {
+      "id": "w.tc.label.burg.18",
+      "text": "Capontano",
+      "x": 63.9,
+      "y": 526.1,
+      "kind": "capital",
+      "rank": 14.951,
+      "stateId": 18,
+      "burgId": 18
+    },
+    {
+      "id": "w.tc.label.burg.20",
+      "text": "Lowport",
+      "x": 47.4,
+      "y": 162.4,
+      "kind": "capital",
+      "rank": 14.447,
+      "stateId": 20,
+      "burgId": 20
+    },
+    {
+      "id": "w.tc.label.burg.13",
+      "text": "Applewater Haven",
+      "x": 561.5,
+      "y": 635.6,
+      "kind": "capital",
+      "rank": 12.685,
+      "stateId": 13,
+      "burgId": 13
+    },
+    {
+      "id": "w.tc.label.burg.14",
+      "text": "Depbury",
+      "x": 105.8,
+      "y": 79.2,
+      "kind": "capital",
+      "rank": 12.462,
+      "stateId": 14,
+      "burgId": 14
+    },
+    {
+      "id": "w.tc.label.burg.19",
+      "text": "Bittertor",
+      "x": 201.4,
+      "y": 598,
+      "kind": "capital",
+      "rank": 6.85,
+      "stateId": 19,
+      "burgId": 19
+    },
+    {
+      "id": "w.tc.label.burg.9",
+      "text": "Porton",
+      "x": 201.5,
+      "y": 174.9,
+      "kind": "capital",
+      "rank": 6.569,
+      "stateId": 9,
+      "burgId": 9
+    },
+    {
+      "id": "w.tc.label.burg.3",
+      "text": "Shulkrag",
+      "x": 780.8,
+      "y": 570.4,
+      "kind": "capital",
+      "rank": 6.189,
+      "stateId": 3,
+      "burgId": 3
+    },
+    {
+      "id": "w.tc.label.burg.5",
+      "text": "Whaleholt",
+      "x": 388.8,
+      "y": 472.1,
+      "kind": "capital",
+      "rank": 5.679,
+      "stateId": 5,
+      "burgId": 5
+    },
+    {
+      "id": "w.tc.label.burg.4",
+      "text": "Portus",
+      "x": 622.1,
+      "y": 307.6,
+      "kind": "capital",
+      "rank": 4.669,
+      "stateId": 4,
+      "burgId": 4
+    },
+    {
+      "id": "w.tc.label.burg.7",
+      "text": "Madinat Al Qasab",
+      "x": 685.2,
+      "y": 471.5,
+      "kind": "capital",
+      "rank": 4.263,
+      "stateId": 7,
+      "burgId": 7
+    },
+    {
+      "id": "w.tc.label.burg.2",
+      "text": "Nurgond",
+      "x": 186.1,
+      "y": 457.2,
+      "kind": "capital",
+      "rank": 4.21,
+      "stateId": 2,
+      "burgId": 2
+    },
+    {
+      "id": "w.tc.label.burg.6",
+      "text": "Canutebury",
+      "x": 366.4,
+      "y": 387.3,
+      "kind": "capital",
+      "rank": 4.011,
+      "stateId": 6,
+      "burgId": 6
+    },
+    {
+      "id": "w.tc.label.burg.17",
+      "text": "Caras Mith",
+      "x": 127.8,
+      "y": 259,
+      "kind": "capital",
+      "rank": 3.649,
+      "stateId": 17,
+      "burgId": 17
+    },
+    {
+      "id": "w.tc.label.burg.11",
+      "text": "Draughub",
+      "x": 170,
+      "y": 375.4,
+      "kind": "capital",
+      "rank": 3.473,
+      "stateId": 11,
+      "burgId": 11
+    },
+    {
+      "id": "w.tc.label.burg.8",
+      "text": "Elfricton",
+      "x": 182.6,
+      "y": 731.3,
+      "kind": "capital",
+      "rank": 3.36,
+      "stateId": 8,
+      "burgId": 8
+    },
+    {
+      "id": "w.tc.label.province.1",
+      "text": "Al Jawf County",
+      "x": 761.2,
+      "y": 499,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 1,
+      "provinceId": 1
+    },
+    {
+      "id": "w.tc.label.province.2",
+      "text": "Al Fayd County",
+      "x": 763.2,
+      "y": 516.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 1,
+      "provinceId": 2
+    },
+    {
+      "id": "w.tc.label.province.3",
+      "text": "Pinor Deanery",
+      "x": 188.3,
+      "y": 461.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 2,
+      "provinceId": 3
+    },
+    {
+      "id": "w.tc.label.province.4",
+      "text": "Moriand Deanery",
+      "x": 205.1,
+      "y": 427.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 2,
+      "provinceId": 4
+    },
+    {
+      "id": "w.tc.label.province.5",
+      "text": "Nariand Deanery",
+      "x": 204.2,
+      "y": 441,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 2,
+      "provinceId": 5
+    },
+    {
+      "id": "w.tc.label.province.6",
+      "text": "Ost Lannhub Deanery",
+      "x": 194.8,
+      "y": 427.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 2,
+      "provinceId": 6
+    },
+    {
+      "id": "w.tc.label.province.7",
+      "text": "Oskuzgar Landgrave",
+      "x": 780.6,
+      "y": 576.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 7
+    },
+    {
+      "id": "w.tc.label.province.8",
+      "text": "Lushuzgar County",
+      "x": 659.2,
+      "y": 694.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 8
+    },
+    {
+      "id": "w.tc.label.province.9",
+      "text": "Ark Rukhushum County",
+      "x": 789.2,
+      "y": 501.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 9
+    },
+    {
+      "id": "w.tc.label.province.10",
+      "text": "Modhgtaur County",
+      "x": 798.3,
+      "y": 559.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 10
+    },
+    {
+      "id": "w.tc.label.province.11",
+      "text": "Modhuzgar Earldom",
+      "x": 807.7,
+      "y": 659,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 11
+    },
+    {
+      "id": "w.tc.label.province.12",
+      "text": "Narshuzgar Landgrave",
+      "x": 768.2,
+      "y": 634.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 12
+    },
+    {
+      "id": "w.tc.label.province.13",
+      "text": "Gratlith County",
+      "x": 739.3,
+      "y": 652.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 13
+    },
+    {
+      "id": "w.tc.label.province.14",
+      "text": "Rakunkrakh County",
+      "x": 582.7,
+      "y": 546.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 14
+    },
+    {
+      "id": "w.tc.label.province.15",
+      "text": "Portus Captaincy",
+      "x": 621.4,
+      "y": 318.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 4,
+      "provinceId": 15
+    },
+    {
+      "id": "w.tc.label.province.16",
+      "text": "Municipium Noctuae Margrave",
+      "x": 605.2,
+      "y": 281.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 4,
+      "provinceId": 16
+    },
+    {
+      "id": "w.tc.label.province.17",
+      "text": "Ascria Captaincy",
+      "x": 639.3,
+      "y": 307.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 4,
+      "provinceId": 17
+    },
+    {
+      "id": "w.tc.label.province.18",
+      "text": "Ruvaakgolt Margrave",
+      "x": 595.2,
+      "y": 332.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 4,
+      "provinceId": 18
+    },
+    {
+      "id": "w.tc.label.province.19",
+      "text": "Saxum Horatium Margrave",
+      "x": 610.8,
+      "y": 275.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 4,
+      "provinceId": 19
+    },
+    {
+      "id": "w.tc.label.province.20",
+      "text": "Vicus Livius County",
+      "x": 604.2,
+      "y": 271.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 4,
+      "provinceId": 20
+    },
+    {
+      "id": "w.tc.label.province.21",
+      "text": "Newlands Parish",
+      "x": 388.6,
+      "y": 468.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 21
+    },
+    {
+      "id": "w.tc.label.province.22",
+      "text": "Penland Parish",
+      "x": 289.2,
+      "y": 605.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 22
+    },
+    {
+      "id": "w.tc.label.province.23",
+      "text": "Kesia Parish",
+      "x": 271.8,
+      "y": 631.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 23
+    },
+    {
+      "id": "w.tc.label.province.24",
+      "text": "Vezhossar Parish",
+      "x": 558.2,
+      "y": 448.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 24
+    },
+    {
+      "id": "w.tc.label.province.25",
+      "text": "Nine Rocks Parish",
+      "x": 268.2,
+      "y": 625,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 25
+    },
+    {
+      "id": "w.tc.label.province.26",
+      "text": "Manshire Parish",
+      "x": 275.6,
+      "y": 638.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 26
+    },
+    {
+      "id": "w.tc.label.province.27",
+      "text": "Midmarch Parish",
+      "x": 389.7,
+      "y": 370.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 27
+    },
+    {
+      "id": "w.tc.label.province.28",
+      "text": "Newland Parish",
+      "x": 277.2,
+      "y": 599.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 28
+    },
+    {
+      "id": "w.tc.label.province.29",
+      "text": "Szorarath Parish",
+      "x": 550,
+      "y": 349.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 29
+    },
+    {
+      "id": "w.tc.label.province.30",
+      "text": "Stamia Parish",
+      "x": 293.9,
+      "y": 652.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 30
+    },
+    {
+      "id": "w.tc.label.province.31",
+      "text": "Ravenwick Parish",
+      "x": 622.7,
+      "y": 841.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 31
+    },
+    {
+      "id": "w.tc.label.province.32",
+      "text": "Basaland Seneschalty",
+      "x": 362.2,
+      "y": 388.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 6,
+      "provinceId": 32
+    },
+    {
+      "id": "w.tc.label.province.33",
+      "text": "Blackland County",
+      "x": 360.6,
+      "y": 363.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 6,
+      "provinceId": 33
+    },
+    {
+      "id": "w.tc.label.province.34",
+      "text": "Wulfherport Earldom",
+      "x": 322.8,
+      "y": 360.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 6,
+      "provinceId": 34
+    },
+    {
+      "id": "w.tc.label.province.35",
+      "text": "Betia Seneschalty",
+      "x": 310.6,
+      "y": 378.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 6,
+      "provinceId": 35
+    },
+    {
+      "id": "w.tc.label.province.36",
+      "text": "Saliyya Shire",
+      "x": 688.8,
+      "y": 477.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 7,
+      "provinceId": 36
+    },
+    {
+      "id": "w.tc.label.province.37",
+      "text": "Bilad Al Amir County",
+      "x": 701.4,
+      "y": 464.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 7,
+      "provinceId": 37
+    },
+    {
+      "id": "w.tc.label.province.38",
+      "text": "Hillat Hisham County",
+      "x": 730.1,
+      "y": 464.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 7,
+      "provinceId": 38
+    },
+    {
+      "id": "w.tc.label.province.39",
+      "text": "Osmundia County",
+      "x": 181.4,
+      "y": 729.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 8,
+      "provinceId": 39
+    },
+    {
+      "id": "w.tc.label.province.40",
+      "text": "Wadland County",
+      "x": 147,
+      "y": 700,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 8,
+      "provinceId": 40
+    },
+    {
+      "id": "w.tc.label.province.41",
+      "text": "Oldland Deanery",
+      "x": 202.2,
+      "y": 169.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 9,
+      "provinceId": 41
+    },
+    {
+      "id": "w.tc.label.province.42",
+      "text": "Ost Gwaineryn Parish",
+      "x": 184.9,
+      "y": 173,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 9,
+      "provinceId": 42
+    },
+    {
+      "id": "w.tc.label.province.43",
+      "text": "Iaurdor Deanery",
+      "x": 192.5,
+      "y": 116.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 9,
+      "provinceId": 43
+    },
+    {
+      "id": "w.tc.label.province.44",
+      "text": "Lanthirost Wain Deanery",
+      "x": 211.3,
+      "y": 313.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 9,
+      "provinceId": 44
+    },
+    {
+      "id": "w.tc.label.province.45",
+      "text": "Gunjord Margrave",
+      "x": 55.2,
+      "y": 373.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 10,
+      "provinceId": 45
+    },
+    {
+      "id": "w.tc.label.province.46",
+      "text": "Nygrund Margrave",
+      "x": 56.7,
+      "y": 335.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 10,
+      "provinceId": 46
+    },
+    {
+      "id": "w.tc.label.province.47",
+      "text": "Tigrund County",
+      "x": 60.9,
+      "y": 360.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 10,
+      "provinceId": 47
+    },
+    {
+      "id": "w.tc.label.province.48",
+      "text": "Tigjord Earldom",
+      "x": 46,
+      "y": 268.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 10,
+      "provinceId": 48
+    },
+    {
+      "id": "w.tc.label.province.49",
+      "text": "Morador County",
+      "x": 167.1,
+      "y": 373.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 11,
+      "provinceId": 49
+    },
+    {
+      "id": "w.tc.label.province.50",
+      "text": "Tumludor County",
+      "x": 148.6,
+      "y": 374,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 11,
+      "provinceId": 50
+    },
+    {
+      "id": "w.tc.label.province.51",
+      "text": "Lushuzg Landgrave",
+      "x": 848.7,
+      "y": 553.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 12,
+      "provinceId": 51
+    },
+    {
+      "id": "w.tc.label.province.52",
+      "text": "Ghashuzg Shire",
+      "x": 820,
+      "y": 441.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 12,
+      "provinceId": 52
+    },
+    {
+      "id": "w.tc.label.province.53",
+      "text": "Modhuramug Earldom",
+      "x": 852.7,
+      "y": 490.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 12,
+      "provinceId": 53
+    },
+    {
+      "id": "w.tc.label.province.54",
+      "text": "Guluzgar Earldom",
+      "x": 840.9,
+      "y": 610.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 12,
+      "provinceId": 54
+    },
+    {
+      "id": "w.tc.label.province.55",
+      "text": "Uzgnimp Shire",
+      "x": 854.6,
+      "y": 471.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 12,
+      "provinceId": 55
+    },
+    {
+      "id": "w.tc.label.province.56",
+      "text": "Yazgoruzg Shire",
+      "x": 832.3,
+      "y": 508.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 12,
+      "provinceId": 56
+    },
+    {
+      "id": "w.tc.label.province.57",
+      "text": "Dolpkrakh Landgrave",
+      "x": 844.6,
+      "y": 582.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 12,
+      "provinceId": 57
+    },
+    {
+      "id": "w.tc.label.province.58",
+      "text": "Bertonland County",
+      "x": 566.1,
+      "y": 630.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 13,
+      "provinceId": 58
+    },
+    {
+      "id": "w.tc.label.province.59",
+      "text": "Ilie'khas County",
+      "x": 615.4,
+      "y": 824.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 13,
+      "provinceId": 59
+    },
+    {
+      "id": "w.tc.label.province.60",
+      "text": "Blackworthy County",
+      "x": 605.9,
+      "y": 659,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 13,
+      "provinceId": 60
+    },
+    {
+      "id": "w.tc.label.province.61",
+      "text": "Rerhod'tor County",
+      "x": 604.4,
+      "y": 780.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 13,
+      "provinceId": 61
+    },
+    {
+      "id": "w.tc.label.province.62",
+      "text": "Lower Fen Earldom",
+      "x": 610.1,
+      "y": 704.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 13,
+      "provinceId": 62
+    },
+    {
+      "id": "w.tc.label.province.63",
+      "text": "Oswia County",
+      "x": 623,
+      "y": 699,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 13,
+      "provinceId": 63
+    },
+    {
+      "id": "w.tc.label.province.64",
+      "text": "Luckyshire Governorate",
+      "x": 102,
+      "y": 80,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 64
+    },
+    {
+      "id": "w.tc.label.province.65",
+      "text": "Licheland Governorate",
+      "x": 73.7,
+      "y": 124.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 65
+    },
+    {
+      "id": "w.tc.label.province.66",
+      "text": "Casmarch Governorate",
+      "x": 128.6,
+      "y": 101.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 66
+    },
+    {
+      "id": "w.tc.label.province.67",
+      "text": "Emberlands Governorate",
+      "x": 96.6,
+      "y": 134.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 67
+    },
+    {
+      "id": "w.tc.label.province.68",
+      "text": "Gralmoth Governorate",
+      "x": 22,
+      "y": 240.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 68
+    },
+    {
+      "id": "w.tc.label.province.69",
+      "text": "Greyton Governorate",
+      "x": 23.6,
+      "y": 187.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 69
+    },
+    {
+      "id": "w.tc.label.province.70",
+      "text": "Lowtower Governorate",
+      "x": 90.1,
+      "y": 94.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 70
+    },
+    {
+      "id": "w.tc.label.province.71",
+      "text": "Ivyland Governorate",
+      "x": 104,
+      "y": 135.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 71
+    },
+    {
+      "id": "w.tc.label.province.72",
+      "text": "Ragashuzg County",
+      "x": 808.3,
+      "y": 295.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 15,
+      "provinceId": 72
+    },
+    {
+      "id": "w.tc.label.province.73",
+      "text": "Zogmaruzg County",
+      "x": 828.4,
+      "y": 296.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 15,
+      "provinceId": 73
+    },
+    {
+      "id": "w.tc.label.province.74",
+      "text": "Kuzgar County",
+      "x": 849.9,
+      "y": 273.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 15,
+      "provinceId": 74
+    },
+    {
+      "id": "w.tc.label.province.75",
+      "text": "Felyndryrr Earldom",
+      "x": 610.5,
+      "y": 397.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 16,
+      "provinceId": 75
+    },
+    {
+      "id": "w.tc.label.province.76",
+      "text": "Chaldra Earldom",
+      "x": 625.1,
+      "y": 431,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 16,
+      "provinceId": 76
+    },
+    {
+      "id": "w.tc.label.province.77",
+      "text": "Waetaun County",
+      "x": 591.4,
+      "y": 451.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 16,
+      "provinceId": 77
+    },
+    {
+      "id": "w.tc.label.province.78",
+      "text": "Nchi ya Furaha County",
+      "x": 623,
+      "y": 446.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 16,
+      "provinceId": 78
+    },
+    {
+      "id": "w.tc.label.province.79",
+      "text": "Elulyn Earldom",
+      "x": 615,
+      "y": 437.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 16,
+      "provinceId": 79
+    },
+    {
+      "id": "w.tc.label.province.80",
+      "text": "Maelaun Shire",
+      "x": 606,
+      "y": 430.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 16,
+      "provinceId": 80
+    },
+    {
+      "id": "w.tc.label.province.81",
+      "text": "Caras Mith County",
+      "x": 127.8,
+      "y": 259,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 81
+    },
+    {
+      "id": "w.tc.label.province.82",
+      "text": "Gwedhielost Seneschalty",
+      "x": 168.9,
+      "y": 205.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 82
+    },
+    {
+      "id": "w.tc.label.province.83",
+      "text": "Ginador County",
+      "x": 167.4,
+      "y": 274.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 83
+    },
+    {
+      "id": "w.tc.label.province.84",
+      "text": "West Newley Barony",
+      "x": 156,
+      "y": 107.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 84
+    },
+    {
+      "id": "w.tc.label.province.85",
+      "text": "Maidland Landgrave",
+      "x": 123.4,
+      "y": 144.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 85
+    },
+    {
+      "id": "w.tc.label.province.86",
+      "text": "Lornanor County",
+      "x": 148.7,
+      "y": 282.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 86
+    },
+    {
+      "id": "w.tc.label.province.87",
+      "text": "Dinor County",
+      "x": 135.5,
+      "y": 244.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 87
+    },
+    {
+      "id": "w.tc.label.province.88",
+      "text": "Hithdor County",
+      "x": 150.3,
+      "y": 263.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 88
+    },
+    {
+      "id": "w.tc.label.province.89",
+      "text": "Gilador Landgrave",
+      "x": 176.8,
+      "y": 140.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 89
+    },
+    {
+      "id": "w.tc.label.province.90",
+      "text": "Mileshollow County",
+      "x": 139.8,
+      "y": 131,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 90
+    },
+    {
+      "id": "w.tc.label.province.91",
+      "text": "Mornanor County",
+      "x": 174.2,
+      "y": 188.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 91
+    },
+    {
+      "id": "w.tc.label.province.92",
+      "text": "Mornador Landgrave",
+      "x": 121.3,
+      "y": 276,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 92
+    },
+    {
+      "id": "w.tc.label.province.93",
+      "text": "Galwenador County",
+      "x": 153.9,
+      "y": 298.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 93
+    },
+    {
+      "id": "w.tc.label.province.94",
+      "text": "Nimdor County",
+      "x": 156.4,
+      "y": 171.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 94
+    },
+    {
+      "id": "w.tc.label.province.95",
+      "text": "Capontano Deanery",
+      "x": 68.7,
+      "y": 525.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 95
+    },
+    {
+      "id": "w.tc.label.province.96",
+      "text": "Alessandrano Deanery",
+      "x": 62.4,
+      "y": 477.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 96
+    },
+    {
+      "id": "w.tc.label.province.97",
+      "text": "Porto Deanery",
+      "x": 62.5,
+      "y": 493.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 97
+    },
+    {
+      "id": "w.tc.label.province.98",
+      "text": "Michelia Deanery",
+      "x": 89,
+      "y": 532.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 98
+    },
+    {
+      "id": "w.tc.label.province.99",
+      "text": "Jacopana Deanery",
+      "x": 69.3,
+      "y": 567.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 99
+    },
+    {
+      "id": "w.tc.label.province.100",
+      "text": "Terra Nera Deanery",
+      "x": 95,
+      "y": 494.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 100
+    },
+    {
+      "id": "w.tc.label.province.101",
+      "text": "Bernardano Deanery",
+      "x": 77.6,
+      "y": 490.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 101
+    },
+    {
+      "id": "w.tc.label.province.102",
+      "text": "Bittertor Earldom",
+      "x": 197.6,
+      "y": 600.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 19,
+      "provinceId": 102
+    },
+    {
+      "id": "w.tc.label.province.103",
+      "text": "Williamsby County",
+      "x": 198.3,
+      "y": 635.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 19,
+      "provinceId": 103
+    },
+    {
+      "id": "w.tc.label.province.104",
+      "text": "South Harbour County",
+      "x": 180.4,
+      "y": 629.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 19,
+      "provinceId": 104
+    },
+    {
+      "id": "w.tc.label.province.105",
+      "text": "Greenwood Earldom",
+      "x": 189.8,
+      "y": 660.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 19,
+      "provinceId": 105
+    },
+    {
+      "id": "w.tc.label.province.106",
+      "text": "Oldmarch County",
+      "x": 47.5,
+      "y": 162.2,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 20,
+      "provinceId": 106
+    },
+    {
+      "id": "w.tc.label.province.107",
+      "text": "Torkland Earldom",
+      "x": 27.2,
+      "y": 183.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 20,
+      "provinceId": 107
+    },
+    {
+      "id": "w.tc.label.province.108",
+      "text": "Terra Cona County",
+      "x": 655.4,
+      "y": 201.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 108
+    },
+    {
+      "id": "w.tc.label.province.109",
+      "text": "Taria County",
+      "x": 587.9,
+      "y": 140.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 109
+    },
+    {
+      "id": "w.tc.label.province.110",
+      "text": "Terra Caria Earldom",
+      "x": 627.8,
+      "y": 220,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 110
+    },
+    {
+      "id": "w.tc.label.province.111",
+      "text": "Terra Canosa County",
+      "x": 632.3,
+      "y": 253,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 111
+    },
+    {
+      "id": "w.tc.label.province.112",
+      "text": "Terra Quieta County",
+      "x": 643.2,
+      "y": 227.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 112
+    },
+    {
+      "id": "w.tc.label.province.113",
+      "text": "Datia County",
+      "x": 593.6,
+      "y": 166.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 113
+    },
+    {
+      "id": "w.tc.label.province.114",
+      "text": "Conia County",
+      "x": 637.4,
+      "y": 208.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 114
+    },
+    {
+      "id": "w.tc.label.province.115",
+      "text": "Lucus Luporum Earldom",
+      "x": 663.4,
+      "y": 198.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 115
+    },
+    {
+      "id": "w.tc.label.province.116",
+      "text": "Oppidum Cincinnati County",
+      "x": 634.1,
+      "y": 204.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 116
+    },
+    {
+      "id": "w.tc.label.province.117",
+      "text": "Ventania Parish",
+      "x": 120,
+      "y": 449.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 23,
+      "provinceId": 117
+    },
+    {
+      "id": "w.tc.label.province.118",
+      "text": "Serana Parish",
+      "x": 102.2,
+      "y": 469,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 23,
+      "provinceId": 118
+    },
+    {
+      "id": "w.tc.label.province.119",
+      "text": "Al Quriyya Island",
+      "x": 773.1,
+      "y": 463.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 1,
+      "provinceId": 119
+    },
+    {
+      "id": "w.tc.label.province.120",
+      "text": "Eladoriand Islands",
+      "x": 194.7,
+      "y": 369.4,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 2,
+      "provinceId": 120
+    },
+    {
+      "id": "w.tc.label.province.121",
+      "text": "Brasland Tribe",
+      "x": 784.3,
+      "y": 767.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 121
+    },
+    {
+      "id": "w.tc.label.province.122",
+      "text": "Globukuzg Territory",
+      "x": 731.9,
+      "y": 833.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 3,
+      "provinceId": 122
+    },
+    {
+      "id": "w.tc.label.province.123",
+      "text": "Godbumarch Territory",
+      "x": 530.8,
+      "y": 263.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 123
+    },
+    {
+      "id": "w.tc.label.province.124",
+      "text": "Whitland Islands",
+      "x": 319.9,
+      "y": 480.8,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 124
+    },
+    {
+      "id": "w.tc.label.province.125",
+      "text": "New Ravenwick Colony",
+      "x": 581.6,
+      "y": 402.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 125
+    },
+    {
+      "id": "w.tc.label.province.126",
+      "text": "Eldermarch Colony",
+      "x": 642,
+      "y": 889.6,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 5,
+      "provinceId": 126
+    },
+    {
+      "id": "w.tc.label.province.127",
+      "text": "Vicus Metellus Colony",
+      "x": 703.1,
+      "y": 359,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 7,
+      "provinceId": 127
+    },
+    {
+      "id": "w.tc.label.province.128",
+      "text": "Aewendor Islands",
+      "x": 276.9,
+      "y": 106.5,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 9,
+      "provinceId": 128
+    },
+    {
+      "id": "w.tc.label.province.129",
+      "text": "Lytland Island",
+      "x": 540.5,
+      "y": 789,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 13,
+      "provinceId": 129
+    },
+    {
+      "id": "w.tc.label.province.130",
+      "text": "Berksand Colony",
+      "x": 153.2,
+      "y": 70,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 14,
+      "provinceId": 130
+    },
+    {
+      "id": "w.tc.label.province.131",
+      "text": "Ragica Land",
+      "x": 679.5,
+      "y": 365.9,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 16,
+      "provinceId": 131
+    },
+    {
+      "id": "w.tc.label.province.132",
+      "text": "Glananor Island",
+      "x": 204.3,
+      "y": 65.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 132
+    },
+    {
+      "id": "w.tc.label.province.133",
+      "text": "Iauriand Colony",
+      "x": 83.7,
+      "y": 291.3,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 17,
+      "provinceId": 133
+    },
+    {
+      "id": "w.tc.label.province.134",
+      "text": "Dantano Island",
+      "x": 49.1,
+      "y": 538.1,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 18,
+      "provinceId": 134
+    },
+    {
+      "id": "w.tc.label.province.135",
+      "text": "Terra Lena Island",
+      "x": 712.1,
+      "y": 212.7,
+      "kind": "province",
+      "rank": 1,
+      "stateId": 21,
+      "provinceId": 135
+    },
+    {
+      "id": "w.tc.label.burg.271",
+      "text": "Taurkarn",
+      "x": 816.2,
+      "y": 440.8,
+      "kind": "burg",
+      "rank": 21.828,
+      "stateId": 12,
+      "burgId": 271
+    },
+    {
+      "id": "w.tc.label.burg.108",
+      "text": "Chaldra",
+      "x": 627.1,
+      "y": 435.9,
+      "kind": "burg",
+      "rank": 20.731,
+      "stateId": 16,
+      "burgId": 108
+    },
+    {
+      "id": "w.tc.label.burg.360",
+      "text": "Municipium Noctuae",
+      "x": 603.4,
+      "y": 281.1,
+      "kind": "burg",
+      "rank": 18.704,
+      "stateId": 4,
+      "burgId": 360
+    },
+    {
+      "id": "w.tc.label.burg.293",
+      "text": "Ketilreach",
+      "x": 269,
+      "y": 637.1,
+      "kind": "burg",
+      "rank": 18.321,
+      "stateId": 5,
+      "burgId": 293
+    },
+    {
+      "id": "w.tc.label.burg.196",
+      "text": "West Newley",
+      "x": 156,
+      "y": 107.6,
+      "kind": "burg",
+      "rank": 18.094,
+      "stateId": 17,
+      "burgId": 196
+    },
+    {
+      "id": "w.tc.label.burg.336",
+      "text": "Civitalba",
+      "x": 102.2,
+      "y": 469,
+      "kind": "burg",
+      "rank": 17.624,
+      "stateId": 23,
+      "burgId": 336
+    },
+    {
+      "id": "w.tc.label.burg.434",
+      "text": "Al Shatt",
+      "x": 756.9,
+      "y": 492.8,
+      "kind": "burg",
+      "rank": 17.532,
+      "stateId": 1,
+      "burgId": 434
+    },
+    {
+      "id": "w.tc.label.burg.297",
+      "text": "Ericshaven",
+      "x": 71.5,
+      "y": 118.8,
+      "kind": "burg",
+      "rank": 17.416,
+      "stateId": 14,
+      "burgId": 297
+    },
+    {
+      "id": "w.tc.label.burg.35",
+      "text": "Abu Mutasim",
+      "x": 701.4,
+      "y": 464.2,
+      "kind": "burg",
+      "rank": 17.227,
+      "stateId": 7,
+      "burgId": 35
+    },
+    {
+      "id": "w.tc.label.burg.46",
+      "text": "Gwedhielost",
+      "x": 172.3,
+      "y": 206.2,
+      "kind": "burg",
+      "rank": 16.802,
+      "stateId": 17,
+      "burgId": 46
+    },
+    {
+      "id": "w.tc.label.burg.51",
+      "text": "Lanthirost Wain",
+      "x": 209.6,
+      "y": 314.7,
+      "kind": "burg",
+      "rank": 15.459,
+      "stateId": 9,
+      "burgId": 51
+    },
+    {
+      "id": "w.tc.label.burg.438",
+      "text": "Taurnuk",
+      "x": 856.6,
+      "y": 487.8,
+      "kind": "burg",
+      "rank": 14.861,
+      "stateId": 12,
+      "burgId": 438
+    },
+    {
+      "id": "w.tc.label.burg.335",
+      "text": "Tham Faron",
+      "x": 167.4,
+      "y": 274.9,
+      "kind": "burg",
+      "rank": 14.693,
+      "stateId": 17,
+      "burgId": 335
+    },
+    {
+      "id": "w.tc.label.burg.154",
+      "text": "Lowtower",
+      "x": 90.1,
+      "y": 94.9,
+      "kind": "burg",
+      "rank": 14.133,
+      "stateId": 14,
+      "burgId": 154
+    },
+    {
+      "id": "w.tc.label.burg.488",
+      "text": "Alessandrano",
+      "x": 58.9,
+      "y": 478,
+      "kind": "burg",
+      "rank": 13.79,
+      "stateId": 18,
+      "burgId": 488
+    },
+    {
+      "id": "w.tc.label.burg.362",
+      "text": "Acfall",
+      "x": 123.6,
+      "y": 145.1,
+      "kind": "burg",
+      "rank": 13.677,
+      "stateId": 17,
+      "burgId": 362
+    },
+    {
+      "id": "w.tc.label.burg.243",
+      "text": "Edredworth",
+      "x": 287,
+      "y": 599,
+      "kind": "burg",
+      "rank": 13.663,
+      "stateId": 5,
+      "burgId": 243
+    },
+    {
+      "id": "w.tc.label.burg.173",
+      "text": "Porto",
+      "x": 59,
+      "y": 493.5,
+      "kind": "burg",
+      "rank": 13.141,
+      "stateId": 18,
+      "burgId": 173
+    },
+    {
+      "id": "w.tc.label.burg.294",
+      "text": "Ark Rukhushum",
+      "x": 787.2,
+      "y": 498.1,
+      "kind": "burg",
+      "rank": 13.106,
+      "stateId": 3,
+      "burgId": 294
+    },
+    {
+      "id": "w.tc.label.burg.324",
+      "text": "Municipium Germanicum",
+      "x": 582.3,
+      "y": 144.6,
+      "kind": "burg",
+      "rank": 13.031,
+      "stateId": 21,
+      "burgId": 324
+    },
+    {
+      "id": "w.tc.label.burg.67",
+      "text": "Blackworthy",
+      "x": 605.9,
+      "y": 659,
+      "kind": "burg",
+      "rank": 12.955,
+      "stateId": 13,
+      "burgId": 67
+    },
+    {
+      "id": "w.tc.label.burg.136",
+      "text": "Kivuko cha Mchanga",
+      "x": 623.2,
+      "y": 445.8,
+      "kind": "burg",
+      "rank": 12.952,
+      "stateId": 16,
+      "burgId": 136
+    },
+    {
+      "id": "w.tc.label.burg.203",
+      "text": "Ad Portum",
+      "x": 627.6,
+      "y": 257.8,
+      "kind": "burg",
+      "rank": 12.255,
+      "stateId": 21,
+      "burgId": 203
+    },
+    {
+      "id": "w.tc.label.burg.309",
+      "text": "Al Fayd",
+      "x": 763.2,
+      "y": 516.8,
+      "kind": "burg",
+      "rank": 12.233,
+      "stateId": 1,
+      "burgId": 309
+    },
+    {
+      "id": "w.tc.label.burg.201",
+      "text": "Dolpkrakh",
+      "x": 844.7,
+      "y": 581.6,
+      "kind": "burg",
+      "rank": 12.102,
+      "stateId": 12,
+      "burgId": 201
+    },
+    {
+      "id": "w.tc.label.burg.41",
+      "text": "Caras Meldir",
+      "x": 148.9,
+      "y": 216.4,
+      "kind": "burg",
+      "rank": 12.067,
+      "stateId": 17,
+      "burgId": 41
+    },
+    {
+      "id": "w.tc.label.burg.237",
+      "text": "Nicholashorn",
+      "x": 64,
+      "y": 133.2,
+      "kind": "burg",
+      "rank": 12.065,
+      "stateId": 14,
+      "burgId": 237
+    },
+    {
+      "id": "w.tc.label.burg.177",
+      "text": "Argund",
+      "x": 659.2,
+      "y": 694.9,
+      "kind": "burg",
+      "rank": 12.061,
+      "stateId": 3,
+      "burgId": 177
+    },
+    {
+      "id": "w.tc.label.burg.356",
+      "text": "Ilie'khas",
+      "x": 615.3,
+      "y": 824,
+      "kind": "burg",
+      "rank": 12.019,
+      "stateId": 13,
+      "burgId": 356
+    },
+    {
+      "id": "w.tc.label.burg.502",
+      "text": "Selva Zibellino",
+      "x": 89,
+      "y": 532.7,
+      "kind": "burg",
+      "rank": 11.756,
+      "stateId": 18,
+      "burgId": 502
+    },
+    {
+      "id": "w.tc.label.burg.38",
+      "text": "Uxgarth",
+      "x": 56.7,
+      "y": 335.5,
+      "kind": "burg",
+      "rank": 11.754,
+      "stateId": 10,
+      "burgId": 38
+    },
+    {
+      "id": "w.tc.label.burg.358",
+      "text": "Drakulvad",
+      "x": 840.8,
+      "y": 609.9,
+      "kind": "burg",
+      "rank": 11.728,
+      "stateId": 12,
+      "burgId": 358
+    },
+    {
+      "id": "w.tc.label.burg.192",
+      "text": "Colonia Alba",
+      "x": 627.8,
+      "y": 220,
+      "kind": "burg",
+      "rank": 11.648,
+      "stateId": 21,
+      "burgId": 192
+    },
+    {
+      "id": "w.tc.label.burg.206",
+      "text": "Wulfherport",
+      "x": 321.9,
+      "y": 359.1,
+      "kind": "burg",
+      "rank": 11.474,
+      "stateId": 6,
+      "burgId": 206
+    },
+    {
+      "id": "w.tc.label.burg.168",
+      "text": "Forodbar",
+      "x": 154.1,
+      "y": 298.4,
+      "kind": "burg",
+      "rank": 11.464,
+      "stateId": 17,
+      "burgId": 168
+    },
+    {
+      "id": "w.tc.label.burg.460",
+      "text": "Saxum Horatium",
+      "x": 613,
+      "y": 283.8,
+      "kind": "burg",
+      "rank": 11.446,
+      "stateId": 4,
+      "burgId": 460
+    },
+    {
+      "id": "w.tc.label.burg.156",
+      "text": "Torminster",
+      "x": 130.8,
+      "y": 99,
+      "kind": "burg",
+      "rank": 11.401,
+      "stateId": 14,
+      "burgId": 156
+    },
+    {
+      "id": "w.tc.label.burg.142",
+      "text": "Bachortum",
+      "x": 121.3,
+      "y": 276,
+      "kind": "burg",
+      "rank": 11.151,
+      "stateId": 17,
+      "burgId": 142
+    },
+    {
+      "id": "w.tc.label.burg.282",
+      "text": "Mela Kaenil",
+      "x": 591.4,
+      "y": 451.8,
+      "kind": "burg",
+      "rank": 11.13,
+      "stateId": 16,
+      "burgId": 282
+    },
+    {
+      "id": "w.tc.label.burg.115",
+      "text": "Tol Rhach",
+      "x": 192.5,
+      "y": 116.9,
+      "kind": "burg",
+      "rank": 11.065,
+      "stateId": 9,
+      "burgId": 115
+    },
+    {
+      "id": "w.tc.label.burg.299",
+      "text": "Nadhras Alaf",
+      "x": 150.3,
+      "y": 263.1,
+      "kind": "burg",
+      "rank": 10.861,
+      "stateId": 17,
+      "burgId": 299
+    },
+    {
+      "id": "w.tc.label.burg.288",
+      "text": "Northisland",
+      "x": 96.6,
+      "y": 134.3,
+      "kind": "burg",
+      "rank": 10.855,
+      "stateId": 14,
+      "burgId": 288
+    },
+    {
+      "id": "w.tc.label.burg.254",
+      "text": "Municipium Terentianum",
+      "x": 639.8,
+      "y": 228.8,
+      "kind": "burg",
+      "rank": 10.846,
+      "stateId": 21,
+      "burgId": 254
+    },
+    {
+      "id": "w.tc.label.burg.31",
+      "text": "Faranlant",
+      "x": 189,
+      "y": 82.2,
+      "kind": "burg",
+      "rank": 10.623,
+      "stateId": 17,
+      "burgId": 31
+    },
+    {
+      "id": "w.tc.label.burg.518",
+      "text": "Dol Ivriniel",
+      "x": 135.5,
+      "y": 244.5,
+      "kind": "burg",
+      "rank": 10.49,
+      "stateId": 17,
+      "burgId": 518
+    },
+    {
+      "id": "w.tc.label.burg.318",
+      "text": "Doronglad",
+      "x": 156.4,
+      "y": 171.6,
+      "kind": "burg",
+      "rank": 10.397,
+      "stateId": 17,
+      "burgId": 318
+    },
+    {
+      "id": "w.tc.label.burg.477",
+      "text": "Doronbar",
+      "x": 176.8,
+      "y": 140.4,
+      "kind": "burg",
+      "rank": 10.388,
+      "stateId": 17,
+      "burgId": 477
+    },
+    {
+      "id": "w.tc.label.burg.529",
+      "text": "Gratgund",
+      "x": 828.4,
+      "y": 296.4,
+      "kind": "burg",
+      "rank": 10.383,
+      "stateId": 15,
+      "burgId": 529
+    },
+    {
+      "id": "w.tc.label.burg.82",
+      "text": "Mileshollow",
+      "x": 139.9,
+      "y": 130.9,
+      "kind": "burg",
+      "rank": 10.279,
+      "stateId": 17,
+      "burgId": 82
+    },
+    {
+      "id": "w.tc.label.burg.290",
+      "text": "Little Siwardscote",
+      "x": 368.5,
+      "y": 445,
+      "kind": "burg",
+      "rank": 10.156,
+      "stateId": 5,
+      "burgId": 290
+    },
+    {
+      "id": "w.tc.label.burg.110",
+      "text": "Zalvrazel",
+      "x": 558.2,
+      "y": 448.9,
+      "kind": "burg",
+      "rank": 10.083,
+      "stateId": 5,
+      "burgId": 110
+    },
+    {
+      "id": "w.tc.label.burg.219",
+      "text": "Nudaur Rhun",
+      "x": 148.7,
+      "y": 282.7,
+      "kind": "burg",
+      "rank": 10.063,
+      "stateId": 17,
+      "burgId": 219
+    },
+    {
+      "id": "w.tc.label.burg.277",
+      "text": "Williamsby",
+      "x": 198.3,
+      "y": 635.5,
+      "kind": "burg",
+      "rank": 10.049,
+      "stateId": 19,
+      "burgId": 277
+    },
+    {
+      "id": "w.tc.label.burg.119",
+      "text": "Glaegarth",
+      "x": 202.6,
+      "y": 103.1,
+      "kind": "burg",
+      "rank": 10.042,
+      "stateId": 9,
+      "burgId": 119
+    },
+    {
+      "id": "w.tc.label.burg.239",
+      "text": "Ost Gwaineryn",
+      "x": 184.9,
+      "y": 173,
+      "kind": "burg",
+      "rank": 10.037,
+      "stateId": 9,
+      "burgId": 239
+    },
+    {
+      "id": "w.tc.label.burg.536",
+      "text": "Dyonlyn",
+      "x": 585.1,
+      "y": 436.8,
+      "kind": "burg",
+      "rank": 9.965,
+      "stateId": 16,
+      "burgId": 536
+    },
+    {
+      "id": "w.tc.label.burg.253",
+      "text": "Lhosgarth",
+      "x": 204.2,
+      "y": 441,
+      "kind": "burg",
+      "rank": 9.828,
+      "stateId": 2,
+      "burgId": 253
+    },
+    {
+      "id": "w.tc.label.burg.256",
+      "text": "Gralmoth",
+      "x": 20.7,
+      "y": 246.4,
+      "kind": "burg",
+      "rank": 9.694,
+      "stateId": 14,
+      "burgId": 256
+    },
+    {
+      "id": "w.tc.label.burg.300",
+      "text": "Thornley",
+      "x": 360.6,
+      "y": 363.9,
+      "kind": "burg",
+      "rank": 9.652,
+      "stateId": 6,
+      "burgId": 300
+    },
+    {
+      "id": "w.tc.label.burg.162",
+      "text": "Oswald's Bay",
+      "x": 207.7,
+      "y": 612,
+      "kind": "burg",
+      "rank": 9.508,
+      "stateId": 19,
+      "burgId": 162
+    },
+    {
+      "id": "w.tc.label.burg.342",
+      "text": "Dashkugrat",
+      "x": 820,
+      "y": 547.8,
+      "kind": "burg",
+      "rank": 9.486,
+      "stateId": 12,
+      "burgId": 342
+    },
+    {
+      "id": "w.tc.label.burg.212",
+      "text": "Burzushum",
+      "x": 844.2,
+      "y": 636.7,
+      "kind": "burg",
+      "rank": 9.466,
+      "stateId": 12,
+      "burgId": 212
+    },
+    {
+      "id": "w.tc.label.burg.261",
+      "text": "Oppidum Cincinnati",
+      "x": 632.4,
+      "y": 202.6,
+      "kind": "burg",
+      "rank": 9.415,
+      "stateId": 21,
+      "burgId": 261
+    },
+    {
+      "id": "w.tc.label.burg.517",
+      "text": "Hayley",
+      "x": 116.4,
+      "y": 85.4,
+      "kind": "burg",
+      "rank": 9.375,
+      "stateId": 14,
+      "burgId": 517
+    },
+    {
+      "id": "w.tc.label.burg.210",
+      "text": "Modhgtaur",
+      "x": 798.3,
+      "y": 559.9,
+      "kind": "burg",
+      "rank": 9.348,
+      "stateId": 3,
+      "burgId": 210
+    },
+    {
+      "id": "w.tc.label.burg.519",
+      "text": "Islandham",
+      "x": 60.7,
+      "y": 141.5,
+      "kind": "burg",
+      "rank": 9.285,
+      "stateId": 14,
+      "burgId": 519
+    },
+    {
+      "id": "w.tc.label.burg.109",
+      "text": "Castel Concagiove",
+      "x": 69.3,
+      "y": 567.2,
+      "kind": "burg",
+      "rank": 9.284,
+      "stateId": 18,
+      "burgId": 109
+    },
+    {
+      "id": "w.tc.label.burg.228",
+      "text": "Point",
+      "x": 307.9,
+      "y": 373.1,
+      "kind": "burg",
+      "rank": 9.222,
+      "stateId": 6,
+      "burgId": 228
+    },
+    {
+      "id": "w.tc.label.burg.120",
+      "text": "Madinat Abbas",
+      "x": 752.1,
+      "y": 519.6,
+      "kind": "burg",
+      "rank": 9.165,
+      "stateId": 1,
+      "burgId": 120
+    },
+    {
+      "id": "w.tc.label.burg.193",
+      "text": "Cronholt",
+      "x": 104,
+      "y": 135.9,
+      "kind": "burg",
+      "rank": 9.11,
+      "stateId": 14,
+      "burgId": 193
+    },
+    {
+      "id": "w.tc.label.burg.105",
+      "text": "Forum Horatium",
+      "x": 663,
+      "y": 307.9,
+      "kind": "burg",
+      "rank": 9.034,
+      "stateId": 21,
+      "burgId": 105
+    },
+    {
+      "id": "w.tc.label.burg.231",
+      "text": "Greyton",
+      "x": 23.6,
+      "y": 187.6,
+      "kind": "burg",
+      "rank": 8.96,
+      "stateId": 14,
+      "burgId": 231
+    },
+    {
+      "id": "w.tc.label.burg.316",
+      "text": "Garulanth",
+      "x": 858.4,
+      "y": 476,
+      "kind": "burg",
+      "rank": 8.876,
+      "stateId": 12,
+      "burgId": 316
+    },
+    {
+      "id": "w.tc.label.burg.312",
+      "text": "Haql Yahya",
+      "x": 773.6,
+      "y": 546,
+      "kind": "burg",
+      "rank": 8.821,
+      "stateId": 1,
+      "burgId": 312
+    },
+    {
+      "id": "w.tc.label.burg.479",
+      "text": "Harbourstead",
+      "x": 391.8,
+      "y": 366.2,
+      "kind": "burg",
+      "rank": 8.706,
+      "stateId": 5,
+      "burgId": 479
+    },
+    {
+      "id": "w.tc.label.burg.446",
+      "text": "Edredley",
+      "x": 119.5,
+      "y": 75,
+      "kind": "burg",
+      "rank": 8.697,
+      "stateId": 14,
+      "burgId": 446
+    },
+    {
+      "id": "w.tc.label.burg.126",
+      "text": "South Harbour",
+      "x": 179.6,
+      "y": 629,
+      "kind": "burg",
+      "rank": 8.691,
+      "stateId": 19,
+      "burgId": 126
+    },
+    {
+      "id": "w.tc.label.burg.171",
+      "text": "Gelirobel",
+      "x": 181.5,
+      "y": 109.9,
+      "kind": "burg",
+      "rank": 8.65,
+      "stateId": 17,
+      "burgId": 171
+    },
+    {
+      "id": "w.tc.label.burg.422",
+      "text": "Lucus Luporum",
+      "x": 663.4,
+      "y": 198.8,
+      "kind": "burg",
+      "rank": 8.612,
+      "stateId": 21,
+      "burgId": 422
+    },
+    {
+      "id": "w.tc.label.burg.140",
+      "text": "Rerhod'tor",
+      "x": 604.2,
+      "y": 780.1,
+      "kind": "burg",
+      "rank": 8.587,
+      "stateId": 13,
+      "burgId": 140
+    },
+    {
+      "id": "w.tc.label.burg.410",
+      "text": "Nine Rocks",
+      "x": 268.2,
+      "y": 625,
+      "kind": "burg",
+      "rank": 8.577,
+      "stateId": 5,
+      "burgId": 410
+    },
+    {
+      "id": "w.tc.label.burg.125",
+      "text": "Baethevhei",
+      "x": 655.7,
+      "y": 376.8,
+      "kind": "burg",
+      "rank": 8.546,
+      "stateId": 16,
+      "burgId": 125
+    },
+    {
+      "id": "w.tc.label.burg.412",
+      "text": "Castra Dominae",
+      "x": 593.6,
+      "y": 166.3,
+      "kind": "burg",
+      "rank": 8.529,
+      "stateId": 21,
+      "burgId": 412
+    },
+    {
+      "id": "w.tc.label.burg.180",
+      "text": "Gobel Damrond",
+      "x": 174.3,
+      "y": 188.5,
+      "kind": "burg",
+      "rank": 8.525,
+      "stateId": 17,
+      "burgId": 180
+    },
+    {
+      "id": "w.tc.label.burg.258",
+      "text": "Haroldshaw",
+      "x": 275.6,
+      "y": 638.1,
+      "kind": "burg",
+      "rank": 8.36,
+      "stateId": 5,
+      "burgId": 258
+    },
+    {
+      "id": "w.tc.label.burg.214",
+      "text": "Dolpram",
+      "x": 810.5,
+      "y": 444.4,
+      "kind": "burg",
+      "rank": 8.348,
+      "stateId": 12,
+      "burgId": 214
+    },
+    {
+      "id": "w.tc.label.burg.199",
+      "text": "Haughad",
+      "x": 114.1,
+      "y": 332.7,
+      "kind": "burg",
+      "rank": 8.339,
+      "stateId": 23,
+      "burgId": 199
+    },
+    {
+      "id": "w.tc.label.burg.144",
+      "text": "Lithak",
+      "x": 849.9,
+      "y": 273.2,
+      "kind": "burg",
+      "rank": 8.295,
+      "stateId": 15,
+      "burgId": 144
+    },
+    {
+      "id": "w.tc.label.burg.78",
+      "text": "Nottholt",
+      "x": 60.9,
+      "y": 360.3,
+      "kind": "burg",
+      "rank": 8.236,
+      "stateId": 10,
+      "burgId": 78
+    },
+    {
+      "id": "w.tc.label.burg.264",
+      "text": "Ravenwick",
+      "x": 622.7,
+      "y": 841.2,
+      "kind": "burg",
+      "rank": 8.2,
+      "stateId": 5,
+      "burgId": 264
+    },
+    {
+      "id": "w.tc.label.burg.40",
+      "text": "Alafbarad",
+      "x": 209.6,
+      "y": 425.4,
+      "kind": "burg",
+      "rank": 8.194,
+      "stateId": 2,
+      "burgId": 40
+    },
+    {
+      "id": "w.tc.label.burg.75",
+      "text": "Holme",
+      "x": 83.3,
+      "y": 120.7,
+      "kind": "burg",
+      "rank": 8.11,
+      "stateId": 14,
+      "burgId": 75
+    },
+    {
+      "id": "w.tc.label.burg.129",
+      "text": "Bridgehaven",
+      "x": 147.1,
+      "y": 700.6,
+      "kind": "burg",
+      "rank": 8.103,
+      "stateId": 8,
+      "burgId": 129
+    },
+    {
+      "id": "w.tc.label.burg.223",
+      "text": "Ad Collem",
+      "x": 639.3,
+      "y": 307.7,
+      "kind": "burg",
+      "rank": 8.058,
+      "stateId": 4,
+      "burgId": 223
+    },
+    {
+      "id": "w.tc.label.burg.44",
+      "text": "Crook",
+      "x": 623.3,
+      "y": 734.8,
+      "kind": "burg",
+      "rank": 8.057,
+      "stateId": 13,
+      "burgId": 44
+    },
+    {
+      "id": "w.tc.label.burg.90",
+      "text": "South Haghampton",
+      "x": 289.3,
+      "y": 655.2,
+      "kind": "burg",
+      "rank": 8.045,
+      "stateId": 5,
+      "burgId": 90
+    },
+    {
+      "id": "w.tc.label.burg.296",
+      "text": "Elulyn",
+      "x": 615,
+      "y": 437.1,
+      "kind": "burg",
+      "rank": 7.931,
+      "stateId": 16,
+      "burgId": 296
+    },
+    {
+      "id": "w.tc.label.burg.435",
+      "text": "Whitwell",
+      "x": 279.3,
+      "y": 654.3,
+      "kind": "burg",
+      "rank": 7.901,
+      "stateId": 5,
+      "burgId": 435
+    },
+    {
+      "id": "w.tc.label.burg.415",
+      "text": "Lower Fen",
+      "x": 610.4,
+      "y": 705,
+      "kind": "burg",
+      "rank": 7.854,
+      "stateId": 13,
+      "burgId": 415
+    },
+    {
+      "id": "w.tc.label.burg.213",
+      "text": "Vadgoi",
+      "x": 832.3,
+      "y": 509,
+      "kind": "burg",
+      "rank": 7.842,
+      "stateId": 12,
+      "burgId": 213
+    },
+    {
+      "id": "w.tc.label.burg.248",
+      "text": "Vicus Livius",
+      "x": 604.2,
+      "y": 271.1,
+      "kind": "burg",
+      "rank": 7.84,
+      "stateId": 4,
+      "burgId": 248
+    },
+    {
+      "id": "w.tc.label.burg.384",
+      "text": "Pearlgate",
+      "x": 329,
+      "y": 423.9,
+      "kind": "burg",
+      "rank": 7.81,
+      "stateId": 6,
+      "burgId": 384
+    },
+    {
+      "id": "w.tc.label.burg.176",
+      "text": "West Elbaldspear",
+      "x": 59.1,
+      "y": 136.9,
+      "kind": "burg",
+      "rank": 7.788,
+      "stateId": 14,
+      "burgId": 176
+    },
+    {
+      "id": "w.tc.label.burg.232",
+      "text": "Annunobel",
+      "x": 135.4,
+      "y": 281.8,
+      "kind": "burg",
+      "rank": 7.511,
+      "stateId": 17,
+      "burgId": 232
+    },
+    {
+      "id": "w.tc.label.burg.135",
+      "text": "Vallis Aula",
+      "x": 645.4,
+      "y": 301.7,
+      "kind": "burg",
+      "rank": 7.457,
+      "stateId": 4,
+      "burgId": 135
+    },
+    {
+      "id": "w.tc.label.burg.89",
+      "text": "Lower Grove",
+      "x": 109,
+      "y": 83.2,
+      "kind": "burg",
+      "rank": 7.442,
+      "stateId": 14,
+      "burgId": 89
+    },
+    {
+      "id": "w.tc.label.burg.421",
+      "text": "Elredsrest",
+      "x": 161,
+      "y": 132.2,
+      "kind": "burg",
+      "rank": 7.4,
+      "stateId": 17,
+      "burgId": 421
+    },
+    {
+      "id": "w.tc.label.burg.191",
+      "text": "Aldreslyn",
+      "x": 605.6,
+      "y": 430.8,
+      "kind": "burg",
+      "rank": 7.376,
+      "stateId": 16,
+      "burgId": 191
+    },
+    {
+      "id": "w.tc.label.burg.338",
+      "text": "Convallis Humilis",
+      "x": 670.5,
+      "y": 286.6,
+      "kind": "burg",
+      "rank": 7.373,
+      "stateId": 21,
+      "burgId": 338
+    },
+    {
+      "id": "w.tc.label.burg.122",
+      "text": "Newley",
+      "x": 160.3,
+      "y": 105.6,
+      "kind": "burg",
+      "rank": 7.328,
+      "stateId": 17,
+      "burgId": 122
+    },
+    {
+      "id": "w.tc.label.burg.530",
+      "text": "Bernardano",
+      "x": 77.8,
+      "y": 490.3,
+      "kind": "burg",
+      "rank": 7.317,
+      "stateId": 18,
+      "burgId": 530
+    },
+    {
+      "id": "w.tc.label.burg.255",
+      "text": "New Beechley",
+      "x": 159.8,
+      "y": 147.5,
+      "kind": "burg",
+      "rank": 7.253,
+      "stateId": 17,
+      "burgId": 255
+    },
+    {
+      "id": "w.tc.label.burg.281",
+      "text": "Ost Damrond",
+      "x": 138.5,
+      "y": 249.1,
+      "kind": "burg",
+      "rank": 7.253,
+      "stateId": 17,
+      "burgId": 281
+    },
+    {
+      "id": "w.tc.label.burg.451",
+      "text": "Lindton",
+      "x": 594.8,
+      "y": 650.2,
+      "kind": "burg",
+      "rank": 7.187,
+      "stateId": 13,
+      "burgId": 451
+    },
+    {
+      "id": "w.tc.label.burg.211",
+      "text": "Pearltor",
+      "x": 44.3,
+      "y": 147.2,
+      "kind": "burg",
+      "rank": 7.185,
+      "stateId": 14,
+      "burgId": 211
+    },
+    {
+      "id": "w.tc.label.burg.59",
+      "text": "Greenwood",
+      "x": 193.3,
+      "y": 662.2,
+      "kind": "burg",
+      "rank": 7.147,
+      "stateId": 19,
+      "burgId": 59
+    },
+    {
+      "id": "w.tc.label.burg.350",
+      "text": "Ponte",
+      "x": 63.6,
+      "y": 469.5,
+      "kind": "burg",
+      "rank": 7.133,
+      "stateId": 18,
+      "burgId": 350
+    },
+    {
+      "id": "w.tc.label.burg.56",
+      "text": "Harbour",
+      "x": 182.4,
+      "y": 605.5,
+      "kind": "burg",
+      "rank": 7.129,
+      "stateId": 19,
+      "burgId": 56
+    },
+    {
+      "id": "w.tc.label.burg.346",
+      "text": "Greenton",
+      "x": 331.7,
+      "y": 435.7,
+      "kind": "burg",
+      "rank": 7.112,
+      "stateId": 5,
+      "burgId": 346
+    },
+    {
+      "id": "w.tc.label.burg.419",
+      "text": "Al Qantarah Al Wasah",
+      "x": 748.4,
+      "y": 505,
+      "kind": "burg",
+      "rank": 7.087,
+      "stateId": 1,
+      "burgId": 419
+    },
+    {
+      "id": "w.tc.label.burg.47",
+      "text": "Lokveydofrod",
+      "x": 595.2,
+      "y": 332.4,
+      "kind": "burg",
+      "rank": 7.067,
+      "stateId": 4,
+      "burgId": 47
+    },
+    {
+      "id": "w.tc.label.burg.242",
+      "text": "Albus Sinus",
+      "x": 615.2,
+      "y": 282.5,
+      "kind": "burg",
+      "rank": 7.035,
+      "stateId": 4,
+      "burgId": 242
+    },
+    {
+      "id": "w.tc.label.burg.298",
+      "text": "Gobel Eriabtaur",
+      "x": 211.1,
+      "y": 450.1,
+      "kind": "burg",
+      "rank": 6.945,
+      "stateId": 2,
+      "burgId": 298
+    },
+    {
+      "id": "w.tc.label.burg.153",
+      "text": "San Marco",
+      "x": 92.1,
+      "y": 507.1,
+      "kind": "burg",
+      "rank": 6.902,
+      "stateId": 18,
+      "burgId": 153
+    },
+    {
+      "id": "w.tc.label.burg.25",
+      "text": "Custodia Nova",
+      "x": 637.4,
+      "y": 208.7,
+      "kind": "burg",
+      "rank": 6.9,
+      "stateId": 21,
+      "burgId": 25
+    },
+    {
+      "id": "w.tc.label.burg.348",
+      "text": "Villaesino",
+      "x": 73.8,
+      "y": 543.6,
+      "kind": "burg",
+      "rank": 6.879,
+      "stateId": 18,
+      "burgId": 348
+    },
+    {
+      "id": "w.tc.label.burg.380",
+      "text": "Shulvag",
+      "x": 805.1,
+      "y": 464,
+      "kind": "burg",
+      "rank": 6.856,
+      "stateId": 12,
+      "burgId": 380
+    },
+    {
+      "id": "w.tc.label.burg.251",
+      "text": "Gratkarn",
+      "x": 807.7,
+      "y": 659,
+      "kind": "burg",
+      "rank": 6.836,
+      "stateId": 3,
+      "burgId": 251
+    },
+    {
+      "id": "w.tc.label.burg.461",
+      "text": "Woolhurst",
+      "x": 293.9,
+      "y": 652.5,
+      "kind": "burg",
+      "rank": 6.835,
+      "stateId": 5,
+      "burgId": 461
+    },
+    {
+      "id": "w.tc.label.burg.26",
+      "text": "Hub Ifant",
+      "x": 182.5,
+      "y": 181.8,
+      "kind": "burg",
+      "rank": 6.826,
+      "stateId": 17,
+      "burgId": 26
+    },
+    {
+      "id": "w.tc.label.burg.148",
+      "text": "Ethelwin's Grove",
+      "x": 279,
+      "y": 623,
+      "kind": "burg",
+      "rank": 6.767,
+      "stateId": 5,
+      "burgId": 148
+    },
+    {
+      "id": "w.tc.label.burg.217",
+      "text": "Grencrest",
+      "x": 124.7,
+      "y": 86.4,
+      "kind": "burg",
+      "rank": 6.699,
+      "stateId": 14,
+      "burgId": 217
+    },
+    {
+      "id": "w.tc.label.burg.87",
+      "text": "Smokeham",
+      "x": 623,
+      "y": 699,
+      "kind": "burg",
+      "rank": 6.672,
+      "stateId": 13,
+      "burgId": 87
+    },
+    {
+      "id": "w.tc.label.burg.152",
+      "text": "Corno Bernardo",
+      "x": 70.6,
+      "y": 594.7,
+      "kind": "burg",
+      "rank": 6.655,
+      "stateId": 18,
+      "burgId": 152
+    },
+    {
+      "id": "w.tc.label.burg.28",
+      "text": "Tancredengo",
+      "x": 77.7,
+      "y": 592.6,
+      "kind": "burg",
+      "rank": 6.635,
+      "stateId": 18,
+      "burgId": 28
+    },
+    {
+      "id": "w.tc.label.burg.27",
+      "text": "Thorkilsby",
+      "x": 277.2,
+      "y": 599.7,
+      "kind": "burg",
+      "rank": 6.628,
+      "stateId": 5,
+      "burgId": 27
+    },
+    {
+      "id": "w.tc.label.burg.37",
+      "text": "Orlandano",
+      "x": 95.7,
+      "y": 499.6,
+      "kind": "burg",
+      "rank": 6.616,
+      "stateId": 18,
+      "burgId": 37
+    },
+    {
+      "id": "w.tc.label.burg.344",
+      "text": "Octavianum",
+      "x": 631.2,
+      "y": 212.8,
+      "kind": "burg",
+      "rank": 6.604,
+      "stateId": 21,
+      "burgId": 344
+    },
+    {
+      "id": "w.tc.label.burg.501",
+      "text": "Oppidum Cassium",
+      "x": 589.4,
+      "y": 150.3,
+      "kind": "burg",
+      "rank": 6.6,
+      "stateId": 21,
+      "burgId": 501
+    },
+    {
+      "id": "w.tc.label.burg.169",
+      "text": "Bankthorpe",
+      "x": 134,
+      "y": 120.6,
+      "kind": "burg",
+      "rank": 6.591,
+      "stateId": 14,
+      "burgId": 169
+    },
+    {
+      "id": "w.tc.label.burg.50",
+      "text": "Gwainbund",
+      "x": 214.7,
+      "y": 125.2,
+      "kind": "burg",
+      "rank": 6.561,
+      "stateId": 9,
+      "burgId": 50
+    },
+    {
+      "id": "w.tc.label.burg.303",
+      "text": "Boatley",
+      "x": 26.4,
+      "y": 180.7,
+      "kind": "burg",
+      "rank": 6.553,
+      "stateId": 20,
+      "burgId": 303
+    },
+    {
+      "id": "w.tc.label.burg.123",
+      "text": "Alagostol",
+      "x": 210,
+      "y": 102,
+      "kind": "burg",
+      "rank": 6.521,
+      "stateId": 17,
+      "burgId": 123
+    },
+    {
+      "id": "w.tc.label.burg.45",
+      "text": "West Elfricton",
+      "x": 150.2,
+      "y": 693.6,
+      "kind": "burg",
+      "rank": 6.454,
+      "stateId": 8,
+      "burgId": 45
+    },
+    {
+      "id": "w.tc.label.burg.465",
+      "text": "Gwainbar",
+      "x": 189.6,
+      "y": 441.8,
+      "kind": "burg",
+      "rank": 6.326,
+      "stateId": 2,
+      "burgId": 465
+    },
+    {
+      "id": "w.tc.label.burg.278",
+      "text": "Mudbridge",
+      "x": 612.4,
+      "y": 752.2,
+      "kind": "burg",
+      "rank": 6.287,
+      "stateId": 13,
+      "burgId": 278
+    },
+    {
+      "id": "w.tc.label.burg.306",
+      "text": "Inshold",
+      "x": 573.6,
+      "y": 618.6,
+      "kind": "burg",
+      "rank": 6.269,
+      "stateId": 13,
+      "burgId": 306
+    },
+    {
+      "id": "w.tc.label.burg.535",
+      "text": "Mji Mpana",
+      "x": 620,
+      "y": 456.6,
+      "kind": "burg",
+      "rank": 6.25,
+      "stateId": 16,
+      "burgId": 535
+    },
+    {
+      "id": "w.tc.label.burg.387",
+      "text": "Brukgund",
+      "x": 839.2,
+      "y": 448.7,
+      "kind": "burg",
+      "rank": 6.249,
+      "stateId": 12,
+      "burgId": 387
+    },
+    {
+      "id": "w.tc.label.burg.93",
+      "text": "Ost Luindor",
+      "x": 207.7,
+      "y": 129.3,
+      "kind": "burg",
+      "rank": 6.227,
+      "stateId": 9,
+      "burgId": 93
+    },
+    {
+      "id": "w.tc.label.burg.202",
+      "text": "Hakonfall",
+      "x": 138.2,
+      "y": 143.9,
+      "kind": "burg",
+      "rank": 6.078,
+      "stateId": 17,
+      "burgId": 202
+    },
+    {
+      "id": "w.tc.label.burg.295",
+      "text": "Wolumnaar",
+      "x": 622.5,
+      "y": 366.8,
+      "kind": "burg",
+      "rank": 6.057,
+      "stateId": 16,
+      "burgId": 295
+    },
+    {
+      "id": "w.tc.label.burg.493",
+      "text": "Goltholm",
+      "x": 75.7,
+      "y": 300.7,
+      "kind": "burg",
+      "rank": 5.976,
+      "stateId": 10,
+      "burgId": 493
+    },
+    {
+      "id": "w.tc.label.burg.121",
+      "text": "Grubdush-Goi",
+      "x": 857.8,
+      "y": 498.4,
+      "kind": "burg",
+      "rank": 5.967,
+      "stateId": 12,
+      "burgId": 121
+    },
+    {
+      "id": "w.tc.label.burg.464",
+      "text": "Vicus Cincinnatus",
+      "x": 637,
+      "y": 197,
+      "kind": "burg",
+      "rank": 5.945,
+      "stateId": 21,
+      "burgId": 464
+    },
+    {
+      "id": "w.tc.label.burg.437",
+      "text": "Taur Aradan",
+      "x": 142.1,
+      "y": 258.5,
+      "kind": "burg",
+      "rank": 5.944,
+      "stateId": 17,
+      "burgId": 437
+    },
+    {
+      "id": "w.tc.label.burg.235",
+      "text": "Campo Ruggero",
+      "x": 88.9,
+      "y": 547.7,
+      "kind": "burg",
+      "rank": 5.943,
+      "stateId": 18,
+      "burgId": 235
+    },
+    {
+      "id": "w.tc.label.burg.186",
+      "text": "Shamba la Tippu",
+      "x": 625.2,
+      "y": 469.2,
+      "kind": "burg",
+      "rank": 5.942,
+      "stateId": 16,
+      "burgId": 186
+    },
+    {
+      "id": "w.tc.label.burg.263",
+      "text": "Girolamasco",
+      "x": 104.1,
+      "y": 495.4,
+      "kind": "burg",
+      "rank": 5.917,
+      "stateId": 18,
+      "burgId": 263
+    },
+    {
+      "id": "w.tc.label.burg.111",
+      "text": "Mezareth",
+      "x": 601.1,
+      "y": 312.3,
+      "kind": "burg",
+      "rank": 5.898,
+      "stateId": 4,
+      "burgId": 111
+    },
+    {
+      "id": "w.tc.label.burg.355",
+      "text": "Szazseiq",
+      "x": 603,
+      "y": 744.6,
+      "kind": "burg",
+      "rank": 5.872,
+      "stateId": 13,
+      "burgId": 355
+    },
+    {
+      "id": "w.tc.label.burg.396",
+      "text": "Ost Lannhub",
+      "x": 192.3,
+      "y": 424.6,
+      "kind": "burg",
+      "rank": 5.865,
+      "stateId": 2,
+      "burgId": 396
+    },
+    {
+      "id": "w.tc.label.burg.492",
+      "text": "Lonhad",
+      "x": 192.7,
+      "y": 419.4,
+      "kind": "burg",
+      "rank": 5.853,
+      "stateId": 2,
+      "burgId": 492
+    },
+    {
+      "id": "w.tc.label.burg.314",
+      "text": "Svadisfald",
+      "x": 46,
+      "y": 268.8,
+      "kind": "burg",
+      "rank": 5.818,
+      "stateId": 10,
+      "burgId": 314
+    },
+    {
+      "id": "w.tc.label.burg.66",
+      "text": "Eldlyn",
+      "x": 624.6,
+      "y": 388.7,
+      "kind": "burg",
+      "rank": 5.785,
+      "stateId": 16,
+      "burgId": 66
+    },
+    {
+      "id": "w.tc.label.burg.383",
+      "text": "Nizh-Szuzurezh",
+      "x": 550,
+      "y": 349.2,
+      "kind": "burg",
+      "rank": 5.767,
+      "stateId": 5,
+      "burgId": 383
+    },
+    {
+      "id": "w.tc.label.burg.411",
+      "text": "Drandil'ith",
+      "x": 658.2,
+      "y": 373.4,
+      "kind": "burg",
+      "rank": 5.674,
+      "stateId": 16,
+      "burgId": 411
+    },
+    {
+      "id": "w.tc.label.burg.327",
+      "text": "Vadgrat",
+      "x": 844,
+      "y": 620.3,
+      "kind": "burg",
+      "rank": 5.637,
+      "stateId": 12,
+      "burgId": 327
+    },
+    {
+      "id": "w.tc.label.burg.36",
+      "text": "Inferius Municipium",
+      "x": 679.7,
+      "y": 191.8,
+      "kind": "burg",
+      "rank": 5.623,
+      "stateId": 21,
+      "burgId": 36
+    },
+    {
+      "id": "w.tc.label.burg.101",
+      "text": "Tol Eilianwen",
+      "x": 144.4,
+      "y": 302,
+      "kind": "burg",
+      "rank": 5.61,
+      "stateId": 17,
+      "burgId": 101
+    },
+    {
+      "id": "w.tc.label.burg.445",
+      "text": "Plok",
+      "x": 560.7,
+      "y": 592,
+      "kind": "burg",
+      "rank": 5.6,
+      "stateId": 13,
+      "burgId": 445
+    },
+    {
+      "id": "w.tc.label.burg.427",
+      "text": "Nimraenhub",
+      "x": 204.7,
+      "y": 67.6,
+      "kind": "burg",
+      "rank": 5.521,
+      "stateId": 17,
+      "burgId": 427
+    },
+    {
+      "id": "w.tc.label.burg.73",
+      "text": "Shrissaq",
+      "x": 624.8,
+      "y": 816,
+      "kind": "burg",
+      "rank": 5.488,
+      "stateId": 13,
+      "burgId": 73
+    },
+    {
+      "id": "w.tc.label.burg.116",
+      "text": "Eryn Gwereth",
+      "x": 81.6,
+      "y": 301.8,
+      "kind": "burg",
+      "rank": 5.479,
+      "stateId": 17,
+      "burgId": 116
+    },
+    {
+      "id": "w.tc.label.burg.343",
+      "text": "Bjerkvald",
+      "x": 18.9,
+      "y": 229.9,
+      "kind": "burg",
+      "rank": 5.449,
+      "stateId": 14,
+      "burgId": 343
+    },
+    {
+      "id": "w.tc.label.burg.357",
+      "text": "Ost Las",
+      "x": 192.6,
+      "y": 86.8,
+      "kind": "burg",
+      "rank": 5.386,
+      "stateId": 17,
+      "burgId": 357
+    },
+    {
+      "id": "w.tc.label.burg.408",
+      "text": "Edricshaven",
+      "x": 531.7,
+      "y": 273.4,
+      "kind": "burg",
+      "rank": 5.352,
+      "stateId": 5,
+      "burgId": 408
+    },
+    {
+      "id": "w.tc.label.burg.165",
+      "text": "Ulgubagh",
+      "x": 845.8,
+      "y": 644.1,
+      "kind": "burg",
+      "rank": 5.277,
+      "stateId": 12,
+      "burgId": 165
+    },
+    {
+      "id": "w.tc.label.burg.494",
+      "text": "Wooltree",
+      "x": 349.2,
+      "y": 401,
+      "kind": "burg",
+      "rank": 5.195,
+      "stateId": 6,
+      "burgId": 494
+    },
+    {
+      "id": "w.tc.label.burg.107",
+      "text": "Iaubar Forod",
+      "x": 156.9,
+      "y": 321.7,
+      "kind": "burg",
+      "rank": 5.158,
+      "stateId": 11,
+      "burgId": 107
+    },
+    {
+      "id": "w.tc.label.burg.323",
+      "text": "Zakith",
+      "x": 602.9,
+      "y": 434.8,
+      "kind": "burg",
+      "rank": 5.142,
+      "stateId": 16,
+      "burgId": 323
+    },
+    {
+      "id": "w.tc.label.burg.329",
+      "text": "Kambutarsh",
+      "x": 835.5,
+      "y": 650.8,
+      "kind": "burg",
+      "rank": 5.113,
+      "stateId": 12,
+      "burgId": 329
+    },
+    {
+      "id": "w.tc.label.burg.406",
+      "text": "Fenby",
+      "x": 615.7,
+      "y": 731.2,
+      "kind": "burg",
+      "rank": 5.1,
+      "stateId": 13,
+      "burgId": 406
+    },
+    {
+      "id": "w.tc.label.burg.139",
+      "text": "Little Haghampton",
+      "x": 293.1,
+      "y": 633.1,
+      "kind": "burg",
+      "rank": 5.059,
+      "stateId": 5,
+      "burgId": 139
+    },
+    {
+      "id": "w.tc.label.burg.98",
+      "text": "New Whaleholt",
+      "x": 361.3,
+      "y": 458.2,
+      "kind": "burg",
+      "rank": 5.041,
+      "stateId": 5,
+      "burgId": 98
+    },
+    {
+      "id": "w.tc.label.burg.198",
+      "text": "Gobel Moreryn",
+      "x": 206.2,
+      "y": 406.3,
+      "kind": "burg",
+      "rank": 5.029,
+      "stateId": 2,
+      "burgId": 198
+    },
+    {
+      "id": "w.tc.label.burg.252",
+      "text": "Gaelwengarth",
+      "x": 218,
+      "y": 120.9,
+      "kind": "burg",
+      "rank": 5.024,
+      "stateId": 9,
+      "burgId": 252
+    },
+    {
+      "id": "w.tc.label.burg.398",
+      "text": "Gobel Thind",
+      "x": 207.1,
+      "y": 117,
+      "kind": "burg",
+      "rank": 4.996,
+      "stateId": 9,
+      "burgId": 398
+    },
+    {
+      "id": "w.tc.label.burg.483",
+      "text": "Baghupal",
+      "x": 767.8,
+      "y": 634.4,
+      "kind": "burg",
+      "rank": 4.98,
+      "stateId": 3,
+      "burgId": 483
+    },
+    {
+      "id": "w.tc.label.burg.302",
+      "text": "Hillat Hisham",
+      "x": 730.1,
+      "y": 464.1,
+      "kind": "burg",
+      "rank": 4.955,
+      "stateId": 7,
+      "burgId": 302
+    },
+    {
+      "id": "w.tc.label.burg.413",
+      "text": "Ryepool",
+      "x": 46.7,
+      "y": 183.9,
+      "kind": "burg",
+      "rank": 4.955,
+      "stateId": 20,
+      "burgId": 413
+    },
+    {
+      "id": "w.tc.label.burg.373",
+      "text": "Hirsh Ahmad",
+      "x": 754.1,
+      "y": 474.4,
+      "kind": "burg",
+      "rank": 4.92,
+      "stateId": 1,
+      "burgId": 373
+    },
+    {
+      "id": "w.tc.label.burg.514",
+      "text": "Villallegra",
+      "x": 74.9,
+      "y": 556.3,
+      "kind": "burg",
+      "rank": 4.842,
+      "stateId": 18,
+      "burgId": 514
+    },
+    {
+      "id": "w.tc.label.burg.409",
+      "text": "Kenwulfsley",
+      "x": 362.9,
+      "y": 369.9,
+      "kind": "burg",
+      "rank": 4.834,
+      "stateId": 6,
+      "burgId": 409
+    },
+    {
+      "id": "w.tc.label.burg.532",
+      "text": "Frumentaria",
+      "x": 677.1,
+      "y": 166,
+      "kind": "burg",
+      "rank": 4.777,
+      "stateId": 21,
+      "burgId": 532
+    },
+    {
+      "id": "w.tc.label.burg.262",
+      "text": "Iant Tinnil",
+      "x": 121.6,
+      "y": 404.9,
+      "kind": "burg",
+      "rank": 4.739,
+      "stateId": 23,
+      "burgId": 262
+    },
+    {
+      "id": "w.tc.label.burg.472",
+      "text": "Qasabat Khalid",
+      "x": 690.6,
+      "y": 469.6,
+      "kind": "burg",
+      "rank": 4.721,
+      "stateId": 7,
+      "burgId": 472
+    },
+    {
+      "id": "w.tc.label.burg.95",
+      "text": "Osmundsfall",
+      "x": 111.5,
+      "y": 120.7,
+      "kind": "burg",
+      "rank": 4.714,
+      "stateId": 14,
+      "burgId": 95
+    },
+    {
+      "id": "w.tc.label.burg.71",
+      "text": "Gomrag",
+      "x": 849.9,
+      "y": 303.8,
+      "kind": "burg",
+      "rank": 4.711,
+      "stateId": 15,
+      "burgId": 71
+    },
+    {
+      "id": "w.tc.label.burg.486",
+      "text": "Sharpglade",
+      "x": 579,
+      "y": 657.3,
+      "kind": "burg",
+      "rank": 4.687,
+      "stateId": 13,
+      "burgId": 486
+    },
+    {
+      "id": "w.tc.label.burg.218",
+      "text": "Flatfield",
+      "x": 77.8,
+      "y": 174.2,
+      "kind": "burg",
+      "rank": 4.683,
+      "stateId": 14,
+      "burgId": 218
+    },
+    {
+      "id": "w.tc.label.burg.39",
+      "text": "Eithel Aerandon",
+      "x": 214.1,
+      "y": 110.9,
+      "kind": "burg",
+      "rank": 4.673,
+      "stateId": 9,
+      "burgId": 39
+    },
+    {
+      "id": "w.tc.label.burg.424",
+      "text": "Xavurorn",
+      "x": 557,
+      "y": 404.5,
+      "kind": "burg",
+      "rank": 4.664,
+      "stateId": 5,
+      "burgId": 424
+    },
+    {
+      "id": "w.tc.label.burg.132",
+      "text": "Nudaur",
+      "x": 139.4,
+      "y": 280.4,
+      "kind": "burg",
+      "rank": 4.623,
+      "stateId": 17,
+      "burgId": 132
+    },
+    {
+      "id": "w.tc.label.burg.112",
+      "text": "Ulveshorn",
+      "x": 602,
+      "y": 290.9,
+      "kind": "burg",
+      "rank": 4.61,
+      "stateId": 4,
+      "burgId": 112
+    },
+    {
+      "id": "w.tc.label.burg.63",
+      "text": "Bur-Goi",
+      "x": 853.8,
+      "y": 477.9,
+      "kind": "burg",
+      "rank": 4.577,
+      "stateId": 12,
+      "burgId": 63
+    },
+    {
+      "id": "w.tc.label.burg.353",
+      "text": "Wiglaf's Point",
+      "x": 518.4,
+      "y": 681.9,
+      "kind": "burg",
+      "rank": 4.561,
+      "stateId": 5,
+      "burgId": 353
+    },
+    {
+      "id": "w.tc.label.burg.436",
+      "text": "Ogbur-Goi",
+      "x": 822.2,
+      "y": 483.2,
+      "kind": "burg",
+      "rank": 4.54,
+      "stateId": 12,
+      "burgId": 436
+    },
+    {
+      "id": "w.tc.label.burg.85",
+      "text": "Sumarholt",
+      "x": 52.6,
+      "y": 384.1,
+      "kind": "burg",
+      "rank": 4.531,
+      "stateId": 10,
+      "burgId": 85
+    },
+    {
+      "id": "w.tc.label.burg.428",
+      "text": "Dantano",
+      "x": 48.6,
+      "y": 541,
+      "kind": "burg",
+      "rank": 4.49,
+      "stateId": 18,
+      "burgId": 428
+    },
+    {
+      "id": "w.tc.label.burg.204",
+      "text": "Rukhushum",
+      "x": 800.7,
+      "y": 470.9,
+      "kind": "burg",
+      "rank": 4.455,
+      "stateId": 3,
+      "burgId": 204
+    },
+    {
+      "id": "w.tc.label.burg.484",
+      "text": "Tig Uxgarth",
+      "x": 56.1,
+      "y": 313.9,
+      "kind": "burg",
+      "rank": 4.322,
+      "stateId": 10,
+      "burgId": 484
+    },
+    {
+      "id": "w.tc.label.burg.70",
+      "text": "Nimbar",
+      "x": 98.7,
+      "y": 314.3,
+      "kind": "burg",
+      "rank": 4.304,
+      "stateId": 17,
+      "burgId": 70
+    },
+    {
+      "id": "w.tc.label.burg.104",
+      "text": "Qasabat Abrash",
+      "x": 729.7,
+      "y": 509,
+      "kind": "burg",
+      "rank": 4.285,
+      "stateId": 7,
+      "burgId": 104
+    },
+    {
+      "id": "w.tc.label.burg.390",
+      "text": "Gratlith",
+      "x": 739.3,
+      "y": 652.4,
+      "kind": "burg",
+      "rank": 4.282,
+      "stateId": 3,
+      "burgId": 390
+    },
+    {
+      "id": "w.tc.label.burg.533",
+      "text": "Little Sandby",
+      "x": 561.9,
+      "y": 608.2,
+      "kind": "burg",
+      "rank": 4.255,
+      "stateId": 13,
+      "burgId": 533
+    },
+    {
+      "id": "w.tc.label.burg.83",
+      "text": "Imradorobel",
+      "x": 193.5,
+      "y": 101,
+      "kind": "burg",
+      "rank": 4.242,
+      "stateId": 17,
+      "burgId": 83
+    },
+    {
+      "id": "w.tc.label.burg.84",
+      "text": "Oppidum Cornelianum",
+      "x": 609.9,
+      "y": 249.8,
+      "kind": "burg",
+      "rank": 4.234,
+      "stateId": 4,
+      "burgId": 84
+    },
+    {
+      "id": "w.tc.label.burg.267",
+      "text": "Shras'aq",
+      "x": 642.4,
+      "y": 734.5,
+      "kind": "burg",
+      "rank": 4.23,
+      "stateId": 3,
+      "burgId": 267
+    },
+    {
+      "id": "w.tc.label.burg.423",
+      "text": "Lucus Cassianus",
+      "x": 663.6,
+      "y": 194,
+      "kind": "burg",
+      "rank": 4.188,
+      "stateId": 21,
+      "burgId": 423
+    },
+    {
+      "id": "w.tc.label.burg.170",
+      "text": "Lazgarbagh",
+      "x": 820,
+      "y": 448.1,
+      "kind": "burg",
+      "rank": 4.134,
+      "stateId": 12,
+      "burgId": 170
+    },
+    {
+      "id": "w.tc.label.burg.184",
+      "text": "Anderyn",
+      "x": 133.5,
+      "y": 233.1,
+      "kind": "burg",
+      "rank": 4.126,
+      "stateId": 17,
+      "burgId": 184
+    },
+    {
+      "id": "w.tc.label.burg.371",
+      "text": "Nuhad Niben",
+      "x": 108,
+      "y": 279.4,
+      "kind": "burg",
+      "rank": 4.065,
+      "stateId": 17,
+      "burgId": 371
+    },
+    {
+      "id": "w.tc.label.burg.259",
+      "text": "Forum Marcanum",
+      "x": 619.9,
+      "y": 283.2,
+      "kind": "burg",
+      "rank": 4.063,
+      "stateId": 4,
+      "burgId": 259
+    },
+    {
+      "id": "w.tc.label.burg.372",
+      "text": "Gobel Rhawtaur",
+      "x": 148.6,
+      "y": 374,
+      "kind": "burg",
+      "rank": 4.059,
+      "stateId": 11,
+      "burgId": 372
+    },
+    {
+      "id": "w.tc.label.burg.74",
+      "text": "Boreale Castellum",
+      "x": 666.5,
+      "y": 240.6,
+      "kind": "burg",
+      "rank": 4.042,
+      "stateId": 21,
+      "burgId": 74
+    },
+    {
+      "id": "w.tc.label.burg.339",
+      "text": "Vezuleth",
+      "x": 565.2,
+      "y": 351,
+      "kind": "burg",
+      "rank": 4.021,
+      "stateId": 5,
+      "burgId": 339
+    },
+    {
+      "id": "w.tc.label.burg.151",
+      "text": "Vornmoth",
+      "x": 58.1,
+      "y": 268.9,
+      "kind": "burg",
+      "rank": 4.01,
+      "stateId": 10,
+      "burgId": 151
+    },
+    {
+      "id": "w.tc.label.burg.86",
+      "text": "Thurstanley",
+      "x": 89.9,
+      "y": 102.8,
+      "kind": "burg",
+      "rank": 3.948,
+      "stateId": 14,
+      "burgId": 86
+    },
+    {
+      "id": "w.tc.label.burg.145",
+      "text": "Tharbar",
+      "x": 190.1,
+      "y": 135.6,
+      "kind": "burg",
+      "rank": 3.931,
+      "stateId": 9,
+      "burgId": 145
+    },
+    {
+      "id": "w.tc.label.burg.65",
+      "text": "Haselfield",
+      "x": 158.7,
+      "y": 121.5,
+      "kind": "burg",
+      "rank": 3.896,
+      "stateId": 17,
+      "burgId": 65
+    },
+    {
+      "id": "w.tc.label.burg.96",
+      "text": "Ravnbrak",
+      "x": 15.8,
+      "y": 241,
+      "kind": "burg",
+      "rank": 3.896,
+      "stateId": 14,
+      "burgId": 96
+    },
+    {
+      "id": "w.tc.label.burg.333",
+      "text": "Throra",
+      "x": 22.7,
+      "y": 428.7,
+      "kind": "burg",
+      "rank": 3.859,
+      "stateId": 18,
+      "burgId": 333
+    },
+    {
+      "id": "w.tc.label.burg.399",
+      "text": "Elmwood",
+      "x": 381.9,
+      "y": 430.3,
+      "kind": "burg",
+      "rank": 3.847,
+      "stateId": 5,
+      "burgId": 399
+    },
+    {
+      "id": "w.tc.label.burg.426",
+      "text": "Ruscbar",
+      "x": 210.6,
+      "y": 420.1,
+      "kind": "burg",
+      "rank": 3.846,
+      "stateId": 2,
+      "burgId": 426
+    },
+    {
+      "id": "w.tc.label.burg.197",
+      "text": "Iugum Cervorum",
+      "x": 660.7,
+      "y": 266.2,
+      "kind": "burg",
+      "rank": 3.786,
+      "stateId": 21,
+      "burgId": 197
+    },
+    {
+      "id": "w.tc.label.burg.457",
+      "text": "Ghabah",
+      "x": 724.2,
+      "y": 458.3,
+      "kind": "burg",
+      "rank": 3.735,
+      "stateId": 7,
+      "burgId": 457
+    },
+    {
+      "id": "w.tc.label.burg.497",
+      "text": "Rhun-Goi",
+      "x": 845.4,
+      "y": 652.4,
+      "kind": "burg",
+      "rank": 3.708,
+      "stateId": 12,
+      "burgId": 497
+    },
+    {
+      "id": "w.tc.label.burg.183",
+      "text": "Westholm",
+      "x": 60.3,
+      "y": 163,
+      "kind": "burg",
+      "rank": 3.691,
+      "stateId": 20,
+      "burgId": 183
+    },
+    {
+      "id": "w.tc.label.burg.130",
+      "text": "Ost Feren",
+      "x": 180.7,
+      "y": 495,
+      "kind": "burg",
+      "rank": 3.657,
+      "stateId": 2,
+      "burgId": 130
+    },
+    {
+      "id": "w.tc.label.burg.452",
+      "text": "Crassacum",
+      "x": 596,
+      "y": 195.8,
+      "kind": "burg",
+      "rank": 3.652,
+      "stateId": 21,
+      "burgId": 452
+    },
+    {
+      "id": "w.tc.label.burg.503",
+      "text": "Talath Faron",
+      "x": 124.4,
+      "y": 286.4,
+      "kind": "burg",
+      "rank": 3.651,
+      "stateId": 17,
+      "burgId": 503
+    },
+    {
+      "id": "w.tc.label.burg.272",
+      "text": "Wulfgarsness",
+      "x": 182.5,
+      "y": 596.9,
+      "kind": "burg",
+      "rank": 3.65,
+      "stateId": 19,
+      "burgId": 272
+    },
+    {
+      "id": "w.tc.label.burg.531",
+      "text": "Ad Stationem",
+      "x": 639.2,
+      "y": 234.9,
+      "kind": "burg",
+      "rank": 3.621,
+      "stateId": 21,
+      "burgId": 531
+    },
+    {
+      "id": "w.tc.label.burg.92",
+      "text": "Garith'ith",
+      "x": 633.5,
+      "y": 401.5,
+      "kind": "burg",
+      "rank": 3.612,
+      "stateId": 16,
+      "burgId": 92
+    },
+    {
+      "id": "w.tc.label.burg.381",
+      "text": "Little Greenwood",
+      "x": 184.6,
+      "y": 661.4,
+      "kind": "burg",
+      "rank": 3.496,
+      "stateId": 19,
+      "burgId": 381
+    },
+    {
+      "id": "w.tc.label.burg.331",
+      "text": "Singbar",
+      "x": 134.9,
+      "y": 300.6,
+      "kind": "burg",
+      "rank": 3.492,
+      "stateId": 17,
+      "burgId": 331
+    },
+    {
+      "id": "w.tc.label.burg.466",
+      "text": "Ngome",
+      "x": 624.5,
+      "y": 456.6,
+      "kind": "burg",
+      "rank": 3.488,
+      "stateId": 16,
+      "burgId": 466
+    },
+    {
+      "id": "w.tc.label.burg.304",
+      "text": "Durnenbar",
+      "x": 184.3,
+      "y": 500.1,
+      "kind": "burg",
+      "rank": 3.487,
+      "stateId": 2,
+      "burgId": 304
+    },
+    {
+      "id": "w.tc.label.burg.522",
+      "text": "Poolreach",
+      "x": 53.1,
+      "y": 198.8,
+      "kind": "burg",
+      "rank": 3.475,
+      "stateId": 14,
+      "burgId": 522
+    },
+    {
+      "id": "w.tc.label.burg.175",
+      "text": "Forum Brutanum",
+      "x": 619.6,
+      "y": 203.6,
+      "kind": "burg",
+      "rank": 3.47,
+      "stateId": 21,
+      "burgId": 175
+    },
+    {
+      "id": "w.tc.label.burg.349",
+      "text": "Rovereto",
+      "x": 101.3,
+      "y": 582.1,
+      "kind": "burg",
+      "rank": 3.466,
+      "stateId": 18,
+      "burgId": 349
+    },
+    {
+      "id": "w.tc.label.burg.250",
+      "text": "Oxhold",
+      "x": 294.1,
+      "y": 622.7,
+      "kind": "burg",
+      "rank": 3.462,
+      "stateId": 5,
+      "burgId": 250
+    },
+    {
+      "id": "w.tc.label.burg.68",
+      "text": "Fumazghomel",
+      "x": 586,
+      "y": 313.1,
+      "kind": "burg",
+      "rank": 3.445,
+      "stateId": 4,
+      "burgId": 68
+    },
+    {
+      "id": "w.tc.label.burg.382",
+      "text": "Burzbagh",
+      "x": 792.8,
+      "y": 503.7,
+      "kind": "burg",
+      "rank": 3.444,
+      "stateId": 3,
+      "burgId": 382
+    },
+    {
+      "id": "w.tc.label.burg.470",
+      "text": "Uvrel-Duzelvrelsk",
+      "x": 573.3,
+      "y": 303,
+      "kind": "burg",
+      "rank": 3.414,
+      "stateId": 4,
+      "burgId": 470
+    },
+    {
+      "id": "w.tc.label.burg.195",
+      "text": "Oppidum Sexti",
+      "x": 592.1,
+      "y": 203.1,
+      "kind": "burg",
+      "rank": 3.409,
+      "stateId": 21,
+      "burgId": 195
+    },
+    {
+      "id": "w.tc.label.burg.103",
+      "text": "Oppidum Octavium",
+      "x": 659.8,
+      "y": 303.9,
+      "kind": "burg",
+      "rank": 3.385,
+      "stateId": 21,
+      "burgId": 103
+    },
+    {
+      "id": "w.tc.label.burg.416",
+      "text": "Lakubrhun",
+      "x": 823,
+      "y": 359.7,
+      "kind": "burg",
+      "rank": 3.342,
+      "stateId": 15,
+      "burgId": 416
+    },
+    {
+      "id": "w.tc.label.burg.230",
+      "text": "Geoffreysby",
+      "x": 543.3,
+      "y": 287,
+      "kind": "burg",
+      "rank": 3.315,
+      "stateId": 5,
+      "burgId": 230
+    },
+    {
+      "id": "w.tc.label.burg.286",
+      "text": "Castellum Flavum",
+      "x": 612.4,
+      "y": 269.4,
+      "kind": "burg",
+      "rank": 3.29,
+      "stateId": 4,
+      "burgId": 286
+    },
+    {
+      "id": "w.tc.label.burg.310",
+      "text": "Forum Regulum",
+      "x": 636,
+      "y": 253.9,
+      "kind": "burg",
+      "rank": 3.285,
+      "stateId": 21,
+      "burgId": 310
+    },
+    {
+      "id": "w.tc.label.burg.158",
+      "text": "Bachortum Annun",
+      "x": 106.2,
+      "y": 271,
+      "kind": "burg",
+      "rank": 3.238,
+      "stateId": 17,
+      "burgId": 158
+    },
+    {
+      "id": "w.tc.label.burg.30",
+      "text": "Duzelvrelsk",
+      "x": 579.5,
+      "y": 311.1,
+      "kind": "burg",
+      "rank": 3.224,
+      "stateId": 4,
+      "burgId": 30
+    },
+    {
+      "id": "w.tc.label.burg.160",
+      "text": "Caput Quernum",
+      "x": 590.9,
+      "y": 141.9,
+      "kind": "burg",
+      "rank": 3.19,
+      "stateId": 21,
+      "burgId": 160
+    },
+    {
+      "id": "w.tc.label.burg.97",
+      "text": "Bedeworth",
+      "x": 170.5,
+      "y": 654.4,
+      "kind": "burg",
+      "rank": 3.164,
+      "stateId": 19,
+      "burgId": 97
+    },
+    {
+      "id": "w.tc.label.burg.222",
+      "text": "Laisix",
+      "x": 622.8,
+      "y": 739.3,
+      "kind": "burg",
+      "rank": 3.15,
+      "stateId": 13,
+      "burgId": 222
+    },
+    {
+      "id": "w.tc.label.burg.345",
+      "text": "Selvafonda",
+      "x": 78.3,
+      "y": 523.8,
+      "kind": "burg",
+      "rank": 3.144,
+      "stateId": 18,
+      "burgId": 345
+    },
+    {
+      "id": "w.tc.label.burg.508",
+      "text": "Woolwick",
+      "x": 341.2,
+      "y": 383.4,
+      "kind": "burg",
+      "rank": 3.142,
+      "stateId": 6,
+      "burgId": 508
+    },
+    {
+      "id": "w.tc.label.burg.141",
+      "text": "Thelvrith",
+      "x": 545.2,
+      "y": 405.2,
+      "kind": "burg",
+      "rank": 3.136,
+      "stateId": 5,
+      "burgId": 141
+    },
+    {
+      "id": "w.tc.label.burg.485",
+      "text": "Rakunkrakh",
+      "x": 582,
+      "y": 548,
+      "kind": "burg",
+      "rank": 3.096,
+      "stateId": 3,
+      "burgId": 485
+    },
+    {
+      "id": "w.tc.label.burg.359",
+      "text": "Flinton",
+      "x": 188,
+      "y": 639.1,
+      "kind": "burg",
+      "rank": 3.084,
+      "stateId": 19,
+      "burgId": 359
+    },
+    {
+      "id": "w.tc.label.burg.455",
+      "text": "Earnpool",
+      "x": 176.3,
+      "y": 648.5,
+      "kind": "burg",
+      "rank": 3.065,
+      "stateId": 19,
+      "burgId": 455
+    },
+    {
+      "id": "w.tc.label.burg.269",
+      "text": "Ventosus Sinus",
+      "x": 607.1,
+      "y": 290.8,
+      "kind": "burg",
+      "rank": 3.033,
+      "stateId": 4,
+      "burgId": 269
+    },
+    {
+      "id": "w.tc.label.burg.441",
+      "text": "Linfield",
+      "x": 42.9,
+      "y": 182.3,
+      "kind": "burg",
+      "rank": 3.033,
+      "stateId": 20,
+      "burgId": 441
+    },
+    {
+      "id": "w.tc.label.burg.448",
+      "text": "Olddune",
+      "x": 426.5,
+      "y": 646,
+      "kind": "burg",
+      "rank": 3.023,
+      "stateId": 5,
+      "burgId": 448
+    },
+    {
+      "id": "w.tc.label.burg.487",
+      "text": "Oppidum Novum",
+      "x": 661.2,
+      "y": 183.6,
+      "kind": "burg",
+      "rank": 3.022,
+      "stateId": 21,
+      "burgId": 487
+    },
+    {
+      "id": "w.tc.label.burg.301",
+      "text": "Gobel Sereg",
+      "x": 179,
+      "y": 262.7,
+      "kind": "burg",
+      "rank": 3.019,
+      "stateId": 17,
+      "burgId": 301
+    },
+    {
+      "id": "w.tc.label.burg.215",
+      "text": "Vildeng",
+      "x": 20.9,
+      "y": 370.9,
+      "kind": "burg",
+      "rank": 3.009,
+      "stateId": 10,
+      "burgId": 215
+    },
+    {
+      "id": "w.tc.label.burg.374",
+      "text": "Frassineto",
+      "x": 74.1,
+      "y": 546.6,
+      "kind": "burg",
+      "rank": 2.995,
+      "stateId": 18,
+      "burgId": 374
+    },
+    {
+      "id": "w.tc.label.burg.80",
+      "text": "Darkdune",
+      "x": 172.5,
+      "y": 651.7,
+      "kind": "burg",
+      "rank": 2.988,
+      "stateId": 19,
+      "burgId": 80
+    },
+    {
+      "id": "w.tc.label.burg.76",
+      "text": "Bitterhold",
+      "x": 599,
+      "y": 642.1,
+      "kind": "burg",
+      "rank": 2.985,
+      "stateId": 13,
+      "burgId": 76
+    },
+    {
+      "id": "w.tc.label.burg.389",
+      "text": "Norgholt",
+      "x": 77.2,
+      "y": 306,
+      "kind": "burg",
+      "rank": 2.91,
+      "stateId": 10,
+      "burgId": 389
+    },
+    {
+      "id": "w.tc.label.burg.377",
+      "text": "Maflant",
+      "x": 162.8,
+      "y": 253.2,
+      "kind": "burg",
+      "rank": 2.891,
+      "stateId": 17,
+      "burgId": 377
+    },
+    {
+      "id": "w.tc.label.burg.270",
+      "text": "Eikvikholt",
+      "x": 50.2,
+      "y": 478.2,
+      "kind": "burg",
+      "rank": 2.855,
+      "stateId": 18,
+      "burgId": 270
+    },
+    {
+      "id": "w.tc.label.burg.166",
+      "text": "Gorzukgoi",
+      "x": 821,
+      "y": 531.3,
+      "kind": "burg",
+      "rank": 2.844,
+      "stateId": 12,
+      "burgId": 166
+    },
+    {
+      "id": "w.tc.label.burg.42",
+      "text": "Vindrjod",
+      "x": 16.4,
+      "y": 209.4,
+      "kind": "burg",
+      "rank": 2.835,
+      "stateId": 14,
+      "burgId": 42
+    },
+    {
+      "id": "w.tc.label.burg.395",
+      "text": "Offingley",
+      "x": 88.5,
+      "y": 124,
+      "kind": "burg",
+      "rank": 2.809,
+      "stateId": 14,
+      "burgId": 395
+    },
+    {
+      "id": "w.tc.label.burg.241",
+      "text": "Humphreyby",
+      "x": 320.9,
+      "y": 420.2,
+      "kind": "burg",
+      "rank": 2.806,
+      "stateId": 6,
+      "burgId": 241
+    },
+    {
+      "id": "w.tc.label.burg.504",
+      "text": "Honeycrest",
+      "x": 172.9,
+      "y": 678.9,
+      "kind": "burg",
+      "rank": 2.801,
+      "stateId": 19,
+      "burgId": 504
+    },
+    {
+      "id": "w.tc.label.burg.49",
+      "text": "Melumelyn",
+      "x": 588.3,
+      "y": 474.3,
+      "kind": "burg",
+      "rank": 2.788,
+      "stateId": 16,
+      "burgId": 49
+    },
+    {
+      "id": "w.tc.label.burg.280",
+      "text": "Arbagh",
+      "x": 712.9,
+      "y": 670.1,
+      "kind": "burg",
+      "rank": 2.787,
+      "stateId": 3,
+      "burgId": 280
+    },
+    {
+      "id": "w.tc.label.burg.265",
+      "text": "Bolga-Goi",
+      "x": 833.4,
+      "y": 579.8,
+      "kind": "burg",
+      "rank": 2.765,
+      "stateId": 12,
+      "burgId": 265
+    },
+    {
+      "id": "w.tc.label.burg.64",
+      "text": "Haghampton",
+      "x": 300.8,
+      "y": 607,
+      "kind": "burg",
+      "rank": 2.762,
+      "stateId": 5,
+      "burgId": 64
+    },
+    {
+      "id": "w.tc.label.burg.347",
+      "text": "Cerdicsmark",
+      "x": 34.3,
+      "y": 172.3,
+      "kind": "burg",
+      "rank": 2.725,
+      "stateId": 20,
+      "burgId": 347
+    },
+    {
+      "id": "w.tc.label.burg.161",
+      "text": "Kargukgrat",
+      "x": 805.9,
+      "y": 469.4,
+      "kind": "burg",
+      "rank": 2.722,
+      "stateId": 3,
+      "burgId": 161
+    },
+    {
+      "id": "w.tc.label.burg.456",
+      "text": "Rhevaq",
+      "x": 636.9,
+      "y": 816.9,
+      "kind": "burg",
+      "rank": 2.685,
+      "stateId": 13,
+      "burgId": 456
+    },
+    {
+      "id": "w.tc.label.burg.369",
+      "text": "Nolholt",
+      "x": 48.7,
+      "y": 260.8,
+      "kind": "burg",
+      "rank": 2.664,
+      "stateId": 10,
+      "burgId": 369
+    },
+    {
+      "id": "w.tc.label.burg.69",
+      "text": "Crabanridh",
+      "x": 158.6,
+      "y": 243.4,
+      "kind": "burg",
+      "rank": 2.654,
+      "stateId": 17,
+      "burgId": 69
+    },
+    {
+      "id": "w.tc.label.burg.247",
+      "text": "Municipium Manium",
+      "x": 604.9,
+      "y": 247.6,
+      "kind": "burg",
+      "rank": 2.653,
+      "stateId": 4,
+      "burgId": 247
+    },
+    {
+      "id": "w.tc.label.burg.268",
+      "text": "Dimhole",
+      "x": 337.5,
+      "y": 395.4,
+      "kind": "burg",
+      "rank": 2.643,
+      "stateId": 6,
+      "burgId": 268
+    },
+    {
+      "id": "w.tc.label.burg.178",
+      "text": "Flaviacum",
+      "x": 600,
+      "y": 188.4,
+      "kind": "burg",
+      "rank": 2.623,
+      "stateId": 21,
+      "burgId": 178
+    },
+    {
+      "id": "w.tc.label.burg.509",
+      "text": "Kenelm's Vineyard",
+      "x": 346.9,
+      "y": 413.2,
+      "kind": "burg",
+      "rank": 2.62,
+      "stateId": 6,
+      "burgId": 509
+    },
+    {
+      "id": "w.tc.label.burg.100",
+      "text": "Selvetta Fonda",
+      "x": 97.9,
+      "y": 457,
+      "kind": "burg",
+      "rank": 2.611,
+      "stateId": 23,
+      "burgId": 100
+    },
+    {
+      "id": "w.tc.label.burg.57",
+      "text": "Luzenorn",
+      "x": 578,
+      "y": 349.7,
+      "kind": "burg",
+      "rank": 2.608,
+      "stateId": 4,
+      "burgId": 57
+    },
+    {
+      "id": "w.tc.label.burg.284",
+      "text": "Ossingley",
+      "x": 546.9,
+      "y": 272.5,
+      "kind": "burg",
+      "rank": 2.577,
+      "stateId": 5,
+      "burgId": 284
+    },
+    {
+      "id": "w.tc.label.burg.127",
+      "text": "Mtaa wa Bandari",
+      "x": 657.2,
+      "y": 459.1,
+      "kind": "burg",
+      "rank": 2.55,
+      "stateId": 7,
+      "burgId": 127
+    },
+    {
+      "id": "w.tc.label.burg.385",
+      "text": "Hirsh Al Aswad",
+      "x": 738,
+      "y": 448.9,
+      "kind": "burg",
+      "rank": 2.526,
+      "stateId": 7,
+      "burgId": 385
+    },
+    {
+      "id": "w.tc.label.burg.499",
+      "text": "Madinat Al Majd",
+      "x": 714.9,
+      "y": 489.1,
+      "kind": "burg",
+      "rank": 2.499,
+      "stateId": 7,
+      "burgId": 499
+    },
+    {
+      "id": "w.tc.label.burg.34",
+      "text": "Iaubar",
+      "x": 148.8,
+      "y": 337.6,
+      "kind": "burg",
+      "rank": 2.495,
+      "stateId": 11,
+      "burgId": 34
+    },
+    {
+      "id": "w.tc.label.burg.524",
+      "text": "Balonith",
+      "x": 592.6,
+      "y": 480.8,
+      "kind": "burg",
+      "rank": 2.492,
+      "stateId": 16,
+      "burgId": 524
+    },
+    {
+      "id": "w.tc.label.burg.266",
+      "text": "Sigebertston",
+      "x": 303.1,
+      "y": 414.9,
+      "kind": "burg",
+      "rank": 2.427,
+      "stateId": 6,
+      "burgId": 266
+    },
+    {
+      "id": "w.tc.label.burg.305",
+      "text": "Grupzorn",
+      "x": 557.6,
+      "y": 428.6,
+      "kind": "burg",
+      "rank": 2.423,
+      "stateId": 5,
+      "burgId": 305
+    },
+    {
+      "id": "w.tc.label.burg.238",
+      "text": "Betuletum",
+      "x": 661.3,
+      "y": 319,
+      "kind": "burg",
+      "rank": 2.419,
+      "stateId": 21,
+      "burgId": 238
+    },
+    {
+      "id": "w.tc.label.burg.420",
+      "text": "Castellum Ovium",
+      "x": 618.8,
+      "y": 220.5,
+      "kind": "burg",
+      "rank": 2.408,
+      "stateId": 21,
+      "burgId": 420
+    },
+    {
+      "id": "w.tc.label.burg.236",
+      "text": "Gobel Annun",
+      "x": 197.6,
+      "y": 136.6,
+      "kind": "burg",
+      "rank": 2.376,
+      "stateId": 9,
+      "burgId": 236
+    },
+    {
+      "id": "w.tc.label.burg.220",
+      "text": "Strongshaw",
+      "x": 535.3,
+      "y": 269.2,
+      "kind": "burg",
+      "rank": 2.336,
+      "stateId": 5,
+      "burgId": 220
+    },
+    {
+      "id": "w.tc.label.burg.29",
+      "text": "Vithkrahnirhof",
+      "x": 615.6,
+      "y": 325.3,
+      "kind": "burg",
+      "rank": 2.315,
+      "stateId": 4,
+      "burgId": 29
+    },
+    {
+      "id": "w.tc.label.burg.481",
+      "text": "Bitterhaven",
+      "x": 341.5,
+      "y": 423.9,
+      "kind": "burg",
+      "rank": 2.306,
+      "stateId": 5,
+      "burgId": 481
+    },
+    {
+      "id": "w.tc.label.burg.137",
+      "text": "Gilbertswall",
+      "x": 623.9,
+      "y": 660.3,
+      "kind": "burg",
+      "rank": 2.284,
+      "stateId": 13,
+      "burgId": 137
+    },
+    {
+      "id": "w.tc.label.burg.430",
+      "text": "Thomashaven",
+      "x": 305.7,
+      "y": 396.6,
+      "kind": "burg",
+      "rank": 2.253,
+      "stateId": 6,
+      "burgId": 430
+    },
+    {
+      "id": "w.tc.label.burg.334",
+      "text": "Gothubagh",
+      "x": 813.6,
+      "y": 561.2,
+      "kind": "burg",
+      "rank": 2.249,
+      "stateId": 3,
+      "burgId": 334
+    },
+    {
+      "id": "w.tc.label.burg.32",
+      "text": "Oppidum Drusi",
+      "x": 663,
+      "y": 177.5,
+      "kind": "burg",
+      "rank": 2.248,
+      "stateId": 21,
+      "burgId": 32
+    },
+    {
+      "id": "w.tc.label.burg.53",
+      "text": "Velfroth",
+      "x": 54.1,
+      "y": 472.6,
+      "kind": "burg",
+      "rank": 2.238,
+      "stateId": 18,
+      "burgId": 53
+    },
+    {
+      "id": "w.tc.label.burg.506",
+      "text": "Ad Paludem",
+      "x": 679.5,
+      "y": 227,
+      "kind": "burg",
+      "rank": 2.209,
+      "stateId": 21,
+      "burgId": 506
+    },
+    {
+      "id": "w.tc.label.burg.313",
+      "text": "Municipium Novum",
+      "x": 713.1,
+      "y": 353.4,
+      "kind": "burg",
+      "rank": 2.207,
+      "stateId": 7,
+      "burgId": 313
+    },
+    {
+      "id": "w.tc.label.burg.468",
+      "text": "Kurgash-Goi",
+      "x": 716.7,
+      "y": 658.9,
+      "kind": "burg",
+      "rank": 2.178,
+      "stateId": 3,
+      "burgId": 468
+    },
+    {
+      "id": "w.tc.label.burg.332",
+      "text": "Blackwood",
+      "x": 339.5,
+      "y": 468.5,
+      "kind": "burg",
+      "rank": 2.152,
+      "stateId": 5,
+      "burgId": 332
+    },
+    {
+      "id": "w.tc.label.burg.246",
+      "text": "Khagrashum",
+      "x": 797.6,
+      "y": 590,
+      "kind": "burg",
+      "rank": 2.145,
+      "stateId": 3,
+      "burgId": 246
+    },
+    {
+      "id": "w.tc.label.burg.62",
+      "text": "Durabagh",
+      "x": 827.7,
+      "y": 434.3,
+      "kind": "burg",
+      "rank": 2.131,
+      "stateId": 12,
+      "burgId": 62
+    },
+    {
+      "id": "w.tc.label.burg.378",
+      "text": "Herdfield",
+      "x": 521.3,
+      "y": 298,
+      "kind": "burg",
+      "rank": 2.13,
+      "stateId": 5,
+      "burgId": 378
+    },
+    {
+      "id": "w.tc.label.burg.60",
+      "text": "Alafgarth",
+      "x": 156.1,
+      "y": 229,
+      "kind": "burg",
+      "rank": 2.113,
+      "stateId": 17,
+      "burgId": 60
+    },
+    {
+      "id": "w.tc.label.burg.208",
+      "text": "Gulvald",
+      "x": 24.2,
+      "y": 441.6,
+      "kind": "burg",
+      "rank": 2.067,
+      "stateId": 18,
+      "burgId": 208
+    },
+    {
+      "id": "w.tc.label.burg.515",
+      "text": "Kolzivareth",
+      "x": 576.8,
+      "y": 333.3,
+      "kind": "burg",
+      "rank": 2.044,
+      "stateId": 4,
+      "burgId": 515
+    },
+    {
+      "id": "w.tc.label.burg.363",
+      "text": "Vadbagh",
+      "x": 763.7,
+      "y": 685.1,
+      "kind": "burg",
+      "rank": 2.04,
+      "stateId": 3,
+      "burgId": 363
+    },
+    {
+      "id": "w.tc.label.burg.43",
+      "text": "Enzanauth",
+      "x": 622.1,
+      "y": 414.1,
+      "kind": "burg",
+      "rank": 2.025,
+      "stateId": 16,
+      "burgId": 43
+    },
+    {
+      "id": "w.tc.label.burg.364",
+      "text": "New Island",
+      "x": 53.4,
+      "y": 220.6,
+      "kind": "burg",
+      "rank": 1.985,
+      "stateId": 14,
+      "burgId": 364
+    },
+    {
+      "id": "w.tc.label.burg.159",
+      "text": "Whitdune",
+      "x": 559.2,
+      "y": 611.1,
+      "kind": "burg",
+      "rank": 1.982,
+      "stateId": 13,
+      "burgId": 159
+    },
+    {
+      "id": "w.tc.label.burg.453",
+      "text": "Isola",
+      "x": 53,
+      "y": 547.6,
+      "kind": "burg",
+      "rank": 1.977,
+      "stateId": 18,
+      "burgId": 453
+    },
+    {
+      "id": "w.tc.label.burg.525",
+      "text": "Ushlakh",
+      "x": 824.7,
+      "y": 702.5,
+      "kind": "burg",
+      "rank": 1.975,
+      "stateId": 3,
+      "burgId": 525
+    },
+    {
+      "id": "w.tc.label.burg.283",
+      "text": "Lant Annun",
+      "x": 126.3,
+      "y": 196.9,
+      "kind": "burg",
+      "rank": 1.945,
+      "stateId": 17,
+      "burgId": 283
+    },
+    {
+      "id": "w.tc.label.burg.118",
+      "text": "Gatini",
+      "x": 614.6,
+      "y": 463.3,
+      "kind": "burg",
+      "rank": 1.939,
+      "stateId": 16,
+      "burgId": 118
+    },
+    {
+      "id": "w.tc.label.burg.534",
+      "text": "Island",
+      "x": 77.1,
+      "y": 117,
+      "kind": "burg",
+      "rank": 1.918,
+      "stateId": 14,
+      "burgId": 534
+    },
+    {
+      "id": "w.tc.label.burg.401",
+      "text": "Ushram",
+      "x": 758.2,
+      "y": 610.4,
+      "kind": "burg",
+      "rank": 1.912,
+      "stateId": 3,
+      "burgId": 401
+    },
+    {
+      "id": "w.tc.label.burg.172",
+      "text": "Villaromito",
+      "x": 90.5,
+      "y": 496,
+      "kind": "burg",
+      "rank": 1.899,
+      "stateId": 18,
+      "burgId": 172
+    },
+    {
+      "id": "w.tc.label.burg.496",
+      "text": "Pikrash",
+      "x": 864.3,
+      "y": 441,
+      "kind": "burg",
+      "rank": 1.842,
+      "stateId": 12,
+      "burgId": 496
+    },
+    {
+      "id": "w.tc.label.burg.366",
+      "text": "Rakunakh",
+      "x": 593.2,
+      "y": 617.1,
+      "kind": "burg",
+      "rank": 1.829,
+      "stateId": 13,
+      "burgId": 366
+    },
+    {
+      "id": "w.tc.label.burg.234",
+      "text": "Wingdale",
+      "x": 198.2,
+      "y": 649,
+      "kind": "burg",
+      "rank": 1.827,
+      "stateId": 19,
+      "burgId": 234
+    },
+    {
+      "id": "w.tc.label.burg.273",
+      "text": "Nynlund",
+      "x": 16.9,
+      "y": 220.1,
+      "kind": "burg",
+      "rank": 1.82,
+      "stateId": 14,
+      "burgId": 273
+    },
+    {
+      "id": "w.tc.label.burg.467",
+      "text": "Tigbol",
+      "x": 46.6,
+      "y": 356.2,
+      "kind": "burg",
+      "rank": 1.819,
+      "stateId": 10,
+      "burgId": 467
+    },
+    {
+      "id": "w.tc.label.burg.375",
+      "text": "Paolano",
+      "x": 91.3,
+      "y": 573.5,
+      "kind": "burg",
+      "rank": 1.8,
+      "stateId": 18,
+      "burgId": 375
+    },
+    {
+      "id": "w.tc.label.burg.292",
+      "text": "Narwenfalas",
+      "x": 94.3,
+      "y": 294.7,
+      "kind": "burg",
+      "rank": 1.77,
+      "stateId": 17,
+      "burgId": 292
+    },
+    {
+      "id": "w.tc.label.burg.404",
+      "text": "Sandley",
+      "x": 137.8,
+      "y": 692.2,
+      "kind": "burg",
+      "rank": 1.759,
+      "stateId": 8,
+      "burgId": 404
+    },
+    {
+      "id": "w.tc.label.burg.99",
+      "text": "Earncote",
+      "x": 321.9,
+      "y": 483,
+      "kind": "burg",
+      "rank": 1.729,
+      "stateId": 5,
+      "burgId": 99
+    },
+    {
+      "id": "w.tc.label.burg.190",
+      "text": "Niger Scopulus",
+      "x": 627.5,
+      "y": 209.5,
+      "kind": "burg",
+      "rank": 1.725,
+      "stateId": 21,
+      "burgId": 190
+    },
+    {
+      "id": "w.tc.label.burg.200",
+      "text": "West Crag",
+      "x": 69.5,
+      "y": 225.9,
+      "kind": "burg",
+      "rank": 1.725,
+      "stateId": 17,
+      "burgId": 200
+    },
+    {
+      "id": "w.tc.label.burg.81",
+      "text": "Linvar",
+      "x": 175,
+      "y": 134.4,
+      "kind": "burg",
+      "rank": 1.721,
+      "stateId": 17,
+      "burgId": 81
+    },
+    {
+      "id": "w.tc.label.burg.229",
+      "text": "Skrimnakh",
+      "x": 852.1,
+      "y": 536.8,
+      "kind": "burg",
+      "rank": 1.698,
+      "stateId": 12,
+      "burgId": 229
+    },
+    {
+      "id": "w.tc.label.burg.164",
+      "text": "Robertano",
+      "x": 97.6,
+      "y": 587.1,
+      "kind": "burg",
+      "rank": 1.661,
+      "stateId": 18,
+      "burgId": 164
+    },
+    {
+      "id": "w.tc.label.burg.394",
+      "text": "Nakhlugdur",
+      "x": 831.1,
+      "y": 647.6,
+      "kind": "burg",
+      "rank": 1.661,
+      "stateId": 12,
+      "burgId": 394
+    },
+    {
+      "id": "w.tc.label.burg.402",
+      "text": "Tig Sumarholt",
+      "x": 82.3,
+      "y": 406.6,
+      "kind": "burg",
+      "rank": 1.657,
+      "stateId": 23,
+      "burgId": 402
+    },
+    {
+      "id": "w.tc.label.burg.365",
+      "text": "Ithgupind",
+      "x": 634,
+      "y": 547.1,
+      "kind": "burg",
+      "rank": 1.652,
+      "stateId": 3,
+      "burgId": 365
+    },
+    {
+      "id": "w.tc.label.burg.433",
+      "text": "North Geoffreysby",
+      "x": 541.7,
+      "y": 277.6,
+      "kind": "burg",
+      "rank": 1.648,
+      "stateId": 5,
+      "burgId": 433
+    },
+    {
+      "id": "w.tc.label.burg.113",
+      "text": "Sandby",
+      "x": 561.4,
+      "y": 603.1,
+      "kind": "burg",
+      "rank": 1.64,
+      "stateId": 13,
+      "burgId": 113
+    },
+    {
+      "id": "w.tc.label.burg.55",
+      "text": "Athrad Laeriel",
+      "x": 176.3,
+      "y": 215.5,
+      "kind": "burg",
+      "rank": 1.637,
+      "stateId": 17,
+      "burgId": 55
+    },
+    {
+      "id": "w.tc.label.burg.167",
+      "text": "Beechley",
+      "x": 166.1,
+      "y": 130.3,
+      "kind": "burg",
+      "rank": 1.619,
+      "stateId": 17,
+      "burgId": 167
+    },
+    {
+      "id": "w.tc.label.burg.205",
+      "text": "Tham Dithen",
+      "x": 131.2,
+      "y": 303.6,
+      "kind": "burg",
+      "rank": 1.617,
+      "stateId": 17,
+      "burgId": 205
+    },
+    {
+      "id": "w.tc.label.burg.275",
+      "text": "Oakworth",
+      "x": 435,
+      "y": 644.1,
+      "kind": "burg",
+      "rank": 1.616,
+      "stateId": 5,
+      "burgId": 275
+    },
+    {
+      "id": "w.tc.label.burg.155",
+      "text": "Leofrichome",
+      "x": 143.1,
+      "y": 695.1,
+      "kind": "burg",
+      "rank": 1.602,
+      "stateId": 8,
+      "burgId": 155
+    },
+    {
+      "id": "w.tc.label.burg.257",
+      "text": "Naith Curunis",
+      "x": 99.1,
+      "y": 298.1,
+      "kind": "burg",
+      "rank": 1.602,
+      "stateId": 17,
+      "burgId": 257
+    },
+    {
+      "id": "w.tc.label.burg.24",
+      "text": "Bar Lebentol",
+      "x": 119.3,
+      "y": 245.7,
+      "kind": "burg",
+      "rank": 1.577,
+      "stateId": 17,
+      "burgId": 24
+    },
+    {
+      "id": "w.tc.label.burg.340",
+      "text": "Yazganakh",
+      "x": 838.2,
+      "y": 299.5,
+      "kind": "burg",
+      "rank": 1.565,
+      "stateId": 15,
+      "burgId": 340
+    },
+    {
+      "id": "w.tc.label.burg.439",
+      "text": "Ezraxisezh",
+      "x": 569.7,
+      "y": 350.4,
+      "kind": "burg",
+      "rank": 1.548,
+      "stateId": 4,
+      "burgId": 439
+    },
+    {
+      "id": "w.tc.label.burg.475",
+      "text": "Nakhub",
+      "x": 717.6,
+      "y": 641.3,
+      "kind": "burg",
+      "rank": 1.548,
+      "stateId": 3,
+      "burgId": 475
+    },
+    {
+      "id": "w.tc.label.burg.77",
+      "text": "Elbaldspear",
+      "x": 68.8,
+      "y": 129.4,
+      "kind": "burg",
+      "rank": 1.544,
+      "stateId": 14,
+      "burgId": 77
+    },
+    {
+      "id": "w.tc.label.burg.48",
+      "text": "Beacon",
+      "x": 605.1,
+      "y": 688.6,
+      "kind": "burg",
+      "rank": 1.537,
+      "stateId": 13,
+      "burgId": 48
+    },
+    {
+      "id": "w.tc.label.burg.386",
+      "text": "Skozhnakh",
+      "x": 821.2,
+      "y": 731.1,
+      "kind": "burg",
+      "rank": 1.508,
+      "stateId": 3,
+      "burgId": 386
+    },
+    {
+      "id": "w.tc.label.burg.94",
+      "text": "Iugum Longum",
+      "x": 655.8,
+      "y": 238.1,
+      "kind": "burg",
+      "rank": 1.491,
+      "stateId": 21,
+      "burgId": 94
+    },
+    {
+      "id": "w.tc.label.burg.454",
+      "text": "Drusanum",
+      "x": 637.8,
+      "y": 294.9,
+      "kind": "burg",
+      "rank": 1.48,
+      "stateId": 4,
+      "burgId": 454
+    },
+    {
+      "id": "w.tc.label.burg.33",
+      "text": "Rocca Inferiore",
+      "x": 93.8,
+      "y": 578.8,
+      "kind": "burg",
+      "rank": 1.47,
+      "stateId": 18,
+      "burgId": 33
+    },
+    {
+      "id": "w.tc.label.burg.341",
+      "text": "Kolzivarum",
+      "x": 562.1,
+      "y": 421.5,
+      "kind": "burg",
+      "rank": 1.465,
+      "stateId": 5,
+      "burgId": 341
+    },
+    {
+      "id": "w.tc.label.burg.330",
+      "text": "Uldrimarezh",
+      "x": 572.3,
+      "y": 336.4,
+      "kind": "burg",
+      "rank": 1.456,
+      "stateId": 4,
+      "burgId": 330
+    },
+    {
+      "id": "w.tc.label.burg.79",
+      "text": "Al Ghutah",
+      "x": 768.6,
+      "y": 516.6,
+      "kind": "burg",
+      "rank": 1.447,
+      "stateId": 1,
+      "burgId": 79
+    },
+    {
+      "id": "w.tc.label.burg.405",
+      "text": "Giuseppano",
+      "x": 91.7,
+      "y": 540.7,
+      "kind": "burg",
+      "rank": 1.436,
+      "stateId": 18,
+      "burgId": 405
+    },
+    {
+      "id": "w.tc.label.burg.315",
+      "text": "Elmbridge",
+      "x": 129.3,
+      "y": 137.3,
+      "kind": "burg",
+      "rank": 1.431,
+      "stateId": 14,
+      "burgId": 315
+    },
+    {
+      "id": "w.tc.label.burg.417",
+      "text": "Lowerey",
+      "x": 96.7,
+      "y": 150.9,
+      "kind": "burg",
+      "rank": 1.42,
+      "stateId": 14,
+      "burgId": 417
+    },
+    {
+      "id": "w.tc.label.burg.367",
+      "text": "Ufthurshog",
+      "x": 828.5,
+      "y": 350,
+      "kind": "burg",
+      "rank": 1.385,
+      "stateId": 15,
+      "burgId": 367
+    },
+    {
+      "id": "w.tc.label.burg.322",
+      "text": "Cicacum",
+      "x": 666.1,
+      "y": 181.6,
+      "kind": "burg",
+      "rank": 1.365,
+      "stateId": 21,
+      "burgId": 322
+    },
+    {
+      "id": "w.tc.label.burg.276",
+      "text": "Abu Hamza",
+      "x": 754.2,
+      "y": 489.5,
+      "kind": "burg",
+      "rank": 1.361,
+      "stateId": 1,
+      "burgId": 276
+    },
+    {
+      "id": "w.tc.label.burg.500",
+      "text": "Selva Angelo",
+      "x": 66.2,
+      "y": 508.3,
+      "kind": "burg",
+      "rank": 1.357,
+      "stateId": 18,
+      "burgId": 500
+    },
+    {
+      "id": "w.tc.label.burg.537",
+      "text": "Burby",
+      "x": 209.6,
+      "y": 627.6,
+      "kind": "burg",
+      "rank": 1.354,
+      "stateId": 19,
+      "burgId": 537
+    },
+    {
+      "id": "w.tc.label.burg.368",
+      "text": "Esgalvar",
+      "x": 211.3,
+      "y": 122,
+      "kind": "burg",
+      "rank": 1.351,
+      "stateId": 9,
+      "burgId": 368
+    },
+    {
+      "id": "w.tc.label.burg.150",
+      "text": "Villa Marciae",
+      "x": 682,
+      "y": 199.8,
+      "kind": "burg",
+      "rank": 1.321,
+      "stateId": 21,
+      "burgId": 150
+    },
+    {
+      "id": "w.tc.label.burg.149",
+      "text": "Holmham",
+      "x": 532.3,
+      "y": 259.1,
+      "kind": "burg",
+      "rank": 1.318,
+      "stateId": 5,
+      "burgId": 149
+    },
+    {
+      "id": "w.tc.label.burg.462",
+      "text": "Ifantdaur",
+      "x": 170.4,
+      "y": 259.8,
+      "kind": "burg",
+      "rank": 1.313,
+      "stateId": 17,
+      "burgId": 462
+    },
+    {
+      "id": "w.tc.label.burg.450",
+      "text": "Arnakh",
+      "x": 761.5,
+      "y": 697.3,
+      "kind": "burg",
+      "rank": 1.308,
+      "stateId": 3,
+      "burgId": 450
+    },
+    {
+      "id": "w.tc.label.burg.463",
+      "text": "Nathyra'ul",
+      "x": 627.9,
+      "y": 380,
+      "kind": "burg",
+      "rank": 1.3,
+      "stateId": 16,
+      "burgId": 463
+    },
+    {
+      "id": "w.tc.label.burg.498",
+      "text": "Hrundthorp",
+      "x": 51.2,
+      "y": 394.2,
+      "kind": "burg",
+      "rank": 1.299,
+      "stateId": 10,
+      "burgId": 498
+    },
+    {
+      "id": "w.tc.label.burg.474",
+      "text": "Crabanvar",
+      "x": 159,
+      "y": 289.4,
+      "kind": "burg",
+      "rank": 1.298,
+      "stateId": 17,
+      "burgId": 474
+    },
+    {
+      "id": "w.tc.label.burg.274",
+      "text": "Konde la Mlimau",
+      "x": 605.2,
+      "y": 536.6,
+      "kind": "burg",
+      "rank": 1.297,
+      "stateId": 3,
+      "burgId": 274
+    },
+    {
+      "id": "w.tc.label.burg.527",
+      "text": "Nakhushun",
+      "x": 638.8,
+      "y": 666.1,
+      "kind": "burg",
+      "rank": 1.294,
+      "stateId": 3,
+      "burgId": 527
+    },
+    {
+      "id": "w.tc.label.burg.337",
+      "text": "Bayt Al Raml",
+      "x": 727.9,
+      "y": 450.3,
+      "kind": "burg",
+      "rank": 1.283,
+      "stateId": 7,
+      "burgId": 337
+    },
+    {
+      "id": "w.tc.label.burg.392",
+      "text": "Lowstoke",
+      "x": 95.6,
+      "y": 88.2,
+      "kind": "burg",
+      "rank": 1.275,
+      "stateId": 14,
+      "burgId": 392
+    },
+    {
+      "id": "w.tc.label.burg.124",
+      "text": "Stodworth",
+      "x": 166.8,
+      "y": 669.5,
+      "kind": "burg",
+      "rank": 1.263,
+      "stateId": 19,
+      "burgId": 124
+    },
+    {
+      "id": "w.tc.label.burg.143",
+      "text": "Wolshore",
+      "x": 264.7,
+      "y": 618.7,
+      "kind": "burg",
+      "rank": 1.259,
+      "stateId": 5,
+      "burgId": 143
+    },
+    {
+      "id": "w.tc.label.burg.370",
+      "text": "Vrithum",
+      "x": 552.7,
+      "y": 378.4,
+      "kind": "burg",
+      "rank": 1.249,
+      "stateId": 5,
+      "burgId": 370
+    },
+    {
+      "id": "w.tc.label.burg.469",
+      "text": "Bonde",
+      "x": 621.4,
+      "y": 436.1,
+      "kind": "burg",
+      "rank": 1.241,
+      "stateId": 16,
+      "burgId": 469
+    },
+    {
+      "id": "w.tc.label.burg.397",
+      "text": "Flatshaw",
+      "x": 385,
+      "y": 433.1,
+      "kind": "burg",
+      "rank": 1.229,
+      "stateId": 5,
+      "burgId": 397
+    },
+    {
+      "id": "w.tc.label.burg.146",
+      "text": "Selvavetere",
+      "x": 107.7,
+      "y": 488.2,
+      "kind": "burg",
+      "rank": 1.215,
+      "stateId": 18,
+      "burgId": 146
+    },
+    {
+      "id": "w.tc.label.burg.54",
+      "text": "Thalkrhun",
+      "x": 810.7,
+      "y": 475.7,
+      "kind": "burg",
+      "rank": 1.212,
+      "stateId": 3,
+      "burgId": 54
+    },
+    {
+      "id": "w.tc.label.burg.478",
+      "text": "Bar Rusc",
+      "x": 138.5,
+      "y": 297.5,
+      "kind": "burg",
+      "rank": 1.21,
+      "stateId": 17,
+      "burgId": 478
+    },
+    {
+      "id": "w.tc.label.burg.490",
+      "text": "Lant Aranel",
+      "x": 123.9,
+      "y": 421.2,
+      "kind": "burg",
+      "rank": 1.209,
+      "stateId": 23,
+      "burgId": 490
+    },
+    {
+      "id": "w.tc.label.burg.307",
+      "text": "Eryn Gli",
+      "x": 137.1,
+      "y": 191.4,
+      "kind": "burg",
+      "rank": 1.204,
+      "stateId": 17,
+      "burgId": 307
+    },
+    {
+      "id": "w.tc.label.burg.520",
+      "text": "Godric's End",
+      "x": 370,
+      "y": 401.4,
+      "kind": "burg",
+      "rank": 1.202,
+      "stateId": 6,
+      "burgId": 520
+    },
+    {
+      "id": "w.tc.label.burg.163",
+      "text": "Plokub",
+      "x": 818.5,
+      "y": 344.1,
+      "kind": "burg",
+      "rank": 1.199,
+      "stateId": 15,
+      "burgId": 163
+    },
+    {
+      "id": "w.tc.label.burg.354",
+      "text": "Glubram",
+      "x": 606.5,
+      "y": 625.4,
+      "kind": "burg",
+      "rank": 1.192,
+      "stateId": 3,
+      "burgId": 354
+    },
+    {
+      "id": "w.tc.label.burg.189",
+      "text": "Cascina Verde",
+      "x": 106.5,
+      "y": 425.4,
+      "kind": "burg",
+      "rank": 1.182,
+      "stateId": 23,
+      "burgId": 189
+    },
+    {
+      "id": "w.tc.label.burg.114",
+      "text": "Eleonorasco",
+      "x": 88.8,
+      "y": 554.8,
+      "kind": "burg",
+      "rank": 1.171,
+      "stateId": 18,
+      "burgId": 114
+    },
+    {
+      "id": "w.tc.label.burg.91",
+      "text": "Melumelyn Nym",
+      "x": 575.3,
+      "y": 470,
+      "kind": "burg",
+      "rank": 1.169,
+      "stateId": 16,
+      "burgId": 91
+    },
+    {
+      "id": "w.tc.label.burg.187",
+      "text": "Edwy's Smithy",
+      "x": 192.9,
+      "y": 150.3,
+      "kind": "burg",
+      "rank": 1.161,
+      "stateId": 9,
+      "burgId": 187
+    },
+    {
+      "id": "w.tc.label.burg.376",
+      "text": "Ladysley",
+      "x": 637.7,
+      "y": 675.5,
+      "kind": "burg",
+      "rank": 1.156,
+      "stateId": 13,
+      "burgId": 376
+    },
+    {
+      "id": "w.tc.label.burg.491",
+      "text": "Nakhugom",
+      "x": 837,
+      "y": 428.4,
+      "kind": "burg",
+      "rank": 1.136,
+      "stateId": 12,
+      "burgId": 491
+    },
+    {
+      "id": "w.tc.label.burg.311",
+      "text": "Fovulziinkiin",
+      "x": 623.2,
+      "y": 341.5,
+      "kind": "burg",
+      "rank": 1.134,
+      "stateId": 4,
+      "burgId": 311
+    },
+    {
+      "id": "w.tc.label.burg.106",
+      "text": "Loneton",
+      "x": 148.4,
+      "y": 123.4,
+      "kind": "burg",
+      "rank": 1.133,
+      "stateId": 14,
+      "burgId": 106
+    },
+    {
+      "id": "w.tc.label.burg.388",
+      "text": "Gwedhielost Annun",
+      "x": 161.2,
+      "y": 196.8,
+      "kind": "burg",
+      "rank": 1.128,
+      "stateId": 17,
+      "burgId": 388
+    },
+    {
+      "id": "w.tc.label.burg.308",
+      "text": "Bar Nur",
+      "x": 136.9,
+      "y": 395.1,
+      "kind": "burg",
+      "rank": 1.125,
+      "stateId": 23,
+      "burgId": 308
+    },
+    {
+      "id": "w.tc.label.burg.447",
+      "text": "Whitfield",
+      "x": 176.1,
+      "y": 101.3,
+      "kind": "burg",
+      "rank": 1.121,
+      "stateId": 17,
+      "burgId": 447
+    },
+    {
+      "id": "w.tc.label.burg.289",
+      "text": "Crabanridh Dithen",
+      "x": 154.9,
+      "y": 242.9,
+      "kind": "burg",
+      "rank": 1.117,
+      "stateId": 17,
+      "burgId": 289
+    },
+    {
+      "id": "w.tc.label.burg.317",
+      "text": "Erynhad",
+      "x": 147.8,
+      "y": 234.1,
+      "kind": "burg",
+      "rank": 1.116,
+      "stateId": 17,
+      "burgId": 317
+    },
+    {
+      "id": "w.tc.label.burg.134",
+      "text": "Orabol",
+      "x": 24.6,
+      "y": 370.4,
+      "kind": "burg",
+      "rank": 1.113,
+      "stateId": 10,
+      "burgId": 134
+    },
+    {
+      "id": "w.tc.label.burg.482",
+      "text": "Ugradab",
+      "x": 791.9,
+      "y": 478,
+      "kind": "burg",
+      "rank": 1.113,
+      "stateId": 3,
+      "burgId": 482
+    },
+    {
+      "id": "w.tc.label.burg.225",
+      "text": "Tirgelum",
+      "x": 571.2,
+      "y": 468.5,
+      "kind": "burg",
+      "rank": 1.104,
+      "stateId": 16,
+      "burgId": 225
+    },
+    {
+      "id": "w.tc.label.burg.489",
+      "text": "Lionby",
+      "x": 164.6,
+      "y": 99.2,
+      "kind": "burg",
+      "rank": 1.1,
+      "stateId": 17,
+      "burgId": 489
+    },
+    {
+      "id": "w.tc.label.burg.526",
+      "text": "Fynthorp",
+      "x": 24.4,
+      "y": 287.2,
+      "kind": "burg",
+      "rank": 1.099,
+      "stateId": 10,
+      "burgId": 526
+    },
+    {
+      "id": "w.tc.label.burg.471",
+      "text": "Erynvar",
+      "x": 161.6,
+      "y": 176.8,
+      "kind": "burg",
+      "rank": 1.089,
+      "stateId": 17,
+      "burgId": 471
+    },
+    {
+      "id": "w.tc.label.burg.182",
+      "text": "Nuhad",
+      "x": 101.6,
+      "y": 261.4,
+      "kind": "burg",
+      "rank": 1.082,
+      "stateId": 17,
+      "burgId": 182
+    },
+    {
+      "id": "w.tc.label.burg.407",
+      "text": "Thiefstead",
+      "x": 597.4,
+      "y": 656.1,
+      "kind": "burg",
+      "rank": 1.075,
+      "stateId": 13,
+      "burgId": 407
+    },
+    {
+      "id": "w.tc.label.burg.88",
+      "text": "Lowhurst",
+      "x": 88.6,
+      "y": 136,
+      "kind": "burg",
+      "rank": 1.074,
+      "stateId": 14,
+      "burgId": 88
+    },
+    {
+      "id": "w.tc.label.burg.207",
+      "text": "Szov'ed",
+      "x": 705.1,
+      "y": 730.8,
+      "kind": "burg",
+      "rank": 1.068,
+      "stateId": 3,
+      "burgId": 207
+    },
+    {
+      "id": "w.tc.label.burg.393",
+      "text": "Geoffrey's Watch",
+      "x": 176.9,
+      "y": 85.6,
+      "kind": "burg",
+      "rank": 1.057,
+      "stateId": 17,
+      "burgId": 393
+    },
+    {
+      "id": "w.tc.label.burg.138",
+      "text": "Gwainhad",
+      "x": 197.6,
+      "y": 114.1,
+      "kind": "burg",
+      "rank": 1.053,
+      "stateId": 9,
+      "burgId": 138
+    },
+    {
+      "id": "w.tc.label.burg.174",
+      "text": "Izbat Saad",
+      "x": 701.4,
+      "y": 478.7,
+      "kind": "burg",
+      "rank": 1.053,
+      "stateId": 7,
+      "burgId": 174
+    },
+    {
+      "id": "w.tc.label.burg.179",
+      "text": "Hestvald",
+      "x": 66.5,
+      "y": 279.6,
+      "kind": "burg",
+      "rank": 1.053,
+      "stateId": 10,
+      "burgId": 179
+    },
+    {
+      "id": "w.tc.label.burg.61",
+      "text": "Bar Imrador",
+      "x": 163.8,
+      "y": 280.6,
+      "kind": "burg",
+      "rank": 1.046,
+      "stateId": 17,
+      "burgId": 61
+    },
+    {
+      "id": "w.tc.label.burg.194",
+      "text": "Hound's Green",
+      "x": 288.7,
+      "y": 615.1,
+      "kind": "burg",
+      "rank": 1.042,
+      "stateId": 5,
+      "burgId": 194
+    },
+    {
+      "id": "w.tc.label.burg.245",
+      "text": "Tig Ravnbrak",
+      "x": 14.8,
+      "y": 233.9,
+      "kind": "burg",
+      "rank": 1.036,
+      "stateId": 14,
+      "burgId": 245
+    },
+    {
+      "id": "w.tc.label.burg.227",
+      "text": "Haundrelnar",
+      "x": 595.1,
+      "y": 420.5,
+      "kind": "burg",
+      "rank": 1.032,
+      "stateId": 16,
+      "burgId": 227
+    },
+    {
+      "id": "w.tc.label.burg.188",
+      "text": "Ezhenirel",
+      "x": 577.3,
+      "y": 341.4,
+      "kind": "burg",
+      "rank": 1.017,
+      "stateId": 4,
+      "burgId": 188
+    },
+    {
+      "id": "w.tc.label.burg.287",
+      "text": "Bar Aerimlad",
+      "x": 145,
+      "y": 244.6,
+      "kind": "burg",
+      "rank": 1.016,
+      "stateId": 17,
+      "burgId": 287
+    },
+    {
+      "id": "w.tc.label.burg.240",
+      "text": "Szuzurezh",
+      "x": 551,
+      "y": 360.6,
+      "kind": "burg",
+      "rank": 1.006,
+      "stateId": 5,
+      "burgId": 240
+    },
+    {
+      "id": "w.tc.label.burg.480",
+      "text": "Vrexumarezh",
+      "x": 560.8,
+      "y": 342,
+      "kind": "burg",
+      "rank": 0.988,
+      "stateId": 4,
+      "burgId": 480
+    },
+    {
+      "id": "w.tc.label.burg.516",
+      "text": "Falk",
+      "x": 831.5,
+      "y": 623.4,
+      "kind": "burg",
+      "rank": 0.987,
+      "stateId": 12,
+      "burgId": 516
+    },
+    {
+      "id": "w.tc.label.burg.181",
+      "text": "Bradend",
+      "x": 203.3,
+      "y": 647.8,
+      "kind": "burg",
+      "rank": 0.984,
+      "stateId": 19,
+      "burgId": 181
+    },
+    {
+      "id": "w.tc.label.burg.72",
+      "text": "Tumulus Quernus",
+      "x": 587.5,
+      "y": 138,
+      "kind": "burg",
+      "rank": 0.98,
+      "stateId": 21,
+      "burgId": 72
+    },
+    {
+      "id": "w.tc.label.burg.521",
+      "text": "Ulfston",
+      "x": 145.1,
+      "y": 109.7,
+      "kind": "burg",
+      "rank": 0.98,
+      "stateId": 14,
+      "burgId": 521
+    },
+    {
+      "id": "w.tc.label.burg.351",
+      "text": "Edwinshome",
+      "x": 367.1,
+      "y": 448.7,
+      "kind": "burg",
+      "rank": 0.979,
+      "stateId": 5,
+      "burgId": 351
+    },
+    {
+      "id": "w.tc.label.burg.328",
+      "text": "Druzhaskarn",
+      "x": 558,
+      "y": 440.2,
+      "kind": "burg",
+      "rank": 0.975,
+      "stateId": 5,
+      "burgId": 328
+    },
+    {
+      "id": "w.tc.label.burg.226",
+      "text": "Berksand",
+      "x": 153.2,
+      "y": 70,
+      "kind": "burg",
+      "rank": 0.969,
+      "stateId": 14,
+      "burgId": 226
+    },
+    {
+      "id": "w.tc.label.burg.400",
+      "text": "Thiazakr",
+      "x": 32,
+      "y": 211,
+      "kind": "burg",
+      "rank": 0.968,
+      "stateId": 14,
+      "burgId": 400
+    },
+    {
+      "id": "w.tc.label.burg.361",
+      "text": "Betuletum Australe",
+      "x": 665.9,
+      "y": 356.3,
+      "kind": "burg",
+      "rank": 0.967,
+      "stateId": 16,
+      "burgId": 361
+    },
+    {
+      "id": "w.tc.label.burg.319",
+      "text": "Bearshaw",
+      "x": 293.5,
+      "y": 642.8,
+      "kind": "burg",
+      "rank": 0.955,
+      "stateId": 5,
+      "burgId": 319
+    },
+    {
+      "id": "w.tc.label.burg.147",
+      "text": "Loewras",
+      "x": 276.7,
+      "y": 110.1,
+      "kind": "burg",
+      "rank": 0.949,
+      "stateId": 9,
+      "burgId": 147
+    },
+    {
+      "id": "w.tc.label.burg.523",
+      "text": "Aquilaria",
+      "x": 673.6,
+      "y": 221.3,
+      "kind": "burg",
+      "rank": 0.948,
+      "stateId": 21,
+      "burgId": 523
+    },
+    {
+      "id": "w.tc.label.burg.52",
+      "text": "Villa Fabia",
+      "x": 631.2,
+      "y": 246.5,
+      "kind": "burg",
+      "rank": 0.946,
+      "stateId": 21,
+      "burgId": 52
+    },
+    {
+      "id": "w.tc.label.burg.320",
+      "text": "Ziruth",
+      "x": 563.5,
+      "y": 451,
+      "kind": "burg",
+      "rank": 0.94,
+      "stateId": 5,
+      "burgId": 320
+    },
+    {
+      "id": "w.tc.label.burg.391",
+      "text": "Flokhudab",
+      "x": 823.9,
+      "y": 434.2,
+      "kind": "burg",
+      "rank": 0.934,
+      "stateId": 12,
+      "burgId": 391
+    },
+    {
+      "id": "w.tc.label.burg.414",
+      "text": "Tig Vildeng",
+      "x": 15.9,
+      "y": 392.4,
+      "kind": "burg",
+      "rank": 0.934,
+      "stateId": 10,
+      "burgId": 414
+    },
+    {
+      "id": "w.tc.label.burg.102",
+      "text": "Falasghel",
+      "x": 600.4,
+      "y": 387.4,
+      "kind": "burg",
+      "rank": 0.933,
+      "stateId": 16,
+      "burgId": 102
+    },
+    {
+      "id": "w.tc.label.burg.425",
+      "text": "Anorbarad",
+      "x": 83.8,
+      "y": 291.5,
+      "kind": "burg",
+      "rank": 0.928,
+      "stateId": 17,
+      "burgId": 425
+    },
+    {
+      "id": "w.tc.label.burg.440",
+      "text": "Pagus Catonis",
+      "x": 607.8,
+      "y": 265.9,
+      "kind": "burg",
+      "rank": 0.927,
+      "stateId": 4,
+      "burgId": 440
+    },
+    {
+      "id": "w.tc.label.burg.476",
+      "text": "Zhuphaugh",
+      "x": 760.5,
+      "y": 678,
+      "kind": "burg",
+      "rank": 0.925,
+      "stateId": 3,
+      "burgId": 476
+    },
+    {
+      "id": "w.tc.label.burg.157",
+      "text": "Taleryn",
+      "x": 202.9,
+      "y": 383.5,
+      "kind": "burg",
+      "rank": 0.924,
+      "stateId": 2,
+      "burgId": 157
+    },
+    {
+      "id": "w.tc.label.burg.221",
+      "text": "Sorpnakh",
+      "x": 831,
+      "y": 594.2,
+      "kind": "burg",
+      "rank": 0.911,
+      "stateId": 12,
+      "burgId": 221
+    },
+    {
+      "id": "w.tc.label.burg.185",
+      "text": "Taurskar",
+      "x": 811.9,
+      "y": 332.9,
+      "kind": "burg",
+      "rank": 0.899,
+      "stateId": 15,
+      "burgId": 185
+    },
+    {
+      "id": "w.tc.label.burg.321",
+      "text": "Rukhush",
+      "x": 823.8,
+      "y": 385.7,
+      "kind": "burg",
+      "rank": 0.877,
+      "stateId": 15,
+      "burgId": 321
+    },
+    {
+      "id": "w.tc.label.burg.128",
+      "text": "Norg Uxgarth",
+      "x": 61.6,
+      "y": 276.4,
+      "kind": "burg",
+      "rank": 0.854,
+      "stateId": 10,
+      "burgId": 128
+    },
+    {
+      "id": "w.tc.label.burg.505",
+      "text": "Fishfall",
+      "x": 158.8,
+      "y": 701.6,
+      "kind": "burg",
+      "rank": 0.85,
+      "stateId": 8,
+      "burgId": 505
+    },
+    {
+      "id": "w.tc.label.burg.326",
+      "text": "Ugdushnakh",
+      "x": 821.3,
+      "y": 376,
+      "kind": "burg",
+      "rank": 0.835,
+      "stateId": 15,
+      "burgId": 326
+    },
+    {
+      "id": "w.tc.label.burg.512",
+      "text": "Vicus Metellus",
+      "x": 702.6,
+      "y": 350.1,
+      "kind": "burg",
+      "rank": 0.835,
+      "stateId": 7,
+      "burgId": 512
+    },
+    {
+      "id": "w.tc.label.burg.244",
+      "text": "Rockham",
+      "x": 394.4,
+      "y": 406.4,
+      "kind": "burg",
+      "rank": 0.83,
+      "stateId": 5,
+      "burgId": 244
+    },
+    {
+      "id": "w.tc.label.burg.58",
+      "text": "Fosswatch",
+      "x": 150.1,
+      "y": 716.7,
+      "kind": "burg",
+      "rank": 0.815,
+      "stateId": 8,
+      "burgId": 58
+    },
+    {
+      "id": "w.tc.label.burg.133",
+      "text": "Khei'nuris",
+      "x": 657.1,
+      "y": 824.4,
+      "kind": "burg",
+      "rank": 0.789,
+      "stateId": 3,
+      "burgId": 133
+    },
+    {
+      "id": "w.tc.label.burg.249",
+      "text": "William's Crag",
+      "x": 365.6,
+      "y": 362.8,
+      "kind": "burg",
+      "rank": 0.783,
+      "stateId": 6,
+      "burgId": 249
+    },
+    {
+      "id": "w.tc.label.burg.379",
+      "text": "Niwhub",
+      "x": 212.8,
+      "y": 407.4,
+      "kind": "burg",
+      "rank": 0.783,
+      "stateId": 2,
+      "burgId": 379
+    },
+    {
+      "id": "w.tc.label.burg.510",
+      "text": "Tostig's End",
+      "x": 334,
+      "y": 371.3,
+      "kind": "burg",
+      "rank": 0.772,
+      "stateId": 6,
+      "burgId": 510
+    },
+    {
+      "id": "w.tc.label.burg.279",
+      "text": "Faegvar",
+      "x": 122.8,
+      "y": 157.7,
+      "kind": "burg",
+      "rank": 0.76,
+      "stateId": 17,
+      "burgId": 279
+    },
+    {
+      "id": "w.tc.label.burg.432",
+      "text": "Durtol",
+      "x": 200.5,
+      "y": 399.1,
+      "kind": "burg",
+      "rank": 0.741,
+      "stateId": 2,
+      "burgId": 432
+    },
+    {
+      "id": "w.tc.label.burg.291",
+      "text": "Menjastein",
+      "x": 8.7,
+      "y": 423.7,
+      "kind": "burg",
+      "rank": 0.734,
+      "stateId": 10,
+      "burgId": 291
+    },
+    {
+      "id": "w.tc.label.burg.429",
+      "text": "Fayd Al Qamar",
+      "x": 739.4,
+      "y": 453.3,
+      "kind": "burg",
+      "rank": 0.727,
+      "stateId": 7,
+      "burgId": 429
+    },
+    {
+      "id": "w.tc.label.burg.528",
+      "text": "Bar Dinen",
+      "x": 83.2,
+      "y": 224.6,
+      "kind": "burg",
+      "rank": 0.714,
+      "stateId": 17,
+      "burgId": 528
+    },
+    {
+      "id": "w.tc.label.burg.511",
+      "text": "Beechworth",
+      "x": 358.6,
+      "y": 447.6,
+      "kind": "burg",
+      "rank": 0.687,
+      "stateId": 5,
+      "burgId": 511
+    },
+    {
+      "id": "w.tc.label.burg.216",
+      "text": "Rasi ya Usiku",
+      "x": 618.7,
+      "y": 476.7,
+      "kind": "burg",
+      "rank": 0.682,
+      "stateId": 16,
+      "burgId": 216
+    },
+    {
+      "id": "w.tc.label.burg.473",
+      "text": "Vagnur",
+      "x": 820.1,
+      "y": 434.1,
+      "kind": "burg",
+      "rank": 0.672,
+      "stateId": 12,
+      "burgId": 473
+    },
+    {
+      "id": "w.tc.label.burg.131",
+      "text": "Castra Liviana",
+      "x": 633.8,
+      "y": 274.1,
+      "kind": "burg",
+      "rank": 0.669,
+      "stateId": 21,
+      "burgId": 131
+    },
+    {
+      "id": "w.tc.label.burg.513",
+      "text": "Gromakush",
+      "x": 793.1,
+      "y": 541.5,
+      "kind": "burg",
+      "rank": 0.652,
+      "stateId": 3,
+      "burgId": 513
+    },
+    {
+      "id": "w.tc.label.burg.233",
+      "text": "Modhglith",
+      "x": 634.1,
+      "y": 596.1,
+      "kind": "burg",
+      "rank": 0.65,
+      "stateId": 3,
+      "burgId": 233
+    },
+    {
+      "id": "w.tc.label.burg.325",
+      "text": "Garukanakh",
+      "x": 629.1,
+      "y": 595.5,
+      "kind": "burg",
+      "rank": 0.643,
+      "stateId": 3,
+      "burgId": 325
+    },
+    {
+      "id": "w.tc.label.burg.507",
+      "text": "Baghakar",
+      "x": 775.9,
+      "y": 756.9,
+      "kind": "burg",
+      "rank": 0.643,
+      "stateId": 3,
+      "burgId": 507
+    },
+    {
+      "id": "w.tc.label.burg.449",
+      "text": "Gimburdab",
+      "x": 847.3,
+      "y": 307.5,
+      "kind": "burg",
+      "rank": 0.609,
+      "stateId": 15,
+      "burgId": 449
+    },
+    {
+      "id": "w.tc.label.burg.403",
+      "text": "Kuhaugh",
+      "x": 789.6,
+      "y": 649.5,
+      "kind": "burg",
+      "rank": 0.59,
+      "stateId": 3,
+      "burgId": 403
+    },
+    {
+      "id": "w.tc.label.burg.260",
+      "text": "Siwardscote",
+      "x": 362.3,
+      "y": 446.1,
+      "kind": "burg",
+      "rank": 0.576,
+      "stateId": 5,
+      "burgId": 260
+    },
+    {
+      "id": "w.tc.label.burg.352",
+      "text": "Ulrenarhei",
+      "x": 589,
+      "y": 455.7,
+      "kind": "burg",
+      "rank": 0.569,
+      "stateId": 16,
+      "burgId": 352
+    },
+    {
+      "id": "w.tc.label.burg.117",
+      "text": "Thoroldsham",
+      "x": 343.3,
+      "y": 456,
+      "kind": "burg",
+      "rank": 0.565,
+      "stateId": 5,
+      "burgId": 117
+    },
+    {
+      "id": "w.tc.label.burg.285",
+      "text": "Brethieleryn Niben",
+      "x": 192.2,
+      "y": 434.7,
+      "kind": "burg",
+      "rank": 0.537,
+      "stateId": 2,
+      "burgId": 285
+    },
+    {
+      "id": "w.tc.label.burg.431",
+      "text": "Vittorano",
+      "x": 131.1,
+      "y": 450,
+      "kind": "burg",
+      "rank": 0.536,
+      "stateId": 23,
+      "burgId": 431
+    },
+    {
+      "id": "w.tc.label.burg.209",
+      "text": "Brethieleryn",
+      "x": 190,
+      "y": 413.3,
+      "kind": "burg",
+      "rank": 0.518,
+      "stateId": 2,
+      "burgId": 209
+    },
+    {
+      "id": "w.tc.label.burg.224",
+      "text": "Paludes",
+      "x": 672.2,
+      "y": 269.2,
+      "kind": "burg",
+      "rank": 0.474,
+      "stateId": 21,
+      "burgId": 224
+    },
+    {
+      "id": "w.tc.label.burg.495",
+      "text": "Bromstrungol",
+      "x": 610.3,
+      "y": 327.5,
+      "kind": "burg",
+      "rank": 0.43,
+      "stateId": 4,
+      "burgId": 495
+    },
+    {
+      "id": "w.tc.label.burg.458",
+      "text": "Qalcekot",
+      "x": 652,
+      "y": 734.2,
+      "kind": "burg",
+      "rank": 0.42,
+      "stateId": 3,
+      "burgId": 458
+    },
+    {
+      "id": "w.tc.label.burg.443",
+      "text": "Rukalb",
+      "x": 839.9,
+      "y": 522.4,
+      "kind": "burg",
+      "rank": 0.291,
+      "stateId": 12,
+      "burgId": 443
+    },
+    {
+      "id": "w.tc.label.burg.418",
+      "text": "Qasbat Layla",
+      "x": 717.1,
+      "y": 545.3,
+      "kind": "burg",
+      "rank": 0.273,
+      "stateId": 7,
+      "burgId": 418
+    },
+    {
+      "id": "w.tc.label.burg.459",
+      "text": "Shunakh",
+      "x": 586.7,
+      "y": 621.2,
+      "kind": "burg",
+      "rank": 0.264,
+      "stateId": 13,
+      "burgId": 459
+    },
+    {
+      "id": "w.tc.label.burg.444",
+      "text": "Karmog",
+      "x": 789.2,
+      "y": 674.2,
+      "kind": "burg",
+      "rank": 0.248,
+      "stateId": 3,
+      "burgId": 444
+    },
+    {
+      "id": "w.tc.label.burg.442",
+      "text": "Pik Brukgund",
+      "x": 847.6,
+      "y": 424.6,
+      "kind": "burg",
+      "rank": 0.218,
+      "stateId": 12,
+      "burgId": 442
+    }
+  ],
+  "canvasRevision": 6,
+  "hierarchyRevision": 6,
+  "counts": {
+    "states": 23,
+    "burgs": 537,
+    "provinces": 135,
+    "places": 563,
+    "maps": 50
+  },
+  "demoHost": {
+    "burgId": 16,
+    "name": "Vlonvhel",
+    "stateId": 16,
+    "sourceId": "burg:16"
+  }
+}

@@ -14,6 +14,7 @@ import type { HostDatabase } from '../../../persistence/index.ts';
 import { isSqliteBusyError } from '../../../persistence/index.ts';
 import { dornhainFixtureCatalog } from '../../../migration/cutover/index.ts';
 import {
+  AUENWELT_CANVAS_REVISION,
   AUENWELT_DATA_VERSION,
   AUENWELT_JOURNEY,
   AUENWELT_PACKAGE_ID,
@@ -77,6 +78,8 @@ type PlaceSeed = {
   readonly parentSourceId: string | null;
   readonly sortOrder: number;
   readonly anchor: { readonly x: number; readonly y: number } | null;
+  /** When set, link place to this map sourceId (may be shared across burgs). */
+  readonly primaryMapSourceId?: string | null;
 };
 
 type MapSeed = {
@@ -97,132 +100,28 @@ type MapSeed = {
   readonly sortOrder: number;
 };
 
-const PLACE_SEEDS: readonly PlaceSeed[] = [
-  {
-    sourceId: AUENWELT_SOURCE.continent,
-    seedKey: AUENWELT_SEED.continent,
-    name: 'Westbogen',
-    kind: 'continent',
-    subtype: null,
-    description: 'Kontinent Westbogen (Auenwelt Fixture).',
-    parentSourceId: null,
-    sortOrder: 0,
-    anchor: { x: 280, y: 420 },
-  },
-  {
-    sourceId: AUENWELT_SOURCE.country,
-    seedKey: AUENWELT_SEED.country,
-    name: 'Lindenmark',
-    kind: 'country',
-    subtype: 'kingdom',
-    description: 'Land Lindenmark auf Westbogen.',
-    parentSourceId: AUENWELT_SOURCE.continent,
-    sortOrder: 10,
-    anchor: { x: 430, y: 400 },
-  },
-  {
-    sourceId: AUENWELT_SOURCE.place,
-    seedKey: AUENWELT_SEED.place,
-    name: AUENWELT_JOURNEY[1],
-    kind: 'place',
-    subtype: 'city',
-    description: 'Brückefurt (Quelle: Brueckenstadt / p01).',
-    parentSourceId: AUENWELT_SOURCE.country,
-    sortOrder: 20,
-    anchor: { x: 500, y: 500 },
-  },
-  {
-    sourceId: AUENWELT_SOURCE.building,
-    seedKey: AUENWELT_SEED.building,
-    name: AUENWELT_JOURNEY[2],
-    kind: 'building',
-    subtype: 'house',
-    description: 'Herberge am Fluss (Quelle: Zur Bruecke / p01-b01).',
-    parentSourceId: AUENWELT_SOURCE.place,
-    sortOrder: 30,
-    anchor: { x: 420, y: 480 },
-  },
-  {
-    sourceId: AUENWELT_SOURCE.roomGastraum,
-    seedKey: AUENWELT_SEED.roomGastraum,
-    name: AUENWELT_JOURNEY[3],
-    kind: 'room',
-    subtype: 'hall',
-    description: 'Gastraum (Quelle: Schankraum / p01-b01-f0-r01).',
-    parentSourceId: AUENWELT_SOURCE.building,
-    sortOrder: 40,
-    anchor: { x: 225, y: 200 },
-  },
-];
+type TerraConaHierarchy = {
+  readonly mapName?: string;
+  readonly worldTitle?: string;
+  readonly hierarchyRevision?: number;
+  readonly journey?: readonly string[];
+  readonly obsoleteSourceIds?: readonly string[];
+  readonly obsoleteMapSourceIds?: readonly string[];
+  readonly places?: readonly PlaceSeed[];
+  readonly maps?: readonly MapSeed[];
+  readonly demoHost?: { readonly sourceId?: string; readonly name?: string } | null;
+  readonly counts?: Readonly<Record<string, number>>;
+};
 
-const MAP_SEEDS: readonly MapSeed[] = [
-  {
-    sourceId: 'map:world',
-    seedKey: AUENWELT_SEED.mapWorld,
-    placeSeedKey: null,
-    title: AUENWELT_WORLD_TITLE,
-    kind: 'world',
-    parentMapSourceId: null,
-    parentAnchor: { centerX: 500, centerY: 500, extentX: 500, extentY: 500 },
-    canvasRelPath: null,
-    sortOrder: 0,
-  },
-  {
-    sourceId: 'map:continent',
-    seedKey: AUENWELT_SEED.mapContinent,
-    placeSeedKey: AUENWELT_SEED.continent,
-    title: 'Westbogen',
-    kind: 'region',
-    parentMapSourceId: 'map:world',
-    parentAnchor: { centerX: 280, centerY: 420, extentX: 160, extentY: 220 },
-    canvasRelPath: null,
-    sortOrder: 10,
-  },
-  {
-    sourceId: 'map:country',
-    seedKey: AUENWELT_SEED.mapCountry,
-    placeSeedKey: AUENWELT_SEED.country,
-    title: 'Lindenmark',
-    kind: 'region',
-    parentMapSourceId: 'map:continent',
-    parentAnchor: { centerX: 430, centerY: 400, extentX: 110, extentY: 100 },
-    canvasRelPath: null,
-    sortOrder: 20,
-  },
-  {
-    sourceId: 'map:place',
-    seedKey: AUENWELT_SEED.mapPlace,
-    placeSeedKey: AUENWELT_SEED.place,
-    title: AUENWELT_JOURNEY[1],
-    kind: 'settlement',
-    parentMapSourceId: 'map:country',
-    parentAnchor: { centerX: 500, centerY: 500, extentX: 80, extentY: 80 },
-    canvasRelPath: null,
-    sortOrder: 30,
-  },
-  {
-    sourceId: 'map:building',
-    seedKey: AUENWELT_SEED.mapBuilding,
-    placeSeedKey: AUENWELT_SEED.building,
-    title: AUENWELT_JOURNEY[2],
-    kind: 'scene',
-    parentMapSourceId: 'map:place',
-    parentAnchor: { centerX: 420, centerY: 480, extentX: 28, extentY: 28 },
-    canvasRelPath: 'unified-canvas/p01-b01-f0.json',
-    sortOrder: 40,
-  },
-  {
-    sourceId: 'map:gastraum',
-    seedKey: AUENWELT_SEED.mapGastraum,
-    placeSeedKey: AUENWELT_SEED.roomGastraum,
-    title: AUENWELT_JOURNEY[3],
-    kind: 'scene',
-    parentMapSourceId: 'map:building',
-    parentAnchor: { centerX: 225, centerY: 200, extentX: 225, extentY: 200 },
-    canvasRelPath: 'unified-canvas/p01-b01-f0.json',
-    sortOrder: 50,
-  },
-];
+function loadTerraConaHierarchy(fixtureDir: string): TerraConaHierarchy | null {
+  const path = join(fixtureDir, 'terra-cona-hierarchy.json');
+  if (!existsSync(path)) return null;
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as TerraConaHierarchy;
+  } catch {
+    return null;
+  }
+}
 
 function defaultFixtureDir(): string {
   const here = dirname(fileURLToPath(import.meta.url));
@@ -289,20 +188,39 @@ function emptyLayers(): Record<string, boolean> {
 }
 
 function stubCanvas(titleHint: string): Record<string, unknown> {
+  // Fallback only — parent maps must ship Terra Cona fixture; avoid mega-grass stubs.
   return {
     format: 'sagatree-unified-atlas-v1',
     layers: emptyLayers(),
-    rooms: [
-      { id: 'g.ocean', material: 'wasser', x: 0, y: 0, w: 1000, h: 1000 },
-      { id: 'g.land', material: 'gras', x: 120, y: 120, w: 760, h: 760 },
-    ],
+    rooms: [{ id: 'w.ocean', material: 'wasser', x: 0, y: 0, w: 1000, h: 1000 }],
     strokes: [],
-    objects: [{ id: 'g.pin', type: 'haus', x: 500, y: 500, size: 0.5 }],
+    objects: [],
     walls: [],
     doors: [],
     demoSeed: false,
     _auenweltHint: titleHint,
   };
+}
+
+type TerraConaMeta = {
+  readonly basemapPublicUrl?: string;
+  readonly basemapTileLayer?: Readonly<Record<string, unknown>>;
+  readonly atlasLabels?: readonly Record<string, unknown>[];
+  readonly canvasRevision?: number;
+  readonly hierarchyRevision?: number;
+  readonly mapName?: string;
+  readonly azgaarVersion?: string;
+  readonly seed?: string;
+};
+
+function loadTerraConaMeta(fixtureDir: string): TerraConaMeta | null {
+  const path = join(fixtureDir, 'terra-cona-meta.json');
+  if (!existsSync(path)) return null;
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as TerraConaMeta;
+  } catch {
+    return null;
+  }
 }
 
 function loadCanvas(fixtureDir: string, rel: string | null, titleHint: string): Record<string, unknown> {
@@ -313,6 +231,108 @@ function loadCanvas(fixtureDir: string, rel: string | null, titleHint: string): 
   }
   const raw = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
   return { ...raw, demoSeed: false };
+}
+
+function buildMapGeneratorMeta(input: {
+  readonly fixtureDir: string;
+  readonly map: MapSeed;
+  readonly parentMapId: string | null;
+  readonly canvas: Record<string, unknown>;
+}): Record<string, unknown> {
+  const terra = input.map.canvasRelPath?.includes('terra-cona')
+    ? loadTerraConaMeta(input.fixtureDir)
+    : null;
+  return {
+    engine: 'unified_canvas',
+    seed: input.map.seedKey,
+    packageId: AUENWELT_PACKAGE_ID,
+    dataVersion: AUENWELT_DATA_VERSION,
+    canvasRevision: terra?.canvasRevision ?? AUENWELT_CANVAS_REVISION,
+    hierarchyRevision: terra?.hierarchyRevision ?? terra?.canvasRevision ?? AUENWELT_CANVAS_REVISION,
+    mapStatus: 'ready',
+    nativeTag: 'SagaTree Native',
+    auenwelt: true,
+    demoSeed: false,
+    unifiedCanvas: input.canvas,
+    ...(terra
+      ? {
+          basemapPublicUrl: terra.basemapPublicUrl ?? '/auenwelt/terra-cona-basemap.png',
+          ...(terra.basemapTileLayer ? { basemapTileLayer: terra.basemapTileLayer } : {}),
+          atlasLabels: terra.atlasLabels ?? [],
+          terraCona: {
+            mapName: terra.mapName ?? 'Terra Cona',
+            azgaarVersion: terra.azgaarVersion ?? null,
+            seed: terra.seed ?? null,
+          },
+        }
+      : {}),
+    mapFrame: {
+      parentAnchor: input.parentMapId
+        ? {
+            parentMapId: input.parentMapId,
+            centerX: input.map.parentAnchor.centerX,
+            centerY: input.map.parentAnchor.centerY,
+            extentX: input.map.parentAnchor.extentX,
+            extentY: input.map.parentAnchor.extentY,
+            rotationRad: 0,
+            metersPerUnit: null,
+          }
+        : null,
+    },
+  };
+}
+
+function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
+  if (!rawMeta) return true;
+  try {
+    const meta = JSON.parse(rawMeta) as Record<string, unknown>;
+    const rev = typeof meta.canvasRevision === 'number' ? meta.canvasRevision : 0;
+    if (rev < AUENWELT_CANVAS_REVISION) return true;
+    const hier =
+      typeof meta.hierarchyRevision === 'number'
+        ? meta.hierarchyRevision
+        : typeof meta.canvasRevision === 'number'
+          ? meta.canvasRevision
+          : 0;
+    if (hier < AUENWELT_CANVAS_REVISION) return true;
+    const labels = meta.atlasLabels;
+    if (!Array.isArray(labels) || labels.length < 50) return true;
+    const canvas = meta.unifiedCanvas as Record<string, unknown> | undefined;
+    if (!canvas || typeof canvas !== 'object') return true;
+    if (canvas._auenweltHint) return true;
+    const rooms = Array.isArray(canvas.rooms) ? canvas.rooms : [];
+    // Legacy mega-grass stub from Phase B 1.0.0
+    if (
+      rooms.some(
+        (r) =>
+          r &&
+          typeof r === 'object' &&
+          (r as { id?: string }).id === 'g.land' &&
+          (r as { material?: string }).material === 'gras',
+      )
+    ) {
+      return true;
+    }
+    // Integrations-Spike: world/continent Terra Cona canvases must carry heightfield.
+    const seed = typeof meta.seed === 'string' ? meta.seed : '';
+    if (
+      seed.includes('auenwelt.v1.map.world') ||
+      seed.includes('auenwelt.v1.map.continent.terra-cona') ||
+      seed.includes('auenwelt.v1.map.country.')
+    ) {
+      const hf = canvas.heightfield;
+      if (!hf || typeof hf !== 'object' || !Array.isArray((hf as { heights?: unknown }).heights)) {
+        return true;
+      }
+    }
+    if (seed.includes('auenwelt.v1.map.place.burg.16')) {
+      const src = canvas._auenweltSource;
+      if (src !== 'terra-cona-vlonvhel-settlement-v1') return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 function bumpCount(byKind: Record<string, number>, kind: string, created: boolean): void {
@@ -328,6 +348,26 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     const ownerUserId = actor.actorId;
     const dryRun = input.dryRun === true;
     const fixtureDir = input.fixtureDir?.trim() || defaultFixtureDir();
+    const hierarchy = loadTerraConaHierarchy(fixtureDir);
+    if (!hierarchy?.places?.length || !hierarchy?.maps?.length) {
+      return { ok: false, error: 'auenwelt-hierarchy-missing' };
+    }
+    const PLACE_SEEDS = hierarchy.places;
+    const MAP_SEEDS = hierarchy.maps;
+    const journeyLabels =
+      hierarchy.journey && hierarchy.journey.length > 0
+        ? [...hierarchy.journey]
+        : [...AUENWELT_JOURNEY];
+    const worldTitle = hierarchy.worldTitle?.trim() || AUENWELT_WORLD_TITLE;
+    const obsoleteSourceIds = new Set(
+      hierarchy.obsoleteSourceIds?.length
+        ? hierarchy.obsoleteSourceIds
+        : [
+            AUENWELT_SOURCE.legacyContinent,
+            AUENWELT_SOURCE.legacyCountry,
+            AUENWELT_SOURCE.legacyPlace,
+          ],
+    );
     const now = new Date().toISOString();
     const existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
     const crosswalk: CrosswalkRow[] = [];
@@ -400,15 +440,21 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         worldPublicId = allocateWorldPublicId(`${ownerUserId}:${worldRes.id}`);
         db.prepare(
           `INSERT INTO worlds (id, owner_user_id, title, created_at, public_id) VALUES (?, ?, ?, ?, ?)`,
-        ).run(worldRes.id, ownerUserId, AUENWELT_WORLD_TITLE, now, worldPublicId);
+        ).run(worldRes.id, ownerUserId, worldTitle, now, worldPublicId);
       } else {
         const row = db
-          .prepare(`SELECT public_id, owner_user_id FROM worlds WHERE id = ?`)
-          .get(worldRes.id) as { public_id: string; owner_user_id: string } | undefined;
+          .prepare(`SELECT public_id, owner_user_id, title FROM worlds WHERE id = ?`)
+          .get(worldRes.id) as
+          | { public_id: string; owner_user_id: string; title: string }
+          | undefined;
         if (!row || row.owner_user_id !== ownerUserId) {
           return abortTx({ ok: false, error: '42501' });
         }
         worldPublicId = row.public_id;
+        if (row.title !== worldTitle) {
+          db.prepare(`UPDATE worlds SET title = ? WHERE id = ?`).run(worldTitle, worldRes.id);
+          byKind._worldTitleUpdated = (byKind._worldTitleUpdated ?? 0) + 1;
+        }
       }
     } else {
       worldPublicId = worldRes.created ? 'WO-DRY01' : 'WO-EXIST';
@@ -460,8 +506,8 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       ).run(
         sagaRes.id,
         slug,
-        AUENWELT_SAGA_TITLE,
-        'Auenwelt Test-Saga — eigenständige Welt (Dornhain bleibt Default).',
+        worldTitle,
+        `${worldTitle} Test-Saga — eigenständige Welt (Dornhain bleibt Default).`,
         ownerUserId,
         now,
         now,
@@ -474,18 +520,21 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         versionRes.id,
         sagaRes.id,
         JSON.stringify({
-          title: AUENWELT_SAGA_TITLE,
-          blurb: 'Testwelt Auenwelt (vertikaler Slice).',
-          synopsis: 'Auenwelt → Brückefurt → Herberge am Fluss → Gastraum',
+          title: worldTitle,
+          blurb: `Testwelt ${worldTitle} (Terra Cona Azgaar hierarchy).`,
+          synopsis: journeyLabels.join(' → '),
           packageId: AUENWELT_PACKAGE_ID,
           knowledgeFacts: [],
           locations: [
-            { id: AUENWELT_SOURCE.place, label: AUENWELT_JOURNEY[1] },
-            { id: AUENWELT_SOURCE.building, label: AUENWELT_JOURNEY[2] },
-            { id: AUENWELT_SOURCE.roomGastraum, label: AUENWELT_JOURNEY[3] },
+            {
+              id: hierarchy.demoHost?.sourceId ?? 'burg:16',
+              label: journeyLabels[1] ?? 'Vlonvhel',
+            },
+            { id: AUENWELT_SOURCE.building, label: journeyLabels[2] ?? 'Herberge (Demo)' },
+            { id: AUENWELT_SOURCE.roomGastraum, label: journeyLabels[3] ?? 'Gastraum' },
           ],
           pregens: pregenRefs,
-          initialAdventure: { scene: 'gastraum', journey: [...AUENWELT_JOURNEY] },
+          initialAdventure: { scene: 'gastraum', journey: journeyLabels },
         }),
         now,
         now,
@@ -508,12 +557,12 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           projectRes.id,
           worldRes.id,
           ownerUserId,
-          AUENWELT_PROJECT_TITLE,
+          `${worldTitle} — Testabenteuer`,
           now,
           sagaRes.id,
           versionRes.id,
           projectPublicId,
-          'Auenwelt Testabenteuer',
+          `${worldTitle} Testabenteuer`,
           code,
         );
         db.prepare(
@@ -535,93 +584,149 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           );
         }
         projectPublicId = row.public_id;
+        const wantTitle = `${worldTitle} — Testabenteuer`;
+        db.prepare(`UPDATE projects SET title = ?, description = ? WHERE id = ?`).run(
+          wantTitle,
+          `${worldTitle} Testabenteuer`,
+          projectRes.id,
+        );
       }
     } else {
       projectPublicId = projectRes.created ? 'SA-DRY01' : 'SA-EXIST';
     }
 
-    // Places
+    // Places (Terra Cona hierarchy — create + rename sync)
     const placeIds = new Map<string, string>();
     for (const place of PLACE_SEEDS) {
       const res = resolveOrCreate('place', place.sourceId, () => scopedId(ownerUserId, place.seedKey));
       placeIds.set(place.sourceId, res.id);
       placeIds.set(place.seedKey, res.id);
-      if (!dryRun && res.created) {
+      if (!dryRun) {
         const parentId = place.parentSourceId ? placeIds.get(place.parentSourceId) ?? null : null;
-        db.prepare(
-          `INSERT INTO world_places
-           (id, world_profile_id, parent_place_id, kind, name, description, status,
-            seed_key, sort_order, revision, subtype, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'canonical', ?, ?, 0, ?, ?, ?)`,
-        ).run(
-          res.id,
-          worldRes.id,
-          parentId,
-          place.kind,
-          place.name,
-          place.description,
-          place.seedKey,
-          place.sortOrder,
-          place.subtype,
-          now,
-          now,
-        );
+        if (res.created) {
+          db.prepare(
+            `INSERT INTO world_places
+             (id, world_profile_id, parent_place_id, kind, name, description, status,
+              seed_key, sort_order, revision, subtype, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'canonical', ?, ?, 0, ?, ?, ?)`,
+          ).run(
+            res.id,
+            worldRes.id,
+            parentId,
+            place.kind,
+            place.name,
+            place.description,
+            place.seedKey,
+            place.sortOrder,
+            place.subtype,
+            now,
+            now,
+          );
+        } else {
+          db.prepare(
+            `UPDATE world_places
+             SET parent_place_id = ?, kind = ?, name = ?, description = ?, status = 'canonical',
+                 sort_order = ?, subtype = ?, updated_at = ?
+             WHERE id = ? AND world_profile_id = ?`,
+          ).run(
+            parentId,
+            place.kind,
+            place.name,
+            place.description,
+            place.sortOrder,
+            place.subtype,
+            now,
+            res.id,
+            worldRes.id,
+          );
+          byKind._placeSynced = (byKind._placeSynced ?? 0) + 1;
+        }
       }
     }
 
-    // Maps + links
+    // Archive Phase-B fantasy placeholders (Westbogen / Lindenmark / Brückefurt …)
+    if (!dryRun) {
+      for (const obsoleteId of obsoleteSourceIds) {
+        const key = crosswalkKey('place', obsoleteId);
+        const runtimeId = existing.get(key);
+        if (!runtimeId) continue;
+        db.prepare(
+          `UPDATE world_places
+           SET status = 'archived', name = CASE
+             WHEN name LIKE '(alt)%' THEN name
+             ELSE '(alt) ' || name
+           END, updated_at = ?
+           WHERE id = ? AND world_profile_id = ? AND status != 'archived'`,
+        ).run(now, runtimeId, worldRes.id);
+        byKind._obsoleteArchived = (byKind._obsoleteArchived ?? 0) + 1;
+      }
+    }
+
+    // Maps + links (refresh Terra Cona parent canvases when revision lags)
     const mapIds = new Map<string, string>();
     for (const map of MAP_SEEDS) {
       const res = resolveOrCreate('map', map.sourceId, () => scopedId(ownerUserId, map.seedKey));
       mapIds.set(map.sourceId, res.id);
-      if (!dryRun && res.created) {
+      if (!dryRun) {
         const parentMapId = map.parentMapSourceId
           ? mapIds.get(map.parentMapSourceId) ?? null
           : null;
         const canvas = loadCanvas(fixtureDir, map.canvasRelPath, map.title);
-        const generatorMeta: Record<string, unknown> = {
-          engine: 'unified_canvas',
-          seed: map.seedKey,
-          packageId: AUENWELT_PACKAGE_ID,
-          dataVersion: AUENWELT_DATA_VERSION,
-          mapStatus: 'ready',
-          nativeTag: 'SagaTree Native',
-          auenwelt: true,
-          demoSeed: false,
-          unifiedCanvas: canvas,
-          // Atlas reads mapFrame.parentAnchor (not parentSpatialAnchor).
-          mapFrame: {
-            parentAnchor: parentMapId
-              ? {
-                  parentMapId,
-                  centerX: map.parentAnchor.centerX,
-                  centerY: map.parentAnchor.centerY,
-                  extentX: map.parentAnchor.extentX,
-                  extentY: map.parentAnchor.extentY,
-                  rotationRad: 0,
-                  metersPerUnit: null,
-                }
-              : null,
-          },
-        };
-        db.prepare(
-          `INSERT INTO world_atlas_maps (
-             id, world_profile_id, parent_map_id, kind, title, sort_order,
-             bounds, layers, generator_meta, revision, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-        ).run(
-          res.id,
-          worldRes.id,
+        const generatorMeta = buildMapGeneratorMeta({
+          fixtureDir,
+          map,
           parentMapId,
-          map.kind,
-          map.title,
-          map.sortOrder,
-          JSON.stringify({ minX: 0, minY: 0, maxX: 1000, maxY: 1000 }),
-          JSON.stringify({ type: 'FeatureCollection', features: [] }),
-          JSON.stringify(generatorMeta),
-          now,
-          now,
-        );
+          canvas,
+        });
+        if (res.created) {
+          db.prepare(
+            `INSERT INTO world_atlas_maps (
+               id, world_profile_id, parent_map_id, kind, title, sort_order,
+               bounds, layers, generator_meta, revision, created_at, updated_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+          ).run(
+            res.id,
+            worldRes.id,
+            parentMapId,
+            map.kind,
+            map.title,
+            map.sortOrder,
+            JSON.stringify({ minX: 0, minY: 0, maxX: 1000, maxY: 1000 }),
+            JSON.stringify({ type: 'FeatureCollection', features: [] }),
+            JSON.stringify(generatorMeta),
+            now,
+            now,
+          );
+        } else {
+          const existingMap = db
+            .prepare(`SELECT generator_meta, revision, title FROM world_atlas_maps WHERE id = ?`)
+            .get(res.id) as
+            | { generator_meta: string | null; revision: number; title: string }
+            | undefined;
+          // Refresh any fixture-backed canvas when revision/heightfield/settlement lags
+          // (world Terra Cona, Vlonvhel settlement, indoor demo — not only paths with "terra-cona").
+          const refreshCanvas =
+            Boolean(map.canvasRelPath) &&
+            existingMap &&
+            needsCanvasRefresh(existingMap.generator_meta);
+          if (refreshCanvas || (existingMap && existingMap.title !== map.title)) {
+            db.prepare(
+              `UPDATE world_atlas_maps
+               SET title = ?, parent_map_id = ?, sort_order = ?, generator_meta = ?,
+                   revision = ?, updated_at = ?
+               WHERE id = ?`,
+            ).run(
+              map.title,
+              parentMapId,
+              map.sortOrder,
+              JSON.stringify(generatorMeta),
+              (existingMap?.revision ?? 0) + 1,
+              now,
+              res.id,
+            );
+            byKind._canvasRefreshed = (byKind._canvasRefreshed ?? 0) + 1;
+          }
+        }
         if (map.placeSeedKey) {
           const placeId = placeIds.get(map.placeSeedKey);
           if (placeId) {
@@ -652,6 +757,63 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       } else if (dryRun && map.placeSeedKey) {
         resolveOrCreate('place_map_link', `link:${map.sourceId}`, () =>
           scopedId(ownerUserId, `link:${map.sourceId}`),
+        );
+      }
+    }
+
+    // Archive obsolete Phase-B map rows (Lindenmark / Brückefurt map shells)
+    if (!dryRun) {
+      for (const obsoleteMap of hierarchy.obsoleteMapSourceIds ?? ['map:country', 'map:place']) {
+        const key = crosswalkKey('map', obsoleteMap);
+        const runtimeId = existing.get(key);
+        if (!runtimeId) continue;
+        db.prepare(
+          `UPDATE world_atlas_maps
+           SET title = CASE
+             WHEN title LIKE '(alt)%' THEN title
+             ELSE '(alt) ' || title
+           END, updated_at = ?
+           WHERE id = ? AND world_profile_id = ?`,
+        ).run(now, runtimeId, worldRes.id);
+        byKind._obsoleteMapsArchived = (byKind._obsoleteMapsArchived ?? 0) + 1;
+      }
+    }
+
+    // Shared primary links (non-capital burgs → state map)
+    for (const place of PLACE_SEEDS) {
+      const mapSourceId = place.primaryMapSourceId;
+      if (!mapSourceId) continue;
+      // Capitals / states already linked via map.placeSeedKey — skip duplicate link source.
+      if (MAP_SEEDS.some((m) => m.sourceId === mapSourceId && m.placeSeedKey === place.seedKey)) {
+        continue;
+      }
+      const placeId = placeIds.get(place.sourceId);
+      const mapId = mapIds.get(mapSourceId);
+      if (!placeId || !mapId) continue;
+      const linkSource = `link:place:${place.sourceId}`;
+      if (dryRun) {
+        resolveOrCreate('place_map_link', linkSource, () => scopedId(ownerUserId, linkSource));
+        continue;
+      }
+      const linkRes = resolveOrCreate('place_map_link', linkSource, () =>
+        scopedId(ownerUserId, linkSource),
+      );
+      if (linkRes.created) {
+        db.prepare(
+          `INSERT INTO world_place_map_links
+           (id, world_profile_id, place_id, map_id, usage, feature_id, anchor, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'primary', NULL, ?, ?, ?)`,
+        ).run(
+          linkRes.id,
+          worldRes.id,
+          placeId,
+          mapId,
+          JSON.stringify({
+            x: place.anchor?.x ?? 500,
+            y: place.anchor?.y ?? 500,
+          }),
+          now,
+          now,
         );
       }
     }
@@ -705,34 +867,36 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     }
 
     const roleNotes: string[] = [];
+    const demoBurgSource = hierarchy.demoHost?.sourceId ?? 'burg:16';
+    const demoBurgName = hierarchy.demoHost?.name ?? journeyLabels[1] ?? 'Vlonvhel';
     const rolePlan = [
       {
         source: 'npc.innkeeper',
         name: 'Wirtin Mara',
         target: AUENWELT_SOURCE.roomGastraum,
         placement: 'room' as const,
-        note: 'Innkeeper → Gastraum.',
+        note: 'Innkeeper → Gastraum (Demo under capital).',
       },
       {
         source: 'npc.guard',
         name: 'Stadtwache Torm',
-        target: AUENWELT_SOURCE.place,
+        target: demoBurgSource,
         placement: 'place' as const,
-        note: 'Guard → Brückefurt.',
+        note: `Guard → ${demoBurgName}.`,
       },
       {
         source: 'npc.bandit-a',
         name: 'Bandit Rusk',
         target: null,
         placement: 'unlocated' as const,
-        note: 'No forest/camp in vertical slice — unlocated.',
+        note: 'No forest/camp in Terra Cona hierarchy — unlocated.',
       },
       {
         source: 'npc.bandit-b',
         name: 'Banditin Vexa',
         target: null,
         placement: 'unlocated' as const,
-        note: 'No forest/camp in vertical slice — unlocated.',
+        note: 'No forest/camp in Terra Cona hierarchy — unlocated.',
       },
     ];
 
@@ -807,32 +971,27 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       {
         dataKind: 'hierarchy_places',
         status: 'IMPORTED_NATIVE',
-        detail: 'continent→country→place→building→room vertical slice',
+        detail: `Terra Cona: ${hierarchy.counts?.states ?? 23} states → ${hierarchy.counts?.burgs ?? 537} burgs (+ demo indoor)`,
+      },
+      {
+        dataKind: 'terra_cona_atlas_labels',
+        status: 'IMPORTED_NATIVE',
+        detail: 'State/province/capital/burg labels from Azgaar Full JSON',
       },
       {
         dataKind: 'unified_canvas_p01_b01_f0',
         status: 'IMPORTED_NATIVE',
-        detail: 'Herberge/Gastraum scene from fixture unified-canvas',
+        detail: `Herberge/Gastraum demo under ${demoBurgName}`,
       },
       {
-        dataKind: 'door_lock_state',
+        dataKind: 'provinces_as_world_nodes',
         status: 'PRESERVED_SOURCE',
-        detail: 'Door state/keys remain in world-slice source; native Door contract lacks state',
-      },
-      {
-        dataKind: 'vertical_links_stairs',
-        status: 'PRESERVED_SOURCE',
-        detail: 'Stair links in fixture; floor WorldNodes intentionally omitted',
-      },
-      {
-        dataKind: 'full_124_buildings',
-        status: 'BLOCKED_CAPABILITY',
-        detail: 'Phase B ships vertical slice first; full import follow-up after #1331 SWS APIs if needed',
+        detail: 'Provinces are Draufsicht labels only (no WorldNodeKind for province)',
       },
       {
         dataKind: 'role_placement',
         status: 'IMPLEMENTED_AND_TESTED',
-        detail: 'Mara→Gastraum, Torm→Brückefurt; bandits unlocated',
+        detail: `Mara→Gastraum, Torm→${demoBurgName}; bandits unlocated`,
       },
     ];
 
@@ -850,7 +1009,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         projectPublicId,
         crosswalk,
         counts: { created: createdTotal, reused: reusedTotal, byKind },
-        journey: [...AUENWELT_JOURNEY],
+        journey: journeyLabels,
         rolePlacementNotes: roleNotes,
         capabilities,
       },

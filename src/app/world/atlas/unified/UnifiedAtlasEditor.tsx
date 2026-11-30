@@ -114,6 +114,20 @@ import {
   ATLAS_GRAPHICS_PRESETS,
   parseAtlasGraphicsPresetId,
 } from '../../../../domains/world/atlas';
+import {
+  TERRA_CONA_TILE_CACHE_MAX,
+  TERRA_CONA_TILE_MAX_INFLIGHT,
+  TERRA_CONA_TILE_PRELOAD_PAD_TILES,
+  computeTerraConaLabelPresentation,
+  computeTerraConaOverlayWeights,
+  listVisibleTerraConaTiles,
+  parseTerraConaTileLayer,
+  shouldLoadTerraConaTiles,
+  shouldPrefetchTerraConaTiles,
+  terraConaTileDrawOpacity,
+  terraConaTileScreenPx,
+  type TerraConaTileLayerSpec,
+} from '../../../../domains/world/auenwelt';
 import type { WorldNodeKind } from '../../../../domains/world/hierarchy';
 import {
   atlasFitCamera,
@@ -221,6 +235,25 @@ export type UnifiedAtlasEditorProps = {
   readonly mapSketchStatus?: 'unlocated' | 'unsketched' | 'ready' | null;
   /** Content scale of the active map (3D terrain vs floor-plan rendering). */
   readonly mapScale?: AtlasMapScale;
+  /**
+   * Optional public basemap image (0…1000 canvas space). Used for Azgaar/Terra Cona
+   * fidelity under vector overlays — Draufsicht only.
+   */
+  readonly basemapUrl?: string | null;
+  /**
+   * Optional hi-res Azgaar tile grid (A1–M21). Drawn over the overview PNG when zoomed in.
+   * Tile PNGs are local/gitignored; missing tiles fall back to overview.
+   */
+  readonly basemapTileLayer?: unknown;
+  /** Optional state/settlement labels in canvas space (Azgaar import). */
+  readonly atlasLabels?: readonly {
+    readonly id: string;
+    readonly text: string;
+    readonly x: number;
+    readonly y: number;
+    readonly kind?: string;
+    readonly rank?: number;
+  }[] | null;
   /** Persisted place labels anchored on the active map (3D pins). */
   readonly mapPins?: readonly AtlasMapPin[] | null;
   /** Explicit physical calibration (`metersPerUnit`) for the active map/world, or null if uncalibrated. */
@@ -505,6 +538,9 @@ export function UnifiedAtlasEditor({
   activeNodeKind = null,
   mapSketchStatus = null,
   mapScale = 'world',
+  basemapUrl = null,
+  basemapTileLayer = null,
+  atlasLabels = null,
   mapPins = null,
   metersPerUnit = null,
   surfaceMode: surfaceModeProp,
@@ -658,11 +694,54 @@ export function UnifiedAtlasEditor({
   const [historyLive, setHistoryLive] = useState('');
   const [layersSheetOpen, setLayersSheetOpen] = useState(false);
   const [, bump] = useState(0);
+  const basemapImageRef = useRef<HTMLImageElement | null>(null);
+  const [basemapReady, setBasemapReady] = useState(false);
+  const basemapTileSpec = useMemo(
+    () => parseTerraConaTileLayer(basemapTileLayer),
+    [basemapTileLayer],
+  );
+  const basemapTileCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const basemapTileInflightRef = useRef<Set<string>>(new Set());
+  const [basemapTileEpoch, setBasemapTileEpoch] = useState(0);
   pinArmedRef.current = pinArmed;
   marqueeArmedRef.current = marqueeArmed;
   const refresh = useCallback(() => {
     bump((n) => n + 1);
   }, []);
+
+  useEffect(() => {
+    const url = typeof basemapUrl === 'string' ? basemapUrl.trim() : '';
+    if (!url) {
+      basemapImageRef.current = null;
+      setBasemapReady(false);
+      return;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (cancelled) return;
+      basemapImageRef.current = img;
+      setBasemapReady(true);
+      refresh();
+    };
+    img.onerror = () => {
+      if (cancelled) return;
+      basemapImageRef.current = null;
+      setBasemapReady(false);
+      refresh();
+    };
+    img.src = url;
+    return () => {
+      cancelled = true;
+    };
+  }, [basemapUrl, refresh]);
+
+  useEffect(() => {
+    basemapTileCacheRef.current.clear();
+    basemapTileInflightRef.current.clear();
+    setBasemapTileEpoch((n) => n + 1);
+  }, [basemapTileSpec]);
 
   const workingDoc = useMemo(() => {
     if (doc.objects.length > 0 || doc.strokes.length > 0 || !doc.demoSeed) return doc;
@@ -750,16 +829,26 @@ export function UnifiedAtlasEditor({
     setHistoryLive('Wiederherstellen ausgeführt');
   }, [onDocChange]);
 
+  /** Min scale (max zoom-out). Basemap worlds may go wider than fit so ~1100 WE overview is reachable. */
+  const minPixelsPerUnit = useCallback(() => {
+    const fit = Math.max(0.05, fitRef.current);
+    if (typeof basemapUrl === 'string' && basemapUrl.trim()) {
+      const overview = viewport.height > 0 ? viewport.height / (2 * 1100) : fit * 0.45;
+      return Math.min(fit * 0.55, Math.max(0.05, overview));
+    }
+    return fit * 0.7;
+  }, [basemapUrl, viewport.height]);
+
   const goToRect = useCallback(
     (rect: AtlasRect, duration = 650, onComplete?: () => void) => {
       if (animRef.current != null) cancelAnimationFrame(animRef.current);
-      const targetScale = Math.min(
-        Math.max(
-          Math.min((viewport.width - 120) / rect.width, (viewport.height - 115) / rect.height),
-          fitRef.current * 0.8,
-        ),
-        320,
+      // Recompute fit from the target rect — never floor with a stale inflated fitRef
+      // (that clamped Terra Cona "Zur Weltkarte" to ~350 WE instead of full overview).
+      const computed = Math.min(
+        (viewport.width - 120) / Math.max(1, rect.width),
+        (viewport.height - 115) / Math.max(1, rect.height),
       );
+      const targetScale = Math.min(Math.max(computed, minPixelsPerUnit()), 320);
       const start = {
         x: camRef.current.center.x,
         y: camRef.current.center.y,
@@ -786,7 +875,7 @@ export function UnifiedAtlasEditor({
       };
       animRef.current = requestAnimationFrame(frame);
     },
-    [viewport.height, viewport.width, refresh],
+    [viewport.height, viewport.width, refresh, minPixelsPerUnit],
   );
 
   const onNavViewChangeRef = useRef(onNavViewChange);
@@ -807,7 +896,7 @@ export function UnifiedAtlasEditor({
   useEffect(() => {
     if (!navRestoreView || viewport.height <= 0) return;
     const ppu = Math.max(
-      fitRef.current * 0.7,
+      minPixelsPerUnit(),
       Math.min(320, viewport.height / (2 * Math.max(0.5, navRestoreView.span))),
     );
     camRef.current = {
@@ -815,7 +904,7 @@ export function UnifiedAtlasEditor({
       pixelsPerUnit: ppu,
     };
     refresh();
-  }, [mapKey, navRestoreView, viewport.height, refresh]);
+  }, [mapKey, navRestoreView, viewport.height, refresh, minPixelsPerUnit]);
 
   useEffect(() => {
     if (!navPendingFocus) return;
@@ -888,10 +977,19 @@ export function UnifiedAtlasEditor({
     }
     const fit = atlasFitCamera(PRODUCT_WORLD_RECT, viewport, 48);
     fitRef.current = fit.pixelsPerUnit;
-    camRef.current = fit;
+    // Terra Cona / Azgaar: open slightly wider than tight fit so state labels breathe (Maps OUT).
+    if (typeof basemapUrl === 'string' && basemapUrl.trim() && viewport.height > 0) {
+      const overviewPpu = Math.min(fit.pixelsPerUnit, viewport.height / (2 * 1000));
+      camRef.current = {
+        center: { x: PRODUCT_WORLD_RECT.x + PRODUCT_WORLD_RECT.width / 2, y: PRODUCT_WORLD_RECT.y + PRODUCT_WORLD_RECT.height / 2 },
+        pixelsPerUnit: Math.max(0.05, overviewPpu),
+      };
+    } else {
+      camRef.current = fit;
+    }
     productWorldFitDoneRef.current = true;
     refresh();
-  }, [workingDoc.demoSeed, viewport.width, viewport.height, refresh, navRestoreView]);
+  }, [workingDoc.demoSeed, viewport.width, viewport.height, refresh, navRestoreView, basemapUrl]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -910,6 +1008,8 @@ export function UnifiedAtlasEditor({
     const renderDoc = lodAwareDisplayDoc;
     const layers = renderDoc.layers;
     const isDemo = renderDoc.demoSeed !== false;
+    // Touch tile epoch so loaded hi-res tiles re-paint after async Image.onload.
+    void basemapTileEpoch;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
@@ -977,15 +1077,90 @@ export function UnifiedAtlasEditor({
         ctx.restore();
       }
     } else if (layers.terrain) {
-      // World maps start as open ocean; settlement / interior maps sit on a plain sheet (3D parity).
-      ctx.fillStyle =
-        mapScale === 'world' ? '#1a5f8a' : mapScale === 'interior' ? '#1d2529' : '#2f4034';
-      ctx.fillRect(
-        PRODUCT_WORLD_RECT.x,
-        PRODUCT_WORLD_RECT.y,
-        PRODUCT_WORLD_RECT.width,
-        PRODUCT_WORLD_RECT.height,
-      );
+      const basemap = basemapReady ? basemapImageRef.current : null;
+      if (basemap) {
+        // Azgaar / Terra Cona overview (schema-scale) fills the 0…1000 product canvas.
+        ctx.drawImage(
+          basemap,
+          PRODUCT_WORLD_RECT.x,
+          PRODUCT_WORLD_RECT.y,
+          PRODUCT_WORLD_RECT.width,
+          PRODUCT_WORLD_RECT.height,
+        );
+      } else {
+        // World maps start as open ocean; settlement / interior maps sit on a plain sheet (3D parity).
+        ctx.fillStyle =
+          mapScale === 'world' ? '#1a5f8a' : mapScale === 'interior' ? '#1d2529' : '#2f4034';
+        ctx.fillRect(
+          PRODUCT_WORLD_RECT.x,
+          PRODUCT_WORLD_RECT.y,
+          PRODUCT_WORLD_RECT.width,
+          PRODUCT_WORLD_RECT.height,
+        );
+      }
+      // Hi-res Azgaar tile pack (A1–M21) — viewport-culled + adjacent preload; fades over overview.
+      const tileSpec: TerraConaTileLayerSpec | null = basemapTileSpec;
+      if (
+        tileSpec &&
+        shouldPrefetchTerraConaTiles(scale, PRODUCT_WORLD_RECT.width, tileSpec.cols)
+      ) {
+        const halfW = width / (2 * scale);
+        const halfH = height / (2 * scale);
+        const tileW = PRODUCT_WORLD_RECT.width / tileSpec.cols;
+        const tileH = PRODUCT_WORLD_RECT.height / tileSpec.rows;
+        const pad = Math.max(tileW, tileH) * TERRA_CONA_TILE_PRELOAD_PAD_TILES;
+        const visible = listVisibleTerraConaTiles({
+          spec: tileSpec,
+          worldX: PRODUCT_WORLD_RECT.x,
+          worldY: PRODUCT_WORLD_RECT.y,
+          worldW: PRODUCT_WORLD_RECT.width,
+          worldH: PRODUCT_WORLD_RECT.height,
+          minX: cam.center.x - halfW - pad,
+          minY: cam.center.y - halfH - pad,
+          maxX: cam.center.x + halfW + pad,
+          maxY: cam.center.y + halfH + pad,
+        });
+        const screenPx = terraConaTileScreenPx(scale, PRODUCT_WORLD_RECT.width, tileSpec.cols);
+        const drawOpacity = shouldLoadTerraConaTiles(
+          scale,
+          PRODUCT_WORLD_RECT.width,
+          tileSpec.cols,
+        )
+          ? terraConaTileDrawOpacity(screenPx)
+          : 0;
+        const cache = basemapTileCacheRef.current;
+        const inflight = basemapTileInflightRef.current;
+        for (const tile of visible) {
+          const ready = cache.get(tile.id);
+          if (ready && ready.complete && ready.naturalWidth > 0) {
+            if (drawOpacity > 0.02) {
+              ctx.save();
+              ctx.globalAlpha = drawOpacity;
+              ctx.drawImage(ready, tile.x, tile.y, tile.w, tile.h);
+              ctx.restore();
+            }
+            continue;
+          }
+          if (inflight.has(tile.id) || cache.has(tile.id)) continue;
+          if (inflight.size >= TERRA_CONA_TILE_MAX_INFLIGHT) continue;
+          inflight.add(tile.id);
+          const img = new Image();
+          img.decoding = 'async';
+          img.onload = () => {
+            inflight.delete(tile.id);
+            cache.set(tile.id, img);
+            if (cache.size > TERRA_CONA_TILE_CACHE_MAX) {
+              const drop = cache.keys().next().value;
+              if (typeof drop === 'string') cache.delete(drop);
+            }
+            setBasemapTileEpoch((n) => n + 1);
+          };
+          img.onerror = () => {
+            inflight.delete(tile.id);
+          };
+          img.src = tile.url;
+        }
+      }
     }
 
     /* ATL2-D04 — Draufsicht heightfield overlay (same SoT as 3D). */
@@ -1049,16 +1224,22 @@ export function UnifiedAtlasEditor({
       }
     };
 
+    const hasBasemap = !isDemo && basemapReady && basemapImageRef.current != null;
+    const cartographySpan = atlasSpanFromScale(scale, height);
+    const terraOverlay = hasBasemap ? computeTerraConaOverlayWeights(cartographySpan) : null;
+
     if (layers.drawings) {
       for (const r of renderDoc.rooms) {
         if (!areaVisible(r.id)) continue;
-        // Ocean base room is already painted as full-canvas fill.
+        // Ocean base room is already painted as full-canvas fill / basemap.
         if (!isDemo && r.id === 'w.ocean') continue;
         const isPreview = dungeonPreview != null && r.id.startsWith('droom-');
+        const isTerraState = r.id.startsWith('w.tc.state.');
         ctx.fillStyle = isDemo
           ? (MATERIAL_COLORS[r.material] ?? MATERIAL_COLORS.holz)
           : productLandColor(r.material);
         if (isPreview) ctx.globalAlpha = 0.72;
+        else if (terraOverlay && isTerraState) ctx.globalAlpha = terraOverlay.stateFillAlpha;
         if (r.points && r.points.length >= 3) {
           ctx.beginPath();
           ctx.moveTo(r.points[0][0], r.points[0][1]);
@@ -1072,8 +1253,14 @@ export function UnifiedAtlasEditor({
             ctx.lineWidth = Math.min(r.w, r.h) * 0.08;
             ctx.stroke();
           } else if (!isSettlementLodId(r.id) && r.material !== 'wasser') {
-            ctx.strokeStyle = isPreview ? 'rgba(6,182,212,0.85)' : 'rgba(255,255,255,0.12)';
-            ctx.lineWidth = 3 / Math.max(0.2, scale);
+            ctx.strokeStyle = isPreview
+              ? 'rgba(6,182,212,0.85)'
+              : terraOverlay && isTerraState
+                ? `rgba(15,23,42,${terraOverlay.stateBorderAlpha})`
+                : 'rgba(255,255,255,0.12)';
+            ctx.lineWidth =
+              (terraOverlay && isTerraState ? terraOverlay.stateBorderWidth : 3) /
+              Math.max(0.2, scale);
             ctx.stroke();
           }
         } else {
@@ -1089,7 +1276,7 @@ export function UnifiedAtlasEditor({
             ctx.strokeRect(r.x, r.y, r.w, r.h);
           }
         }
-        if (isPreview) ctx.globalAlpha = 1;
+        if (isPreview || (terraOverlay && isTerraState)) ctx.globalAlpha = 1;
       }
       if (!isDemo && areaDraft.length > 0) {
         ctx.save();
@@ -1117,15 +1304,27 @@ export function UnifiedAtlasEditor({
       for (const s of renderDoc.strokes) {
         if (s.points.length === 0) continue;
         if (!areaVisible(s.id)) continue;
+        const isTerraRiver = s.id.startsWith('w.tc.river.');
+        const isTerraRoad = s.id.startsWith('w.tc.road.');
+        if (terraOverlay && isTerraRiver && terraOverlay.riverAlpha < 0.04) continue;
+        if (terraOverlay && isTerraRoad && terraOverlay.roadAlpha < 0.04) continue;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        if (terraOverlay && isTerraRiver) ctx.globalAlpha = terraOverlay.riverAlpha;
+        else if (terraOverlay && isTerraRoad) ctx.globalAlpha = terraOverlay.roadAlpha;
         ctx.strokeStyle = isDemo
           ? (MATERIAL_COLORS[s.material] ?? MATERIAL_COLORS.gras)
           : s.material === 'wasser'
             ? '#3a8ab0'
             : productLandColor(s.material);
-        ctx.lineWidth = s.width;
+        const widthScale =
+          terraOverlay && isTerraRiver
+            ? terraOverlay.riverWidthScale
+            : terraOverlay && isTerraRoad
+              ? terraOverlay.roadWidthScale
+              : 1;
+        ctx.lineWidth = s.width * widthScale;
         ctx.beginPath();
         ctx.moveTo(s.points[0][0], s.points[0][1]);
         for (let i = 1; i < s.points.length; i += 1) ctx.lineTo(s.points[i][0], s.points[i][1]);
@@ -1176,6 +1375,19 @@ export function UnifiedAtlasEditor({
             protoLod.stampsRoom
           )
         ) {
+          continue;
+        }
+        const isTerraCapital = o.id.startsWith('w.tc.capital.');
+        const isTerraBurg = o.id.startsWith('w.tc.burg.');
+        if (terraOverlay && isTerraCapital && terraOverlay.capitalStampAlpha < 0.04) continue;
+        if (terraOverlay && isTerraBurg && terraOverlay.burgStampAlpha < 0.04) continue;
+        if (terraOverlay && (isTerraCapital || isTerraBurg)) {
+          ctx.save();
+          ctx.globalAlpha = isTerraCapital
+            ? terraOverlay.capitalStampAlpha
+            : terraOverlay.burgStampAlpha;
+          drawStamp(ctx, o.type, o.x, o.y, o.size * 100, o.angle ?? 0);
+          ctx.restore();
           continue;
         }
         drawStamp(ctx, o.type, o.x, o.y, o.size * 100, o.angle ?? 0);
@@ -1267,6 +1479,43 @@ export function UnifiedAtlasEditor({
       ctx.restore();
     }
 
+    // Azgaar / Terra Cona labels — Google-Maps LOD (states → provinces/capitals → burgs).
+    if (!isDemo && atlasLabels && atlasLabels.length > 0 && layers.region) {
+      const span = cartographySpan;
+      for (const label of atlasLabels) {
+        if (!label?.text || !Number.isFinite(label.x) || !Number.isFinite(label.y)) continue;
+        const kind = label.kind || 'burg';
+        const isState = kind === 'state';
+        const isProvince = kind === 'province';
+        const isCapital = kind === 'capital';
+        const presentation = computeTerraConaLabelPresentation({
+          kind,
+          span,
+          rank: typeof label.rank === 'number' ? label.rank : null,
+        });
+        if (!presentation.visible || !presentation.showText) continue;
+        const fontPx =
+          (isState ? 14 : isProvince ? 11 : isCapital ? 10 : 9) / Math.max(0.35, scale);
+        ctx.save();
+        ctx.globalAlpha = presentation.opacity;
+        ctx.font = `${isState ? 700 : 600} ${fontPx}px "Darker Grotesque", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = (isState ? 3.2 : 2.2) / Math.max(0.35, scale);
+        ctx.strokeStyle = 'rgba(15,23,42,0.72)';
+        ctx.fillStyle = isState
+          ? '#f8fafc'
+          : isProvince
+            ? '#e2e8f0'
+            : isCapital
+              ? '#fef3c7'
+              : '#fde68a';
+        ctx.strokeText(label.text, label.x, label.y);
+        ctx.fillText(label.text, label.x, label.y);
+        ctx.restore();
+      }
+    }
+
     if (!isDemo) {
       const scaleLabel = PRODUCT_SCALE_LABEL[mapScale];
       setLevel(scaleLabel.tag);
@@ -1277,6 +1526,12 @@ export function UnifiedAtlasEditor({
       const nextPins: { id: string; label: string; left: number; top: number; selected: boolean }[] =
         [];
       for (const pin of mapPins ?? []) {
+        // Azgaar atlasLabels own cartographic naming on the canvas — HTML chips only for
+        // deep settlement drill (otherwise 300+ burg stickers bury the basemap).
+        if (atlasLabels && atlasLabels.length > 0) {
+          if (pin.kind === 'country' || pin.kind === 'continent') continue;
+          if (pin.kind === 'place' && span > 280) continue;
+        }
         if (!atlasMapPinVisible(pin, mapScale, span)) continue;
         const left = Math.round((pin.x - cam.center.x) * scale + width / 2);
         const top = Math.round((pin.y - cam.center.y) * scale + height / 2);
@@ -2002,7 +2257,7 @@ export function UnifiedAtlasEditor({
 
   const onWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    const minPpu = fitRef.current * 0.7;
+    const minPpu = minPixelsPerUnit();
     const atMinSpan = camRef.current.pixelsPerUnit <= minPpu * 1.02;
     if (
       onHierarchyBack &&
@@ -2502,7 +2757,12 @@ export function UnifiedAtlasEditor({
                 : 'text-muted-foreground hover:text-accent'
                 }`}
               onClick={() => {
+                // Lite fallback has no WebGL top-down — use Canvas2D Draufsicht.
+                // Otherwise stay on the continuous 3D camera (ortho top-down), even with a
+                // cartographic basemap (Terra Cona) so play never feels like a product swap.
                 if (isLiteFallback) {
+                  setSplitView(false);
+                  setTopDownSurface(false);
                   setSurfaceMode('2d');
                   return;
                 }
@@ -2917,7 +3177,7 @@ export function UnifiedAtlasEditor({
                   viewport,
                   { x: p.px, y: p.py },
                   camRef.current.pixelsPerUnit * 2,
-                  fitRef.current * 0.7,
+                  minPixelsPerUnit(),
                   320,
                 );
                 refresh();
@@ -3068,7 +3328,7 @@ export function UnifiedAtlasEditor({
                     viewport,
                     { x: viewport.width / 2, y: viewport.height / 2 },
                     camRef.current.pixelsPerUnit / 1.5,
-                    fitRef.current * 0.7,
+                    minPixelsPerUnit(),
                     320,
                   );
                   refresh();
@@ -3088,7 +3348,7 @@ export function UnifiedAtlasEditor({
                     viewport,
                     { x: viewport.width / 2, y: viewport.height / 2 },
                     camRef.current.pixelsPerUnit * 1.5,
-                    fitRef.current * 0.7,
+                    minPixelsPerUnit(),
                     320,
                   );
                   refresh();

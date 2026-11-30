@@ -1,9 +1,10 @@
 /**
- * auenwelt/hierarchy-plan — Vertical-slice WorldNode + map plan (Phase B).
+ * auenwelt/hierarchy-plan — Terra Cona WorldNode + map plan (Azgaar 1:1 names).
  * Location: src/domains/world/auenwelt/hierarchy-plan.ts
  *
- * Chain: WorldProfile → continent → country → place → building → room.
- * Floors are scene/map links only — never illegal WorldNodeKinds.
+ * Full hierarchy is provisioned from `.qa/fixtures/auenwelt-v1/terra-cona-hierarchy.json`.
+ * This module keeps a compact FE journey tip (continent → demo capital → indoor)
+ * for contracts/tests; host provision loads the full Azgaar tree.
  */
 import {
   AUENWELT_JOURNEY,
@@ -43,30 +44,32 @@ export type AuenweltMapPlan = {
   readonly sortOrder: number;
 };
 
-/** Product display names for the Phase B journey (source ids remain fixture ids). */
+const TERRA_CONA_CANVAS = 'unified-canvas/terra-cona-world.json';
+
+/** Compact journey tip — full Azgaar tree lives in terra-cona-hierarchy.json. */
 export function auenweltVerticalSlicePlacePlans(): readonly AuenweltPlacePlan[] {
   return [
     {
       sourceId: AUENWELT_SOURCE_IDS.continent,
       seedKey: AUENWELT_SEED_KEYS.continent,
-      name: 'Westbogen',
+      name: AUENWELT_WORLD_TITLE,
       kind: 'continent',
       subtype: null,
-      description: 'Kontinent Westbogen (Auenwelt Fixture).',
+      description: 'Terra Cona (Azgaar map).',
       parentSourceId: null,
       sortOrder: 0,
-      anchor: { x: 280, y: 420 },
+      anchor: { x: 500, y: 500 },
     },
     {
-      sourceId: AUENWELT_SOURCE_IDS.country,
-      seedKey: AUENWELT_SEED_KEYS.country,
-      name: 'Lindenmark',
+      sourceId: 'state:16',
+      seedKey: 'auenwelt.v1.country.state.16',
+      name: 'Principality of Rhauzelyrr',
       kind: 'country',
       subtype: 'kingdom',
-      description: 'Land Lindenmark auf Westbogen.',
+      description: 'Principality of Rhauzelyrr (Azgaar state 16).',
       parentSourceId: AUENWELT_SOURCE_IDS.continent,
       sortOrder: 10,
-      anchor: { x: 430, y: 400 },
+      anchor: { x: 610.5, y: 398 },
     },
     {
       sourceId: AUENWELT_SOURCE_IDS.place,
@@ -74,10 +77,10 @@ export function auenweltVerticalSlicePlacePlans(): readonly AuenweltPlacePlan[] 
       name: AUENWELT_JOURNEY[1],
       kind: 'place',
       subtype: 'city',
-      description: 'Brückefurt (Quelle: Brueckenstadt / p01) — Ort an der Brücke.',
-      parentSourceId: AUENWELT_SOURCE_IDS.country,
+      description: 'Vlonvhel — capital of Rhauzelyrr (demo host).',
+      parentSourceId: 'state:16',
       sortOrder: 20,
-      anchor: { x: 500, y: 500 },
+      anchor: { x: 610.5, y: 398 },
     },
     {
       sourceId: AUENWELT_SOURCE_IDS.building,
@@ -85,10 +88,10 @@ export function auenweltVerticalSlicePlacePlans(): readonly AuenweltPlacePlan[] 
       name: AUENWELT_JOURNEY[2],
       kind: 'building',
       subtype: 'house',
-      description: 'Herberge am Fluss (Quelle: Zur Bruecke / p01-b01).',
+      description: 'Optional indoor demo under Vlonvhel (not Azgaar).',
       parentSourceId: AUENWELT_SOURCE_IDS.place,
       sortOrder: 30,
-      anchor: { x: 420, y: 480 },
+      anchor: { x: 328, y: 528 },
     },
     {
       sourceId: AUENWELT_SOURCE_IDS.roomGastraum,
@@ -96,7 +99,7 @@ export function auenweltVerticalSlicePlacePlans(): readonly AuenweltPlacePlan[] 
       name: AUENWELT_JOURNEY[3],
       kind: 'room',
       subtype: 'hall',
-      description: 'Gastraum (Quelle: Schankraum / p01-b01-f0-r01).',
+      description: 'Indoor-Demo Gastraum.',
       parentSourceId: AUENWELT_SOURCE_IDS.building,
       sortOrder: 40,
       anchor: { x: 225, y: 200 },
@@ -114,40 +117,40 @@ export function auenweltVerticalSliceMapPlans(): readonly AuenweltMapPlan[] {
       kind: 'world',
       parentMapSourceId: null,
       parentAnchor: { centerX: 500, centerY: 500, extentX: 500, extentY: 500 },
-      canvasRelPath: null,
+      canvasRelPath: TERRA_CONA_CANVAS,
       sortOrder: 0,
     },
     {
       sourceId: 'map:continent',
       seedKey: AUENWELT_SEED_KEYS.mapContinent,
       placeSeedKey: AUENWELT_SEED_KEYS.continent,
-      title: 'Westbogen',
+      title: AUENWELT_WORLD_TITLE,
       kind: 'region',
       parentMapSourceId: 'map:world',
-      parentAnchor: { centerX: 280, centerY: 420, extentX: 160, extentY: 220 },
-      canvasRelPath: null,
+      parentAnchor: { centerX: 500, centerY: 500, extentX: 500, extentY: 500 },
+      canvasRelPath: TERRA_CONA_CANVAS,
       sortOrder: 10,
     },
     {
-      sourceId: 'map:country',
-      seedKey: AUENWELT_SEED_KEYS.mapCountry,
-      placeSeedKey: AUENWELT_SEED_KEYS.country,
-      title: 'Lindenmark',
+      sourceId: 'map:state:16',
+      seedKey: 'auenwelt.v1.map.country.state.16',
+      placeSeedKey: 'auenwelt.v1.country.state.16',
+      title: 'Principality of Rhauzelyrr',
       kind: 'region',
       parentMapSourceId: 'map:continent',
-      parentAnchor: { centerX: 430, centerY: 400, extentX: 110, extentY: 100 },
-      canvasRelPath: null,
+      parentAnchor: { centerX: 610.5, centerY: 398, extentX: 90, extentY: 90 },
+      canvasRelPath: TERRA_CONA_CANVAS,
       sortOrder: 20,
     },
     {
-      sourceId: 'map:place',
+      sourceId: 'map:burg:16',
       seedKey: AUENWELT_SEED_KEYS.mapPlace,
       placeSeedKey: AUENWELT_SEED_KEYS.place,
       title: AUENWELT_JOURNEY[1],
       kind: 'settlement',
-      parentMapSourceId: 'map:country',
-      parentAnchor: { centerX: 500, centerY: 500, extentX: 80, extentY: 80 },
-      canvasRelPath: null,
+      parentMapSourceId: 'map:state:16',
+      parentAnchor: { centerX: 610.5, centerY: 398, extentX: 40, extentY: 40 },
+      canvasRelPath: 'unified-canvas/vlonvhel-settlement.json',
       sortOrder: 30,
     },
     {
@@ -156,8 +159,8 @@ export function auenweltVerticalSliceMapPlans(): readonly AuenweltMapPlan[] {
       placeSeedKey: AUENWELT_SEED_KEYS.building,
       title: AUENWELT_JOURNEY[2],
       kind: 'scene',
-      parentMapSourceId: 'map:place',
-      parentAnchor: { centerX: 420, centerY: 480, extentX: 28, extentY: 28 },
+      parentMapSourceId: 'map:burg:16',
+      parentAnchor: { centerX: 328, centerY: 528, extentX: 20, extentY: 20 },
       canvasRelPath: 'unified-canvas/p01-b01-f0.json',
       sortOrder: 40,
     },
