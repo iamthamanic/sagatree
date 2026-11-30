@@ -2,10 +2,9 @@
  * Host-aligned project ports contract (MIG-308 / #807).
  * Location: src/infrastructure/project/host-project-ports.contract.ts
  *
- * Transport-free DTO mirror of the infra-project RPCs composed by host
- * `createProjectInfraPorts` (13 ops including Auenwelt provision). Supabase
- * facades remain live until cutover; this documents the host shape for parity
- * checks without importing the Node host.
+ * Transport-free DTO mirror of the 11 infra-project RPCs composed by host
+ * `createProjectInfraPorts`. Supabase facades remain live until cutover; this
+ * documents the host shape for parity checks without importing the Node host.
  */
 
 export type HostProjectResult<T> =
