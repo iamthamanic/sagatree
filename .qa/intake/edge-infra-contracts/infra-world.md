@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3a79221b7564df4ca60a9621a78ac59392bc9d48fdec9c830c5adaecb893e9f4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6e135550e541a087c918ca7fc64e1d4a4db542e4af6211659c850a8cc8a42a4e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1947,6 +1947,11 @@ export class AtlasThreeMultiMapGraph {
         // Keep settlement surroundings gently visible as context around an active indoor building
         targetOpacity = Math.max(0.45, Math.min(1, entry.detailWeight * 0.72));
         targetWaterOpacity = targetOpacity;
+      } else if (source.look === 'indoor') {
+        // LOD-active indoor rooms must be fully pickable. Partial detailWeight (0.01–0.049)
+        // previously left pivots "live" in ids while Multi-Map raycasts and VS-08 waits failed.
+        targetOpacity = entry.detailWeight > 0.001 ? 1 : 0;
+        targetWaterOpacity = targetOpacity;
       } else {
         targetOpacity = Math.max(0, Math.min(1, entry.detailWeight));
         targetWaterOpacity = targetOpacity;
@@ -2187,19 +2192,20 @@ export class AtlasThreeMultiMapGraph {
       applyWorldTransformToGroup(pivot, content, entry, source.bounds, baseElevationY);
       this.rootGroup.add(pivot);
 
-      // Outdoor: damped fade-in. Indoor: snap so Multi-Map picks work on first active frame.
+      // Outdoor: damped fade-in (may carry prevOpacity). Indoor: always snap to target —
+      // never inherit a near-zero prevOpacity from a prior low-detailWeight frame.
       const dampNewNode = useSmoothDamp && source.look !== 'indoor';
       const initialOpacity =
-        prevOpacity !== undefined
-          ? prevOpacity
-          : entry.depth === 1 || !dampNewNode
-            ? targetOpacity
+        !dampNewNode || entry.depth === 1
+          ? targetOpacity
+          : prevOpacity !== undefined
+            ? prevOpacity
             : targetOpacity * dampAlpha;
       const initialWaterOpacity =
-        prevWaterOpacity !== undefined
-          ? prevWaterOpacity
-          : entry.depth === 1 || !dampNewNode
-            ? targetWaterOpacity
+        !dampNewNode || entry.depth === 1
+          ? targetWaterOpacity
+          : prevWaterOpacity !== undefined
+            ? prevWaterOpacity
             : targetWaterOpacity * dampAlpha;
 
       const node: AtlasThreeMapGroupNode = {
@@ -6398,7 +6404,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `5de04e8dffb048daa6ad01466ae68c30ce7cbc1084d694fb0de510db56713faa` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `32194a3b5dc86b64c74232a1e8e43a00f81f56d71f102d0ecaa40fa9b0574e2b` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `d8e6ed314227eb7ace8accc6375795fa5a6a2eeec46a6669536832406f5c5dfe` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `f1424d351c48da00c142b9528e3b0bdeea2b8fede26d7774dee8fade05f984c6` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `9f5af389947c371823fe85547a512e359725a9938fd402c6064afdec266f4675` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `05daaa14fddd5080ef6ca7abf7fd6b9db24de7cede3cf98cc2ec6bc421b78ff9` |

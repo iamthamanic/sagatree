@@ -937,6 +937,8 @@ export function AtlasThreeWorkstation({
           setCameraMode: (m: AtlasThreeCameraMode) => void;
           setYaw: (rad: number) => void;
           setView: (next: Partial<AtlasThreeCameraView>, animate?: boolean) => void;
+          /** E2E / bridge: pin SSE focus path so deep indoor maps mount without document-edit. */
+          setFocusTargetMapId: (mapId: string | null) => void;
           projectWorldToScreen: (
             x: number,
             z: number,
@@ -1098,6 +1100,9 @@ export function AtlasThreeWorkstation({
         setView: (next, animate = false) => {
           if (next.mode) setCameraMode(next.mode);
           rt?.setView(next, animate);
+        },
+        setFocusTargetMapId: (mapId) => {
+          rt?.setFocusTargetMapId(mapId);
         },
         projectWorldToScreen: (x, z, y) =>
           rt?.projectWorldPointToScreen(x, z, y) ?? { px: 0, py: 0, visible: false },

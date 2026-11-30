@@ -116,12 +116,20 @@ async function waitRaf(page: Page, frames = 10): Promise<void> {
     (n) =>
       new Promise<void>((resolve) => {
         let i = 0;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
         const step = () => {
           i += 1;
-          if (i >= n) resolve();
+          if (i >= n) finish();
           else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
+        // Software-GL / main-thread stalls must not block Journey 5 forever.
+        setTimeout(finish, Math.max(400, n * 64));
       }),
     frames,
   );

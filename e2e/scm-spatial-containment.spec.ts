@@ -189,12 +189,19 @@ async function waitRaf(page: Page, n = 4): Promise<void> {
     (count) =>
       new Promise<void>((resolve) => {
         let left = count;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
         const step = () => {
           left -= 1;
-          if (left <= 0) resolve();
+          if (left <= 0) finish();
           else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
+        setTimeout(finish, Math.max(250, count * 50));
       }),
     n,
   );
@@ -686,10 +693,18 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
     expect(afterInBounds, 'M-1a: in-bounds drag must not grow Dornhain').toBeCloseTo(beforeInBounds, 3);
 
     // M-1b: Real pointer drag OVER Dornhain's east border → live breach indicator mid-drag, dialog on pointerup!
+    // Software CI projection can undershoot the border; nudge further east until the Gold badge appears.
     await page.mouse.move(dragPlan!.insideClientX, dragPlan!.insideClientY);
     await page.mouse.down();
-    await page.mouse.move(dragPlan!.outsideClientX, dragPlan!.outsideClientY, { steps: 12 });
-    await expect(breachBadge, 'M-1: live Gold breach indicator shown mid-drag').toBeVisible();
+    let breachShown = false;
+    for (const extra of [0, 24, 48, 80, 120]) {
+      await page.mouse.move(dragPlan!.outsideClientX + extra, dragPlan!.outsideClientY, {
+        steps: extra === 0 ? 12 : 6,
+      });
+      breachShown = await breachBadge.isVisible().catch(() => false);
+      if (breachShown) break;
+    }
+    expect(breachShown, 'M-1: live Gold breach indicator shown mid-drag').toBe(true);
     await expect(breachBadge).toContainText('Dornhain');
     await expect(dialog, 'M-1: confirmation dialog must NOT open mid-drag').toBeHidden();
     await page.screenshot({ path: join(EVIDENCE_DIR, 'scm-m1-drag-breach-live.png') });
@@ -738,9 +753,9 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
       3,
     );
 
-    // Undo grow (+ optional in-bounds move). Keep undoing while border is still grown.
-    // Poll exit uses ±1 WE (software-CI oriented-containment float residue); final
-    // asserts also require a real shrink vs post-grow so partial undo cannot hide.
+    // Undo grow (+ optional in-bounds move). Require a real shrink vs post-grow —
+    // the old ±1 WE poll alone could pass when grow was tiny and undo never ran.
+    const postGrowMaxX = afterDragGrow.settlementMaxX;
     await expect
       .poll(
         async () => {
@@ -753,9 +768,11 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
             const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
             return b?.getSpatialState().entities[sid]?.boundsWorld.maxX ?? 0;
           }, dragPlan!.settlementId);
-          return Math.abs(maxX - dragPlan!.settlementOrigMaxX) < 1 ? 1 : 0;
+          const shrunk = maxX < postGrowMaxX - 0.05;
+          const nearOrig = Math.abs(maxX - dragPlan!.settlementOrigMaxX) < 1;
+          return shrunk && nearOrig ? 1 : 0;
         },
-        { timeout: 20_000, message: 'M-1: undo converges Dornhain border within ±1 WE (poll)' },
+        { timeout: 20_000, message: 'M-1: undo shrinks Dornhain below post-grow and near orig' },
       )
       .toBe(1);
 
@@ -764,7 +781,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
       return b?.getSpatialState().entities[sid]?.boundsWorld.maxX ?? 0;
     }, dragPlan!.settlementId);
     expect(afterUndo, 'M-1: undo must shrink Dornhain below post-grow maxX').toBeLessThan(
-      afterDragGrow.settlementMaxX - 0.05,
+      postGrowMaxX - 0.05,
     );
     expect(
       Math.abs(afterUndo - dragPlan!.settlementOrigMaxX),

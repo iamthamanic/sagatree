@@ -659,6 +659,11 @@ export class AtlasThreeMultiMapGraph {
         // Keep settlement surroundings gently visible as context around an active indoor building
         targetOpacity = Math.max(0.45, Math.min(1, entry.detailWeight * 0.72));
         targetWaterOpacity = targetOpacity;
+      } else if (source.look === 'indoor') {
+        // LOD-active indoor rooms must be fully pickable. Partial detailWeight (0.01–0.049)
+        // previously left pivots "live" in ids while Multi-Map raycasts and VS-08 waits failed.
+        targetOpacity = entry.detailWeight > 0.001 ? 1 : 0;
+        targetWaterOpacity = targetOpacity;
       } else {
         targetOpacity = Math.max(0, Math.min(1, entry.detailWeight));
         targetWaterOpacity = targetOpacity;
@@ -899,19 +904,20 @@ export class AtlasThreeMultiMapGraph {
       applyWorldTransformToGroup(pivot, content, entry, source.bounds, baseElevationY);
       this.rootGroup.add(pivot);
 
-      // Outdoor: damped fade-in. Indoor: snap so Multi-Map picks work on first active frame.
+      // Outdoor: damped fade-in (may carry prevOpacity). Indoor: always snap to target —
+      // never inherit a near-zero prevOpacity from a prior low-detailWeight frame.
       const dampNewNode = useSmoothDamp && source.look !== 'indoor';
       const initialOpacity =
-        prevOpacity !== undefined
-          ? prevOpacity
-          : entry.depth === 1 || !dampNewNode
-            ? targetOpacity
+        !dampNewNode || entry.depth === 1
+          ? targetOpacity
+          : prevOpacity !== undefined
+            ? prevOpacity
             : targetOpacity * dampAlpha;
       const initialWaterOpacity =
-        prevWaterOpacity !== undefined
-          ? prevWaterOpacity
-          : entry.depth === 1 || !dampNewNode
-            ? targetWaterOpacity
+        !dampNewNode || entry.depth === 1
+          ? targetWaterOpacity
+          : prevWaterOpacity !== undefined
+            ? prevWaterOpacity
             : targetWaterOpacity * dampAlpha;
 
       const node: AtlasThreeMapGroupNode = {

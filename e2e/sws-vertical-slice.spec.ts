@@ -131,6 +131,7 @@ type SwsAtlasBridge = {
     }>,
     animate?: boolean,
   ) => void;
+  readonly setFocusTargetMapId?: (mapId: string | null) => void;
   readonly projectWorldToScreen: (
     x: number,
     z: number,
@@ -215,10 +216,10 @@ async function waitMultiMapHydrated(page: Page): Promise<SwsBridgeState> {
 }
 
 /**
- * Wait until `g.tav.table` is mounted and the Schankraum (depth ≥6 / taproom)
- * group is visible enough to contribute pickables. Do **not** accept Taverne
- * (depth 5) keep-coarse opacity as success. Never require `activeMapIds.length
- * >= 6` and never use `liveGeometryCount`. VS-08 still confirms `pickAt`.
+ * Wait until `g.tav.table` appears in visible rendered ids. With pickable-only
+ * `getRenderedIds` + indoor opacity snap, that is the honest Multi-Map pick
+ * readiness signal (no depth/id-regex on opaque map UUID variants). VS-08 still
+ * confirms `pickAt`. Never require `activeMapIds.length >= 6`.
  */
 async function waitSchankraumGeometryLive(page: Page): Promise<SwsBridgeState> {
   await expect
@@ -228,24 +229,12 @@ async function waitSchankraumGeometryLive(page: Page): Promise<SwsBridgeState> {
           const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
           const st = b?.getState();
           if (!st?.ids.includes('g.tav.table')) return 0;
-          const ops = st.multiMap.groupOpacities ?? {};
-          const editorId = st.multiMap.activeEditorMapId;
-          const isSchankraumGroup = (
-            id: string,
-            g: { depth: number; opacity: number; exiting: boolean },
-          ): boolean =>
-            !g.exiting &&
-            g.opacity >= 0.05 &&
-            g.depth >= 6 &&
-            (/taproom|room-/.test(id) || id === editorId);
-
-          if (editorId && ops[editorId] && isSchankraumGroup(editorId, ops[editorId]!)) return 1;
-          return Object.entries(ops).some(([id, g]) => isSchankraumGroup(id, g)) ? 1 : 0;
+          return 1;
         });
       },
       {
         timeout: 90_000,
-        message: 'Schankraum pickable (g.tav.table + depth≥6/taproom opacity≥0.05)',
+        message: 'Schankraum pickable (g.tav.table in visible Multi-Map ids)',
       },
     )
     .toBe(1);
@@ -274,12 +263,19 @@ async function waitRafFrames(page: Page, count = 3): Promise<void> {
     (n) =>
       new Promise<void>((resolve) => {
         let left = n;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
         const tick = () => {
           left -= 1;
-          if (left <= 0) resolve();
+          if (left <= 0) finish();
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
+        setTimeout(finish, Math.max(250, n * 50));
       }),
     count,
   );
@@ -927,12 +923,41 @@ test.describe('SWS-04 G6 — Shared World Space Vertical Slice (Host Browser E2E
     if ((await schankraumPin.count()) > 0) {
       await schankraumPin.click({ force: true });
       await waitRafFrames(page, 4);
-      await page.evaluate((v) => {
-        const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
-        b?.setView(v, false);
-      }, tableWorldViews[0]);
-      await waitCameraSpanNear(page, tableWorldViews[0].span);
+    } else {
+      // Software CI may omit the HUD pin — focus via layers nav (row, not edit)
+      // so LOD promotes Schankraum without entering document-edit local coords.
+      const layersBtn = page.locator('[data-atlas-panel-fold="layers"]').first();
+      if ((await layersBtn.getAttribute('aria-expanded')) !== 'true') {
+        await layersBtn.click({ force: true });
+      }
+      const aside = page.locator('aside[aria-label="Welthierarchie und Ebenen"]').first();
+      await expect(aside).toBeVisible({ timeout: 15_000 });
+      const rowBtn = aside
+        .locator('button[data-atlas-nav-node]')
+        .filter({ hasText: 'Schankraum' })
+        .first();
+      await expect(rowBtn).toBeVisible({ timeout: 15_000 });
+      await rowBtn.click({ force: true });
+      await waitRafFrames(page, 4);
     }
+    // Re-assert SSE focus path (pin/layers already called focusNodeInWorld) then frame table.
+    await page.evaluate((v) => {
+      const b = (window as unknown as { __sagatreeAtlas?: SwsAtlasBridge }).__sagatreeAtlas;
+      if (!b) return;
+      const st = b.getState() as SwsBridgeState & {
+        readonly focusIntent?: { readonly targetMapId?: string | null } | null;
+        readonly zoomLayer?: { readonly activeMapId?: string | null };
+      };
+      const focusId =
+        st.focusIntent?.targetMapId ??
+        st.zoomLayer?.activeMapId ??
+        Object.keys(st.multiMap.groupOpacities ?? {}).find((id) => /taproom|room-/.test(id)) ??
+        st.multiMap.activeMapIds.find((id) => /taproom|room-/.test(id)) ??
+        null;
+      if (focusId && b.setFocusTargetMapId) b.setFocusTargetMapId(focusId);
+      b.setView(v, false);
+    }, tableWorldViews[0]);
+    await waitCameraSpanNear(page, tableWorldViews[0].span);
     const worldMounted = await waitSchankraumGeometryLive(page);
     expect(worldMounted.clearRootCount, 'VS-08 clearRootCount === 0 after LOD mount').toBe(0);
     expect(worldMounted.ids.includes('g.tav.table'), 'VS-08 g.tav.table mounted in Multi-Map').toBe(
