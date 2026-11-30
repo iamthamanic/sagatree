@@ -800,14 +800,15 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
         { timeout: 20_000, message: 'M-1: spatial canUndo after grow persist' },
       )
       .toBe(1);
+    // Undo exactly once outside the poll — repeating undoSpatial per tick races FIFO/history.
+    const undoOk = await page.evaluate(async () => {
+      const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
+      return (await b?.undoSpatial()) ?? false;
+    });
+    expect(undoOk, 'M-1: undoSpatial resolves after grow').toBe(true);
     await expect
       .poll(
         async () => {
-          await page.evaluate(async () => {
-            const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
-            if (b?.getSpatialState().canUndo) await b.undoSpatial();
-          });
-          await page.waitForTimeout(200);
           const maxX = await page.evaluate((sid) => {
             const b = (window as unknown as { __sagatreeAtlas?: ScmBridge }).__sagatreeAtlas;
             return b?.getSpatialState().entities[sid]?.boundsWorld.maxX ?? 0;
@@ -816,7 +817,7 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
           const nearOrig = Math.abs(maxX - dragPlan!.settlementOrigMaxX) < 1;
           return shrunk && nearOrig ? 1 : 0;
         },
-        { timeout: 45_000, message: 'M-1: undo shrinks Dornhain below post-grow and near orig' },
+        { timeout: 20_000, message: 'M-1: Dornhain maxX reflects single undo' },
       )
       .toBe(1);
 
