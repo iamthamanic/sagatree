@@ -44,7 +44,9 @@ export type AtlasThreeWorldTerrainStats = {
   readonly chunks: readonly AtlasTerrainChunkDescriptor[];
 };
 
-const SKIRT_DROP = 1.6;
+/** Internal LOD T-junction skirts stay shallow; world AABB skirts drop under the ocean. */
+const SKIRT_DROP_INTERNAL = 1.6;
+const SKIRT_DROP_WORLD_EDGE = 14.0;
 const TERRAIN_LOD_LIFT_STEP = 0.002;
 
 /**
@@ -110,18 +112,20 @@ export function buildTerrainChunkGeometry(
     }
   }
 
-  // Append downward skirts along all 4 chunk borders using copied surface normals
+  // Append downward skirts along chunk borders using copied surface normals
   // so skirts hide T-junction cracks without bleeding vertical normals into chunk edges!
-  const appendSkirtEdge = (edgeIndices: readonly number[]) => {
+  const appendSkirtEdge = (edgeIndices: readonly number[], drop: number) => {
     const baseStart = positions.length / 3;
     for (let k = 0; k < edgeIndices.length; k += 1) {
       const srcIdx = edgeIndices[k]!;
       const p3 = srcIdx * 3;
       const p2 = srcIdx * 2;
-      positions.push(positions[p3]!, positions[p3 + 1]! - SKIRT_DROP, positions[p3 + 2]!);
+      positions.push(positions[p3]!, positions[p3 + 1]! - drop, positions[p3 + 2]!);
       normals.push(normals[p3]!, normals[p3 + 1]!, normals[p3 + 2]!);
       uvs.push(uvs[p2]!, uvs[p2 + 1]!);
-      colors.push(colors[p3]! * 0.94, colors[p3 + 1]! * 0.94, colors[p3 + 2]! * 0.94);
+      // Deep ocean-edge skirts match bathymetry tint so the HF AABB never reads as a plate.
+      const edgeTint = drop > SKIRT_DROP_INTERNAL + 0.01 ? 0.35 : 0.94;
+      colors.push(colors[p3]! * edgeTint, colors[p3 + 1]! * edgeTint, colors[p3 + 2]! * edgeTint);
     }
     for (let k = 0; k + 1 < edgeIndices.length; k += 1) {
       const top0 = edgeIndices[k]!;
@@ -132,21 +136,39 @@ export function buildTerrainChunkGeometry(
     }
   };
 
-  if (descriptor.lodLevel > 0) {
-    const north: number[] = [];
-    const south: number[] = [];
-    const west: number[] = [];
-    const east: number[] = [];
-    for (let i = 0; i <= res; i += 1) {
-      north.push(i);
-      south.push(res * stride + (res - i));
-      west.push((res - i) * stride);
-      east.push(i * stride + res);
+  {
+    const wb = source.worldBounds;
+    const eps = source.rootHeightfield.cellSize * 0.51;
+    const onNorth = Math.abs(minZ - wb.minZ) <= eps;
+    const onSouth = Math.abs(maxZ - wb.maxZ) <= eps;
+    const onWest = Math.abs(minX - wb.minX) <= eps;
+    const onEast = Math.abs(maxX - wb.maxX) <= eps;
+    // LOD>0: all four edges get T-junction skirts. L0: only world AABB edges (kill plate).
+    const skirtAllInternal = descriptor.lodLevel > 0;
+    if (skirtAllInternal || onNorth || onSouth || onWest || onEast) {
+      const north: number[] = [];
+      const south: number[] = [];
+      const west: number[] = [];
+      const east: number[] = [];
+      for (let i = 0; i <= res; i += 1) {
+        north.push(i);
+        south.push(res * stride + (res - i));
+        west.push((res - i) * stride);
+        east.push(i * stride + res);
+      }
+      if (skirtAllInternal || onNorth) {
+        appendSkirtEdge(north, onNorth ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
+      if (skirtAllInternal || onSouth) {
+        appendSkirtEdge(south, onSouth ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
+      if (skirtAllInternal || onWest) {
+        appendSkirtEdge(west, onWest ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
+      if (skirtAllInternal || onEast) {
+        appendSkirtEdge(east, onEast ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
     }
-    appendSkirtEdge(north);
-    appendSkirtEdge(south);
-    appendSkirtEdge(west);
-    appendSkirtEdge(east);
   }
 
   const geometry = new THREE.BufferGeometry();

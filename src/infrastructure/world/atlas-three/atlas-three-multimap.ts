@@ -541,6 +541,8 @@ export class AtlasThreeMultiMapGraph {
     readonly sources: ReadonlyMap<string, AtlasThreeWorldMapSource>;
     readonly presetId: AtlasGraphicsPresetId;
     readonly hideRoofs: boolean;
+    /** Explore/play: suppress path/border wire ribbons. */
+    readonly hideRoads?: boolean;
     readonly viewSpan: number;
     readonly camera?: AtlasWorldCameraState;
     readonly viewportPx?: { readonly width: number; readonly height: number };
@@ -629,7 +631,8 @@ export class AtlasThreeMultiMapGraph {
       // Auto roof-cutaway on a settlement when an interior building/room inside it is active!
       const effectiveHideRoofs =
         input.hideRoofs || Boolean(hasIndoorChildByParent.get(entry.mapId));
-      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${cSig}|${terrainSig}`;
+      const hideRoads = Boolean(input.hideRoads);
+      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|${cSig}|${terrainSig}`;
 
       const childWeight = maxChildWeightByParent.get(entry.mapId) ?? 0;
       // Scale-aware 2-channel handover:
@@ -773,6 +776,7 @@ export class AtlasThreeMultiMapGraph {
         presetId: input.presetId,
         seed: entry.mapId,
         hideRoofs: effectiveHideRoofs,
+        hideRoads: Boolean(input.hideRoads),
         warmWindows: true,
         sharedWorldTerrain,
         exclusionRects: entry.cutoutRectsLocal,

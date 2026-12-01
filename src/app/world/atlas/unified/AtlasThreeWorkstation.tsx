@@ -573,6 +573,40 @@ export function AtlasThreeWorkstation({
   );
   const zoomLayerStateRef = useRef<AtlasZoomLayerState>(zoomLayerState);
   zoomLayerStateRef.current = zoomLayerState;
+
+  /** Honest empty/generating gate: settlement map with no stamps (world-HF stand-in). */
+  const emptySettlementNotice = useMemo(() => {
+    if (!worldSceneGraph || worldSceneGraph.sources.length === 0) return null;
+    if (hudSpan > 160) return null;
+    const targetMapId =
+      focusIntent?.targetMapId ?? zoomLayerState.activeMapId ?? zoomActiveMapId ?? null;
+    if (!targetMapId) return null;
+    const src = worldSceneGraph.sources.find((s) => s.mapId === targetMapId);
+    if (!src || src.mapScale !== 'settlement' || src.look !== 'outdoor') return null;
+    const hausCount = src.doc.objects.filter((o) => o.type === 'haus' || o.type === 'turm').length;
+    const worldSizedHf = Boolean(src.doc.heightfield && src.doc.heightfield.cols >= 64);
+    const sourceTag = (src.doc as { _auenweltSource?: string })._auenweltSource;
+    const isStub =
+      hausCount === 0 ||
+      worldSizedHf ||
+      (typeof sourceTag === 'string' && sourceTag.includes('terra-cona-world'));
+    if (!isStub) return null;
+    const labelDe = focusIntent?.labelDe ?? zoomLayerState.activeLabelDe ?? 'Ort';
+    return {
+      mapId: targetMapId,
+      labelDe,
+      reasonDe: `„${labelDe}“ hat noch keine Siedlungsgenerierung. Die grüne Fläche ist kein Stadtplan — nur Vlonvhel ist derzeit als begehbare Außenansicht (Herberge) verfügbar.`,
+    };
+  }, [
+    focusIntent?.labelDe,
+    focusIntent?.targetMapId,
+    hudSpan,
+    worldSceneGraph,
+    zoomActiveMapId,
+    zoomLayerState.activeLabelDe,
+    zoomLayerState.activeMapId,
+  ]);
+
   const zoomAncestorPlaceSet = useMemo(
     () => new Set(zoomLayerState.activeBreadcrumbPlaceIds),
     [zoomLayerState.activeBreadcrumbPlaceIds],
@@ -1267,6 +1301,8 @@ export function AtlasThreeWorkstation({
       look,
       seed: mapKey,
       hideRoofs,
+      // Hand tool = play/explore: hide path/border wire clutter.
+      hideRoads: activeTool === 'hand' || !canEdit,
       lightingMode,
       styleMode,
       showGrid,
@@ -2214,7 +2250,17 @@ export function AtlasThreeWorkstation({
               isFocused: Boolean(focusedPlaceId && focusedPlaceId === pin.id),
             }),
           }))
-          .filter((entry) => entry.pres.visible);
+          .filter((entry) => entry.pres.visible)
+          // Hard density cap — Maps never dumps a sticker wall of equal-weight names.
+          .sort((a, b) => {
+            if (Boolean(a.pres.locked) !== Boolean(b.pres.locked)) {
+              return a.pres.locked ? -1 : 1;
+            }
+            if (a.pres.tier !== b.pres.tier) return a.pres.tier - b.pres.tier;
+            if (b.pres.opacity !== a.pres.opacity) return b.pres.opacity - a.pres.opacity;
+            return (b.pin.projectedSpanPx ?? 0) - (a.pin.projectedSpanPx ?? 0);
+          })
+          .slice(0, hudSpan >= 820 ? 14 : hudSpan >= 340 ? 18 : 12);
 
         if (visibleEntries.length === 0) return null;
 
@@ -2513,6 +2559,15 @@ export function AtlasThreeWorkstation({
               data-atlas-layers-scroll
               className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2"
             >
+              {emptySettlementNotice ? (
+                <div
+                  role="status"
+                  data-atlas-empty-settlement-notice
+                  className="space-y-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2.5 text-xs text-foreground"
+                >
+                  <p className="leading-snug">{emptySettlementNotice.reasonDe}</p>
+                </div>
+              ) : null}
               {unlocatedFocusNotice ? (
                 <div
                   role="status"

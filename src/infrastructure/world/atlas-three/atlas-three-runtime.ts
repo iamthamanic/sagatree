@@ -253,20 +253,30 @@ void main() {
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.6);
 
   // Real world-heightfield bathymetry & organic shoreline surf hugging actual continents!
+  // Soft AABB edge fade — never a hard rectangular shallow shelf against infinite ocean.
   float coastal = 0.0;
   float foam = 0.0;
   if (uHasWorldHeight > 0.5) {
     vec2 huv = vWorld.xz / 1000.0;
-    if (huv.x >= 0.0 && huv.x <= 1.0 && huv.y >= 0.0 && huv.y <= 1.0) {
-      float hNorm = texture2D(uWorldHeightTex, huv).r;
-      float bedH = mix(uHeightMin, uHeightMax, hNorm);
-      float depth = uWaterLevel - bedH;
-      coastal = 1.0 - smoothstep(0.0, 7.2, max(0.0, depth));
-      // Subtle animated shoreline surf ripples right where terrain emerges from the sea
-      float shoreBand = (1.0 - smoothstep(0.0, 1.35, abs(depth - 0.25)));
-      float surfWave = 0.5 + 0.5 * sin(depth * 9.5 - uTime * 2.1 + h1 * 3.0);
-      foam = shoreBand * smoothstep(0.42, 0.88, surfWave) * 0.42;
-    }
+    vec2 huvClamped = clamp(huv, 0.0, 1.0);
+    float edgePad = 0.055;
+    float edgeMask =
+      smoothstep(0.0, edgePad, huvClamped.x) *
+      smoothstep(0.0, edgePad, 1.0 - huvClamped.x) *
+      smoothstep(0.0, edgePad, huvClamped.y) *
+      smoothstep(0.0, edgePad, 1.0 - huvClamped.y);
+    float outside = max(
+      max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)),
+      0.0
+    );
+    float outsideFade = 1.0 - smoothstep(0.0, 0.08, outside);
+    float hNorm = texture2D(uWorldHeightTex, huvClamped).r;
+    float bedH = mix(uHeightMin, uHeightMax, hNorm);
+    float depth = uWaterLevel - bedH;
+    coastal = (1.0 - smoothstep(0.0, 7.2, max(0.0, depth))) * edgeMask * outsideFade;
+    float shoreBand = (1.0 - smoothstep(0.0, 1.35, abs(depth - 0.25))) * edgeMask * outsideFade;
+    float surfWave = 0.5 + 0.5 * sin(depth * 9.5 - uTime * 2.1 + h1 * 3.0);
+    foam = shoreBand * smoothstep(0.42, 0.88, surfWave) * 0.42;
   } else {
     float centerDist = length(vWorld.xz - vec2(500.0, 500.0));
     coastal = 1.0 - smoothstep(260.0, 920.0, centerDist);
@@ -486,6 +496,7 @@ export class AtlasThreeRuntime {
   private deepIndoorFocus = false;
   private seed = 'dornhain.unified.v4';
   private hideRoofs = false;
+  private hideRoads = false;
   private lightingMode: AtlasThreeLightingMode = 'day';
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
@@ -816,6 +827,8 @@ export class AtlasThreeRuntime {
     readonly look: AtlasThreeLook;
     readonly seed: string;
     readonly hideRoofs: boolean;
+    /** Explore/play (Hand tool): hide path/border wire ribbons. */
+    readonly hideRoads?: boolean;
     readonly lightingMode: AtlasThreeLightingMode;
     readonly styleMode?: AtlasThreeStyleMode;
     readonly showGrid?: boolean;
@@ -828,6 +841,8 @@ export class AtlasThreeRuntime {
     const lookChanged = this.look !== input.look;
     const seedChanged = this.seed !== input.seed;
     const roofChanged = this.hideRoofs !== input.hideRoofs;
+    const nextHideRoads = Boolean(input.hideRoads);
+    const roadsChanged = this.hideRoads !== nextHideRoads;
     const lightChanged = this.lightingMode !== input.lightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
@@ -836,6 +851,7 @@ export class AtlasThreeRuntime {
     this.look = input.look;
     this.seed = input.seed;
     this.hideRoofs = input.hideRoofs;
+    this.hideRoads = nextHideRoads;
     this.lightingMode = input.lightingMode;
     this.styleMode = nextStyle;
     this.showGrid = Boolean(input.showGrid);
@@ -850,7 +866,15 @@ export class AtlasThreeRuntime {
       this.applyStyleToMaterials();
     }
     this.renderDirty = true;
-    if (docChanged || scaleChanged || lookChanged || seedChanged || roofChanged || lightChanged) {
+    if (
+      docChanged ||
+      scaleChanged ||
+      lookChanged ||
+      seedChanged ||
+      roofChanged ||
+      roadsChanged ||
+      lightChanged
+    ) {
       this.docRevision += 1;
       this.sceneKey = '';
     }
@@ -1549,10 +1573,11 @@ export class AtlasThreeRuntime {
         previousPlan: this.worldScenePlan,
         focusTargetMapId: this.focusTargetMapId,
         config: {
-          maxActiveMaps: 10,
-          sseRefinePx: 140,
-          sseCoarsenPx: 95,
-          sseReplaceParentPx: 210,
+          // Tighter GTA-style streaming budget on dense Terra Cona hierarchies.
+          maxActiveMaps: 7,
+          sseRefinePx: 175,
+          sseCoarsenPx: 115,
+          sseReplaceParentPx: 240,
         },
       });
       this.worldScenePlan = nextPlan;
@@ -1581,6 +1606,7 @@ export class AtlasThreeRuntime {
         sources: this.worldSources,
         presetId: this.presetId,
         hideRoofs: this.hideRoofs,
+        hideRoads: this.hideRoads,
         viewSpan: this.view.span,
         camera: camState,
         viewportPx: { width: w, height: h },
@@ -1612,6 +1638,7 @@ export class AtlasThreeRuntime {
       presetId: this.presetId,
       seed: this.seed,
       hideRoofs: effectiveHideRoofs,
+      hideRoads: this.hideRoads,
       warmWindows,
     });
 

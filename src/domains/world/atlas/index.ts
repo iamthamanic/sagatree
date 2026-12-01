@@ -350,6 +350,7 @@ export {
   planWorldTerrainChunks,
   sampleWorldChunkHeightGrid,
   sampleWorldHeight,
+  worldHeightfieldOceanRimWidth,
   type AtlasTerrainChunkDescriptor,
   type AtlasWorldHeightfieldOverlay,
   type AtlasWorldHeightfieldSource,

@@ -995,6 +995,8 @@ export type BuildAtlasThreeSceneOptions = {
   readonly presetId: AtlasGraphicsPresetId;
   readonly seed: string;
   readonly hideRoofs?: boolean;
+  /** Play / explore mode: hide path/border wire ribbons (keep water). */
+  readonly hideRoads?: boolean;
   readonly warmWindows?: boolean;
   /**
    * Phase 1.3: When present (Multi-Map outdoor maps), this map renders ONLY overlays
@@ -1332,6 +1334,7 @@ export function buildAtlasThreeScenePlan(
     );
     const dyS = Math.min(0.03, 0.12 / Math.max(1, paths.length));
     const strokeMaterial = new Map(doc.strokes.map((s) => [s.id, s.material] as const));
+    const hideRoadWires = Boolean(opts.hideRoads);
     paths.forEach((pt, i) => {
       ids.add(pt.id);
       const matName = strokeMaterial.get(pt.id);
@@ -1340,10 +1343,22 @@ export function buildAtlasThreeScenePlan(
         return;
       }
       const surface = atlasThreeFloorSurface(matName, opts.mapScale);
+      // Play mode: drop path/border wire clutter; keep only water ribbons.
+      if (hideRoadWires && surface !== 'water') {
+        return;
+      }
+      // World shared terrain: political stein borders are cartography, not 3D wire fences.
+      if (sharedTerrain && opts.mapScale === 'world' && matName === 'stein') {
+        return;
+      }
       const isSharedMacroStroke = Boolean(sharedTerrain && opts.mapScale === 'world');
       const effectiveWidth = isSharedMacroStroke
         ? Math.min(pt.width, surface === 'water' ? 3.2 : 4.8)
         : pt.width;
+      // Skip hairline strokes that read as debug wires even in edit mode.
+      if (effectiveWidth < 2.4 && surface !== 'water') {
+        return;
+      }
       const lift = 0.55 + i * dyS;
       buildRibbon(
         surface === 'water' ? water : get(surface),

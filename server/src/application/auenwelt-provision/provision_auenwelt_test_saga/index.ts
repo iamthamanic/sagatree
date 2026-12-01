@@ -330,6 +330,15 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
       // Accept v1+ settlement stamps (rev7 enriched exterior is v2).
       if (!src.startsWith('terra-cona-vlonvhel-settlement-v')) return true;
     }
+    // Non-demo capital settlements must not reuse the world heightfield as a fake city.
+    if (/auenwelt\.v1\.map\.place\.burg\.\d+/.test(seed) && !seed.includes('burg.16')) {
+      const src = typeof canvas._auenweltSource === 'string' ? canvas._auenweltSource : '';
+      const hf = canvas.heightfield as { cols?: number } | undefined;
+      if (src.includes('terra-cona-azgaar') || src.includes('terra-cona-world') || (hf?.cols ?? 0) >= 64) {
+        return true;
+      }
+      if (!src.includes('stamp-settlement-empty')) return true;
+    }
     return false;
   } catch {
     return true;

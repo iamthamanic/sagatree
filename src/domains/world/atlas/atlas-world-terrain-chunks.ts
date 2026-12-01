@@ -192,12 +192,23 @@ export function createAtlasWorldHeightfieldSource(input: {
 }
 
 /**
+ * Soft ocean-rim width so the heightfield AABB never reads as a diorama plate.
+ * Outer cells sink under `waterLevel` and blend into the infinite ocean plane.
+ */
+export function worldHeightfieldOceanRimWidth(bounds: AtlasWorldTerrainBounds): number {
+  const spanX = Math.max(1, bounds.maxX - bounds.minX);
+  const spanZ = Math.max(1, bounds.maxZ - bounds.minZ);
+  return Math.min(78, Math.max(36, Math.min(spanX, spanZ) * 0.07));
+}
+
+/**
  * Sample the single authoritative world elevation at `(worldX, worldZ)` across ALL scales.
  *
  * - Outside root bounds: smooth deep ocean floor (`waterLevel - 10`).
  * - Inside root bounds: bilinearly samples `rootHeightfield`, adds subtle deterministic
  *   micro-relief strictly above `waterLevel` (preserving the exact physical coastline at
  *   `h = waterLevel`), and smoothly feathers any localized fine overlays (e.g. Dornhain hills).
+ * - Outer AABB rim sinks underwater so HF bounds never form a rectangular shelf.
  */
 export function sampleWorldHeight(
   source: AtlasWorldHeightfieldSource,
@@ -215,6 +226,16 @@ export function sampleWorldHeight(
   const cx = Math.min(wb.maxX - eps, Math.max(wb.minX, worldX));
   const cz = Math.min(wb.maxZ - eps, Math.max(wb.minZ, worldZ));
   let h = sampleHeightfield(source.rootHeightfield, cx, cz);
+
+  // Kill square-world shelf: taper outer rim into deep bathymetry under the infinite ocean.
+  const rim = worldHeightfieldOceanRimWidth(wb);
+  const edgeDist = Math.min(cx - wb.minX, wb.maxX - cx, cz - wb.minZ, wb.maxZ - cz);
+  if (edgeDist < rim) {
+    const et = Math.max(0, edgeDist / rim);
+    const smoothEdge = et * et * (3 - 2 * et);
+    const deep = source.waterLevel - 13;
+    h = deep * (1 - smoothEdge) + h * smoothEdge;
+  }
 
   // Subtle multi-octave relief strictly inland above shoreline (never shifts physical coastline!)
   if (options?.includeMicroDetail !== false && h > source.waterLevel + 0.6) {

@@ -288,6 +288,14 @@ function finalizeHeightfield(rawElev, riverStrokes, settlementCenters) {
           h = h * (1 - t * 0.55) + plateau * (t * 0.55);
         }
       }
+      // Kill square-world shelf: sink outer AABB rim under waterLevel for infinite ocean blend.
+      const edgeDist = Math.min(c, HF_COLS - 1 - c, r, HF_ROWS - 1 - r) * HF_CELL;
+      const rim = 70;
+      if (edgeDist < rim) {
+        const et = Math.max(0, edgeDist / rim);
+        const smoothEdge = et * et * (3 - 2 * et);
+        h = -13 * (1 - smoothEdge) + h * smoothEdge;
+      }
       heights[r * HF_COLS + c] = Math.round(h * 10) / 10;
     }
   }
@@ -581,7 +589,7 @@ for (const rt of routes) {
 }
 
 const provinces = data.pack.provinces || [];
-const CANVAS_REVISION = 7;
+const CANVAS_REVISION = 8;
 const TERRA_CONA_CANVAS = 'unified-canvas/terra-cona-world.json';
 const VLONVHEL_SETTLEMENT_CANVAS = 'unified-canvas/vlonvhel-settlement.json';
 const mapName = data.info.mapName || 'Terra Cona';
@@ -704,6 +712,31 @@ const worldPath = join(canvasDir, 'terra-cona-world.json');
 writeFileSync(worldPath, JSON.stringify(doc));
 const settlementPath = join(canvasDir, 'vlonvhel-settlement.json');
 writeFileSync(settlementPath, JSON.stringify(buildVlonvhelSettlementCanvas()));
+// Honest empty stub for non-Vlonvhel capital settlement maps (no world-HF fake city).
+writeFileSync(
+  join(canvasDir, 'stamp-settlement-empty.json'),
+  JSON.stringify({
+    format: 'sagatree-unified-atlas-v1',
+    layers: {
+      terrain: true,
+      roads: false,
+      region: true,
+      city: true,
+      interior: false,
+      drawings: true,
+      objects: true,
+      grid: false,
+    },
+    layerLocks: {},
+    rooms: [{ id: 's.empty-pad', material: 'gras', x: 400, y: 400, w: 200, h: 200 }],
+    strokes: [],
+    objects: [],
+    walls: [],
+    doors: [],
+    demoSeed: false,
+    _auenweltSource: 'terra-cona-stamp-settlement-empty-v1',
+  }),
+);
 
 const labelKindRank = { state: 3, capital: 2, province: 1, burg: 0 };
 const atlasLabels = labels.sort(
@@ -830,7 +863,8 @@ for (const b of namedBurgs) {
       kind: 'settlement',
       parentMapSourceId: `map:state:${b.state}`,
       parentAnchor: { centerX: x, centerY: y, extentX: 40, extentY: 40 },
-      canvasRelPath: isDemoHost ? VLONVHEL_SETTLEMENT_CANVAS : TERRA_CONA_CANVAS,
+      // Non-demo capitals: empty settlement stub (honest UI) — never reuse world HF as a fake city.
+      canvasRelPath: isDemoHost ? VLONVHEL_SETTLEMENT_CANVAS : 'unified-canvas/stamp-settlement-empty.json',
       sortOrder: 500 + b.i,
     });
   }

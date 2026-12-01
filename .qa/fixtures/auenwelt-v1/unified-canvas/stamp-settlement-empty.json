@@ -1,0 +1,21 @@
+{
+  "format": "sagatree-unified-atlas-v1",
+  "layers": {
+    "terrain": true,
+    "roads": false,
+    "region": true,
+    "city": true,
+    "interior": false,
+    "drawings": true,
+    "objects": true,
+    "grid": false
+  },
+  "layerLocks": {},
+  "rooms": [{ "id": "s.empty-pad", "material": "gras", "x": 400, "y": 400, "w": 200, "h": 200 }],
+  "strokes": [],
+  "objects": [],
+  "walls": [],
+  "doors": [],
+  "demoSeed": false,
+  "_auenweltSource": "terra-cona-stamp-settlement-empty-v1"
+}
