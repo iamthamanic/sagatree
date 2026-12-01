@@ -948,6 +948,12 @@ export class AtlasThreeRuntime {
     this.worldMaps = input.maps;
     this.worldSources = new Map(input.sources.map((s) => [s.mapId, s] as const));
     this.renderDirty = true;
+    // Leaving the world graph (standalone map) must clear indoor SWS latch so outdoor
+    // ocean/meadow + quality profile restore without remounting the runtime.
+    if (input.maps.length === 0 && this.deepIndoorFocus) {
+      this.deepIndoorFocus = false;
+      this.applyScaleQualityHints(false);
+    }
     if (nextTopologySig !== this.worldMapsTopologySig) {
       this.worldMapsTopologySig = nextTopologySig;
       this.worldScenePlan = null;
@@ -1636,6 +1642,11 @@ export class AtlasThreeRuntime {
 
     this.root.visible = true;
     this.multiMap.rootGroup.visible = false;
+    // Non-multimap branch never derives indoor from SWS — drop any stale latch.
+    if (this.deepIndoorFocus) {
+      this.deepIndoorFocus = false;
+      this.applyScaleQualityHints(false);
+    }
     if (!this.doc) return;
     // Automatic smooth roof cutaway when zoomed deep into a settlement building.
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;

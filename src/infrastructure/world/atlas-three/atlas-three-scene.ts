@@ -1346,8 +1346,8 @@ export function buildAtlasThreeScenePlan(
         return;
       }
       const surface = atlasThreeFloorSurface(matName, opts.mapScale);
-      // Play mode: drop path/border wire clutter; keep only water ribbons.
-      if (hideRoadWires && surface !== 'water') {
+      // Play mode: drop world path/border wire clutter; keep settlement streets + water.
+      if (hideRoadWires && opts.mapScale !== 'settlement' && surface !== 'water') {
         return;
       }
       // World shared terrain: political stein borders are cartography, not 3D wire fences.

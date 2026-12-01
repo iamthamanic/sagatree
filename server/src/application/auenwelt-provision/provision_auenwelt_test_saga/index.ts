@@ -282,6 +282,23 @@ function buildMapGeneratorMeta(input: {
   };
 }
 
+/** True when a null-canvas region map still carries a full Terra Cona world document. */
+function needsStaleWorldCanvasClear(rawMeta: string | null | undefined): boolean {
+  if (!rawMeta) return false;
+  try {
+    const meta = JSON.parse(rawMeta) as Record<string, unknown>;
+    const canvas = meta.unifiedCanvas as Record<string, unknown> | undefined;
+    if (!canvas || typeof canvas !== 'object') return false;
+    if (canvas._auenweltHint) return false;
+    const hf = canvas.heightfield as { cols?: number } | undefined;
+    if ((hf?.cols ?? 0) >= 64) return true;
+    const labels = meta.atlasLabels;
+    return Array.isArray(labels) && labels.length >= 50;
+  } catch {
+    return false;
+  }
+}
+
 function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
   if (!rawMeta) return true;
   try {
@@ -295,8 +312,6 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
           ? meta.canvasRevision
           : 0;
     if (hier < AUENWELT_CANVAS_REVISION) return true;
-    const labels = meta.atlasLabels;
-    if (!Array.isArray(labels) || labels.length < 50) return true;
     const canvas = meta.unifiedCanvas as Record<string, unknown> | undefined;
     if (!canvas || typeof canvas !== 'object') return true;
     if (canvas._auenweltHint) return true;
@@ -313,8 +328,17 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
     ) {
       return true;
     }
-    // Integrations-Spike: world/continent Terra Cona canvases must carry heightfield.
     const seed = typeof meta.seed === 'string' ? meta.seed : '';
+    // Dense atlasLabels belong on world/continent Terra Cona parents only — settlement /
+    // indoor fixture maps intentionally omit them and must not force a full canvas rewrite.
+    const expectsDenseAtlasLabels =
+      seed.includes('auenwelt.v1.map.world') ||
+      seed.includes('auenwelt.v1.map.continent.terra-cona');
+    if (expectsDenseAtlasLabels) {
+      const labels = meta.atlasLabels;
+      if (!Array.isArray(labels) || labels.length < 50) return true;
+    }
+    // Integrations-Spike: world/continent Terra Cona canvases must carry heightfield.
     if (
       seed.includes('auenwelt.v1.map.world') ||
       seed.includes('auenwelt.v1.map.continent.terra-cona') ||
@@ -508,47 +532,45 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     const versionRes = resolveOrCreate('saga_version', `${AUENWELT_SOURCE.world}:v1`, () =>
       scopedId(ownerUserId, 'saga-version'),
     );
+    const sagaSynopsis = `${worldTitle} Test-Saga — eigenständige Welt (Dornhain bleibt Default).`;
+    const sagaPayload = JSON.stringify({
+      title: worldTitle,
+      blurb: `Testwelt ${worldTitle} (Terra Cona Azgaar hierarchy).`,
+      synopsis: journeyLabels.join(' → '),
+      packageId: AUENWELT_PACKAGE_ID,
+      knowledgeFacts: [],
+      locations: [
+        {
+          id: hierarchy.demoHost?.sourceId ?? 'burg:16',
+          label: journeyLabels[1] ?? 'Vlonvhel',
+        },
+        { id: AUENWELT_SOURCE.building, label: journeyLabels[2] ?? 'Herberge (Demo)' },
+        { id: AUENWELT_SOURCE.roomGastraum, label: journeyLabels[3] ?? 'Gastraum' },
+      ],
+      pregens: pregenRefs,
+      initialAdventure: { scene: 'gastraum', journey: journeyLabels },
+    });
     if (!dryRun && sagaRes.created) {
       db.prepare(
         `INSERT INTO saga_definitions
          (id, slug, title, synopsis, origin, owner_user_id, draft_revision, created_at, updated_at)
          VALUES (?, ?, ?, ?, 'user', ?, 0, ?, ?)`,
-      ).run(
-        sagaRes.id,
-        slug,
-        worldTitle,
-        `${worldTitle} Test-Saga — eigenständige Welt (Dornhain bleibt Default).`,
-        ownerUserId,
-        now,
-        now,
-      );
+      ).run(sagaRes.id, slug, worldTitle, sagaSynopsis, ownerUserId, now, now);
       db.prepare(
         `INSERT INTO saga_definition_versions
          (id, saga_id, version_label, status, payload, published_at, created_at)
          VALUES (?, ?, 'v1', 'published', ?, ?, ?)`,
-      ).run(
+      ).run(versionRes.id, sagaRes.id, sagaPayload, now, now);
+    } else if (!dryRun) {
+      // Reused auenwelt.v1 install: keep saga library + published payload on Terra Cona titles.
+      db.prepare(
+        `UPDATE saga_definitions SET slug = ?, title = ?, synopsis = ?, updated_at = ? WHERE id = ?`,
+      ).run(slug, worldTitle, sagaSynopsis, now, sagaRes.id);
+      db.prepare(`UPDATE saga_definition_versions SET payload = ? WHERE id = ?`).run(
+        sagaPayload,
         versionRes.id,
-        sagaRes.id,
-        JSON.stringify({
-          title: worldTitle,
-          blurb: `Testwelt ${worldTitle} (Terra Cona Azgaar hierarchy).`,
-          synopsis: journeyLabels.join(' → '),
-          packageId: AUENWELT_PACKAGE_ID,
-          knowledgeFacts: [],
-          locations: [
-            {
-              id: hierarchy.demoHost?.sourceId ?? 'burg:16',
-              label: journeyLabels[1] ?? 'Vlonvhel',
-            },
-            { id: AUENWELT_SOURCE.building, label: journeyLabels[2] ?? 'Herberge (Demo)' },
-            { id: AUENWELT_SOURCE.roomGastraum, label: journeyLabels[3] ?? 'Gastraum' },
-          ],
-          pregens: pregenRefs,
-          initialAdventure: { scene: 'gastraum', journey: journeyLabels },
-        }),
-        now,
-        now,
       );
+      byKind._sagaMigrated = (byKind._sagaMigrated ?? 0) + 1;
     }
 
     const projectRes = resolveOrCreate('project', AUENWELT_SOURCE.world, () =>
@@ -713,12 +735,12 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             .get(res.id) as
             | { generator_meta: string | null; revision: number; title: string }
             | undefined;
-          // Refresh any fixture-backed canvas when revision/heightfield/settlement lags
-          // (world Terra Cona, Vlonvhel settlement, indoor demo — not only paths with "terra-cona").
+          // Refresh fixture-backed canvases when revision/heightfield/settlement lags, and
+          // clear stale full-world docs from state maps that now use parentAnchor-only framing.
           const refreshCanvas =
-            Boolean(map.canvasRelPath) &&
             existingMap &&
-            needsCanvasRefresh(existingMap.generator_meta);
+            ((Boolean(map.canvasRelPath) && needsCanvasRefresh(existingMap.generator_meta)) ||
+              (!map.canvasRelPath && needsStaleWorldCanvasClear(existingMap.generator_meta)));
           if (refreshCanvas || (existingMap && existingMap.title !== map.title)) {
             db.prepare(
               `UPDATE world_atlas_maps
@@ -771,21 +793,25 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
     }
 
-    // Archive obsolete Phase-B map rows (Lindenmark / Brückefurt map shells)
+    // Remove obsolete Phase-B map rows (Lindenmark / Brückefurt). Maps have no archive
+    // status column; listMaps returns every world row, so title-prefix was ineffective.
     if (!dryRun) {
       for (const obsoleteMap of hierarchy.obsoleteMapSourceIds ?? ['map:country', 'map:place']) {
         const key = crosswalkKey('map', obsoleteMap);
         const runtimeId = existing.get(key);
         if (!runtimeId) continue;
-        db.prepare(
-          `UPDATE world_atlas_maps
-           SET title = CASE
-             WHEN title LIKE '(alt)%' THEN title
-             ELSE '(alt) ' || title
-           END, updated_at = ?
-           WHERE id = ? AND world_profile_id = ?`,
-        ).run(now, runtimeId, worldRes.id);
-        byKind._obsoleteMapsArchived = (byKind._obsoleteMapsArchived ?? 0) + 1;
+        const del = db
+          .prepare(`DELETE FROM world_atlas_maps WHERE id = ? AND world_profile_id = ?`)
+          .run(runtimeId, worldRes.id);
+        if (del.changes > 0) {
+          db.prepare(
+            `DELETE FROM auenwelt_import_crosswalk
+             WHERE owner_user_id = ? AND package_id = ? AND data_version = ?
+               AND entity_kind = 'map' AND source_id = ?`,
+          ).run(ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION, obsoleteMap);
+          existing.delete(key);
+          byKind._obsoleteMapsDeleted = (byKind._obsoleteMapsDeleted ?? 0) + 1;
+        }
       }
     }
 

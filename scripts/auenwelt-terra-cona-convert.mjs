@@ -672,7 +672,9 @@ for (const st of stateList) {
     kind: 'region',
     parentMapSourceId: 'map:continent',
     parentAnchor: { centerX: cx, centerY: cy, extentX: 90, extentY: 90 },
-    canvasRelPath: TERRA_CONA_CANVAS,
+    // No full-world canvas: SWS frames the state via parentAnchor on the continent map.
+    // Reusing TERRA_CONA_CANVAS here squashes the whole continent into the 90×90 anchor.
+    canvasRelPath: null,
     sortOrder: 100 + st.i,
   });
 }

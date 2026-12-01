@@ -7,7 +7,15 @@
  *   node scripts/auenwelt-link-terra-cona-tiles.mjs \
  *     --src "/Users/…/Downloads/Terra Cona 2026-11-30-21-44"
  */
-import { existsSync, lstatSync, mkdirSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,7 +49,8 @@ if (pngs.length < 273) {
 mkdirSync(dirname(dest), { recursive: true });
 if (existsSync(dest)) {
   const st = lstatSync(dest);
-  if (st.isSymbolicLink() || st.isDirectory()) unlinkSync(dest);
+  if (st.isSymbolicLink()) unlinkSync(dest);
+  else if (st.isDirectory()) rmSync(dest, { recursive: true, force: true });
   else {
     console.error(JSON.stringify({ ok: false, error: 'dest-not-link', dest }, null, 2));
     process.exit(1);

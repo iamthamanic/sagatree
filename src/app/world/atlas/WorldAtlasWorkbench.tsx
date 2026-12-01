@@ -43,6 +43,7 @@ import {
   tryNodeKindFromPlaceKind,
   type WorldNodeKind,
 } from '../../../domains/world/hierarchy';
+import { parseAtlasGeneratorLabels } from '../../../domains/world/auenwelt';
 import {
   HIERARCHY_NAV_BACK_DE,
   LOD_TRANSITION_BUSY_DE,
@@ -2178,18 +2179,7 @@ export function WorldAtlasWorkbench({
                   : null
               }
               basemapTileLayer={editor.map?.generatorMeta?.basemapTileLayer ?? null}
-              atlasLabels={
-                Array.isArray(editor.map?.generatorMeta?.atlasLabels)
-                  ? (editor.map.generatorMeta.atlasLabels as readonly {
-                      readonly id: string;
-                      readonly text: string;
-                      readonly x: number;
-                      readonly y: number;
-                      readonly kind?: string;
-                      readonly rank?: number;
-                    }[])
-                  : null
-              }
+              atlasLabels={parseAtlasGeneratorLabels(editor.map?.generatorMeta?.atlasLabels)}
               mapPins={activeMapPins}
               metersPerUnit={activeMapMetersPerUnit}
               surfaceMode={atlasSurfaceMode}

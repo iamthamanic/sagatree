@@ -268,7 +268,12 @@ export function sampleWorldHeight(
   let h = sampleHeightfield(source.rootHeightfield, cx, cz);
 
   // Kill square-world shelf: long smooth taper into deep bathymetry under the infinite ocean.
-  const rim = worldHeightfieldOceanRimWidth(wb);
+  // World/continent keep the wide rim; small settlement HFs cap to ~5% so parcels stay dry.
+  const spanMin = Math.min(wb.maxX - wb.minX, wb.maxZ - wb.minZ);
+  const rim =
+    spanMin >= 400
+      ? worldHeightfieldOceanRimWidth(wb)
+      : Math.min(worldHeightfieldOceanRimWidth(wb), spanMin * 0.05);
   const edgeDist = Math.min(cx - wb.minX, wb.maxX - cx, cz - wb.minZ, wb.maxZ - cz);
   if (edgeDist < rim) {
     const et = Math.max(0, edgeDist / rim);

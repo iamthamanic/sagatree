@@ -21,6 +21,45 @@ export type TerraConaLabelPresentation = {
   readonly showText: boolean;
 };
 
+/** Validated atlas label from generator_meta (Azgaar / Terra Cona). */
+export type AtlasGeneratorLabel = {
+  readonly id: string;
+  readonly text: string;
+  readonly x: number;
+  readonly y: number;
+  readonly kind?: string;
+  readonly rank?: number;
+};
+
+/**
+ * Boundary parse for `generator_meta.atlasLabels`. Rejects malformed entries
+ * instead of casting stored JSON into the render path (domains stay Zod-free).
+ */
+export function parseAtlasGeneratorLabels(raw: unknown): readonly AtlasGeneratorLabel[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: AtlasGeneratorLabel[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const o = entry as Record<string, unknown>;
+    const id = typeof o.id === 'string' ? o.id.trim() : '';
+    const text = typeof o.text === 'string' ? o.text.trim() : '';
+    const x = typeof o.x === 'number' && Number.isFinite(o.x) ? o.x : NaN;
+    const y = typeof o.y === 'number' && Number.isFinite(o.y) ? o.y : NaN;
+    if (!id || !text || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const kind = typeof o.kind === 'string' ? o.kind : undefined;
+    const rank = typeof o.rank === 'number' && Number.isFinite(o.rank) ? o.rank : undefined;
+    out.push({
+      id,
+      text,
+      x,
+      y,
+      ...(kind ? { kind } : {}),
+      ...(rank !== undefined ? { rank } : {}),
+    });
+  }
+  return out.length > 0 ? out : null;
+}
+
 export type TerraConaOverlayWeights = {
   readonly tier: TerraConaCartographyTier;
   readonly stateFillAlpha: number;
