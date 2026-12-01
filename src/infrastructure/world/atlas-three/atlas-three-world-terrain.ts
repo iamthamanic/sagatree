@@ -357,12 +357,23 @@ export class AtlasThreeWorldTerrain {
     for (const region of catalog.regions) {
       this.regionSources.set(region.regionId, createRegionHeightfieldSource(region));
     }
-    // Primary shoreline bathymetry tex = first region (OUT overview); shader uses bounds uniforms.
     const primary = catalog.regions[0]!;
     const primarySource = this.regionSources.get(primary.regionId)!;
     this.source = primarySource;
-    this.rebuildHeightTextureFromBounds(primarySource.worldBounds, catalog.revisionKey, (wx, wz) =>
-      sampleCatalogWorldHeight(catalog, wx, wz),
+    let minX = primarySource.worldBounds.minX;
+    let minZ = primarySource.worldBounds.minZ;
+    let maxX = primarySource.worldBounds.maxX;
+    let maxZ = primarySource.worldBounds.maxZ;
+    for (const src of this.regionSources.values()) {
+      if (src.worldBounds.minX < minX) minX = src.worldBounds.minX;
+      if (src.worldBounds.minZ < minZ) minZ = src.worldBounds.minZ;
+      if (src.worldBounds.maxX > maxX) maxX = src.worldBounds.maxX;
+      if (src.worldBounds.maxZ > maxZ) maxZ = src.worldBounds.maxZ;
+    }
+    this.rebuildHeightTextureFromBounds(
+      { minX, minZ, maxX, maxZ },
+      catalog.revisionKey,
+      (wx, wz) => sampleCatalogWorldHeight(catalog, wx, wz),
     );
   }
 

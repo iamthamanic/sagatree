@@ -80,7 +80,7 @@ export function auenweltVerticalSlicePlacePlans(): readonly AuenweltPlacePlan[] 
       description: 'Vlonvhel — capital of Rhauzelyrr (demo host).',
       parentSourceId: 'state:16',
       sortOrder: 20,
-      anchor: { x: 610.5, y: 398 },
+      anchor: { x: 500, y: 500 },
     },
     {
       sourceId: AUENWELT_SOURCE_IDS.building,
@@ -149,7 +149,7 @@ export function auenweltVerticalSliceMapPlans(): readonly AuenweltMapPlan[] {
       title: AUENWELT_JOURNEY[1],
       kind: 'settlement',
       parentMapSourceId: 'map:state:16',
-      parentAnchor: { centerX: 610.5, centerY: 398, extentX: 40, extentY: 40 },
+      parentAnchor: { centerX: 500, centerY: 500, extentX: 40, extentY: 40 },
       canvasRelPath: 'unified-canvas/vlonvhel-settlement.json',
       sortOrder: 30,
     },

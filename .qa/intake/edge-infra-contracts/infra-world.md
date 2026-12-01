@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a5202e7073fc1561ddbdbfbff1ba70cd25a902b33e66b987cdfa3d31aa568f00`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ebfd50d5401f8acb05b0f009f4934b7680b005fbaddef31013f42ab077b326b1`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5600,12 +5600,23 @@ export class AtlasThreeWorldTerrain {
     for (const region of catalog.regions) {
       this.regionSources.set(region.regionId, createRegionHeightfieldSource(region));
     }
-    // Primary shoreline bathymetry tex = first region (OUT overview); shader uses bounds uniforms.
     const primary = catalog.regions[0]!;
     const primarySource = this.regionSources.get(primary.regionId)!;
     this.source = primarySource;
-    this.rebuildHeightTextureFromBounds(primarySource.worldBounds, catalog.revisionKey, (wx, wz) =>
-      sampleCatalogWorldHeight(catalog, wx, wz),
+    let minX = primarySource.worldBounds.minX;
+    let minZ = primarySource.worldBounds.minZ;
+    let maxX = primarySource.worldBounds.maxX;
+    let maxZ = primarySource.worldBounds.maxZ;
+    for (const src of this.regionSources.values()) {
+      if (src.worldBounds.minX < minX) minX = src.worldBounds.minX;
+      if (src.worldBounds.minZ < minZ) minZ = src.worldBounds.minZ;
+      if (src.worldBounds.maxX > maxX) maxX = src.worldBounds.maxX;
+      if (src.worldBounds.maxZ > maxZ) maxZ = src.worldBounds.maxZ;
+    }
+    this.rebuildHeightTextureFromBounds(
+      { minX, minZ, maxX, maxZ },
+      catalog.revisionKey,
+      (wx, wz) => sampleCatalogWorldHeight(catalog, wx, wz),
     );
   }
 
@@ -6842,7 +6853,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `7f4ab3405adfacd7987ff08b5687b7eafe261fa0c2438c4951866602aa79110b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `0cdacc431480b66e461499f918024e10f605b47105f85afd6d3b1bc45cf004e8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a68006408ac810e4d48f25236884fbd7c76fded7844e94a47ab267f6a7e16aa1` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `99b1f75634eeab11063fd75201cc5f7a7885db66f09d0e15f5eddb7357a8ce78` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `41080205df69bc1f433e5dd7928411b4e245ac0ecb730b109881cb681e46bca7` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `e5eb4eb6a63888eb95f95368e9e19400c8331b2d880f3b566708aeed2fc060b8` |
