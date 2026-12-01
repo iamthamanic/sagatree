@@ -1,41 +1,23 @@
 {
-  "at": "2026-12-01T08:15:43.367Z",
+  "at": "2026-12-01T08:23:50.805Z",
   "hardware": "Apple M4 Pro / Chrome Metal",
   "url": "http://127.0.0.1:3004/sagas/SA-7MX6Y/world/map",
   "out": {
-    "rafFps": 100.2,
-    "bridgeSpan": 1149,
-    "hud": "~4625 WE",
-    "pins": 0,
-    "activeEditor": "aw-a2a0f5ea8a66b1b5",
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+    "rafFps": 120.1,
+    "span": 1149,
+    "active": "aw-a2a0f5ea8a66b1b5",
+    "pins": 0
   },
   "mid": {
-    "rafFps": 100.0,
-    "bridgeSpan": 185,
-    "hud": "~745 WE",
-    "pins": 1,
-    "activeEditor": "aw-767dd81f60f33f37",
-    "label": "Principality of Rhauzelyrr",
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+    "rafFps": 120.2,
+    "span": 185,
+    "active": "aw-767dd81f60f33f37",
+    "pins": 1
   },
   "near": {
-    "rafFps": 100.3,
-    "bridgeSpan": 8.352,
-    "hud": "~23,0 WE",
-    "pins": 0,
-    "activeEditor": "aw-4812b2ee0ee61502",
-    "label": "Vlonvhel",
-    "opacity": 1,
-    "empty": false,
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
-  },
-  "empty": {
-    "rafFps": 100.6,
-    "bridgeSpan": 8.352,
-    "hud": "~23,0 WE",
-    "label": "Shulkrag",
-    "empty": true,
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+    "rafFps": 120.8,
+    "span": 18,
+    "active": "aw-4812b2ee0ee61502",
+    "pins": 0
   }
 }

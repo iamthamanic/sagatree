@@ -285,19 +285,21 @@ void main() {
   }
 
   float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
-  // Keep deep ocean tone continuous — never a pale rectangular shelf from AABB coastal mix.
-  float shallowMix = clamp(coastal * 0.55 + 0.08 * h1 + 0.04 * swell, 0.0, 1.0);
+  // Overview: crush pale coastal shelf so the world square never reads as a diorama plate.
+  float coastalAmt = uSpan > 700.0 ? coastal * 0.28 : coastal;
+  float shallowMix = clamp(coastalAmt * 0.5 + 0.07 * h1 + 0.035 * swell, 0.0, 1.0);
   vec3 col = mix(uDeep, uShallow, shallowMix);
   col = mix(col, uSky, clamp(fres * 0.34, 0.0, 0.5));
-  col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foam, 0.0, 0.48));
+  float foamAmt = uSpan > 700.0 ? foam * 0.35 : foam;
+  col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foamAmt, 0.0, 0.48));
   // Sunlit wave glint
   col += vec3(1.0, 0.96, 0.86) * pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 76.0) * 0.44;
   // Seamless distant horizon melt (earlier at overview so diorama pitch never shows a plate edge)
   float horizDist = length(vWorld.xz - uFocus);
-  float fogStart = uSpan > 700.0 ? uSpan * 1.55 : uSpan * 2.2;
-  float fogEnd = uSpan > 700.0 ? uSpan * 4.8 : uSpan * 6.8;
+  float fogStart = uSpan > 700.0 ? uSpan * 1.15 : uSpan * 2.0;
+  float fogEnd = uSpan > 700.0 ? uSpan * 3.6 : uSpan * 6.4;
   float fogF = smoothstep(fogStart, fogEnd, horizDist);
-  col = mix(col, uFogColor, clamp(fogF * 0.92, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * (uSpan > 700.0 ? 0.96 : 0.9), 0.0, 1.0));
   gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

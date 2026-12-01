@@ -805,9 +805,11 @@ function emitCanonicalProp(
       const wallKey: AtlasThreeSurfaceKey = styleIdx === 2 ? 'wall' : 'plaster';
       const roofKey: AtlasThreeSurfaceKey =
         styleIdx === 0 ? 'roof-tile' : styleIdx === 1 ? 'roof-slate' : 'roof-moss';
-      const bw = 82 * u;
-      const bd = 62 * u;
-      const bh = 56 * u * H;
+      // Tiny SWS worldScale (extent≪1000) needs a footprint boost so stamps read as town, not dots.
+      const stampBoost = u < 0.55 ? 1.35 : 1;
+      const bw = 82 * u * stampBoost;
+      const bd = 62 * u * stampBoost;
+      const bh = 56 * u * H * stampBoost;
       // Raised cobblestone foundation plinth (V7/V8 Dornhain Fachwerk craft)
       localBox('wall', 0, bh * 0.1, 0, bw * 1.08, bh * 0.2, bd * 1.08);
       aoDiscs.push({ x, y: elev + 0.14, z, radius: Math.max(bw, bd) * 0.76 });
@@ -880,8 +882,9 @@ function emitCanonicalProp(
       break;
     }
     case 'turm': {
-      const bh = 104 * u * H;
-      const bw = 44 * u;
+      const stampBoost = u < 0.55 ? 1.35 : 1;
+      const bh = 104 * u * H * stampBoost;
+      const bw = 44 * u * stampBoost;
       aoDiscs.push({ x, y: elev + 0.14, z, radius: bw * 0.92 });
       localGeo('wall', new THREE.CylinderGeometry(bw * 0.48, bw * 0.58, bh, 8), 0, bh * 0.5, 0);
       if (!opts.hideRoofs) {
@@ -1443,7 +1446,9 @@ export function buildAtlasThreeScenePlan(
   }
 
   const objAngles = new Map(doc.objects.map((o) => [o.id, o.angle ?? 0] as const));
-  const fullDetail = opts.presetId === 'high' || opts.span < 380;
+  // Settlement outdoor must keep full fachwerk stamps even when localSpan is inflated by tiny world scale.
+  const fullDetail =
+    opts.presetId === 'high' || opts.span < 380 || opts.mapScale === 'settlement';
   const showCanonicalObjects =
     opts.mapScale === 'world' ? doc.layers.terrain !== false : doc.layers.objects !== false;
   if (showCanonicalObjects) {
