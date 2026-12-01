@@ -709,10 +709,8 @@ export class AtlasThreeMultiMapGraph {
         // Snap only the focused / primary indoor room. Keep-coarse neighbors must keep
         // continuous detailWeight opacity — blanket opacity=1 made every room fully
         // pickable and stole VS-08 raycasts from the focused Schankraum table.
-        // Deep focus: only the active editor room (neighbors stay in plan but invisible).
-        const isPrimaryIndoor = suspendTerrain
-          ? entry.mapId === input.scenePlan.activeEditorMapId
-          : entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
+        const isPrimaryIndoor =
+          entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
         targetOpacity = isPrimaryIndoor
           ? entry.detailWeight > 0.001
             ? 1

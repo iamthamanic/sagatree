@@ -787,13 +787,24 @@ export class AtlasThreeRuntime {
   applyQualityProfile(presetId: AtlasGraphicsPresetId): void {
     this.presetId = presetId;
     this.applyScaleQualityHints();
+    const shadowSize = presetId === 'high' ? 2048 : 1024;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = true;
+    const prevShadow = this.sun.shadow.mapSize.x;
+    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
+    if (prevShadow !== shadowSize && this.sun.shadow.map) {
+      this.sun.shadow.map.dispose();
+      this.sun.shadow.map = null;
+    }
+    this.sun.shadow.radius = presetId === 'high' ? 3 : 1.5;
+    this.sun.castShadow = true;
     this.sceneKey = '';
     this.renderDirty = true;
   }
 
   /**
-   * Indoor / settlement scale quality: smaller shadow maps, capped DPR, cheaper filter.
-   * Keeps High look outdoors while protecting 55–60 fps on M4 Pro for Gastraum/Herberge.
+   * Indoor / settlement scale DPR cap without flipping shadow modes/targets
+   * (avoiding SwiftShader full-scene shader recompilations during zoom transitions).
    */
   private applyScaleQualityHints(forceIndoor = false): void {
     const indoor =
@@ -813,27 +824,10 @@ export class AtlasThreeRuntime {
         : presetId === 'balanced'
           ? 1.5
           : 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    const shadowSize = indoor
-      ? presetId === 'high'
-        ? 1024
-        : 512
-      : presetId === 'high'
-        ? 2048
-        : 1024;
-    // Soft PCF outdoors; Basic indoors on Balanced/Lite (major fill-rate win for torch-lit rooms).
-    this.renderer.shadowMap.type =
-      indoor && presetId !== 'high' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
-    const prevShadow = this.sun.shadow.mapSize.x;
-    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
-    if (prevShadow !== shadowSize && this.sun.shadow.map) {
-      this.sun.shadow.map.dispose();
-      this.sun.shadow.map = null;
+    const targetDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    if (targetDpr !== this.renderer.getPixelRatio()) {
+      this.renderer.setPixelRatio(targetDpr);
     }
-    this.sun.shadow.radius = indoor ? (presetId === 'high' ? 2 : 0) : presetId === 'high' ? 3 : 1.5;
-    // Indoors: skip sun shadow cascade entirely on Balanced/Lite (torches carry the mood).
-    this.sun.castShadow = !(indoor && presetId !== 'high');
-    this.renderer.shadowMap.enabled = true;
   }
 
   setSceneState(input: {
@@ -1587,19 +1581,27 @@ export class AtlasThreeRuntime {
       const w = Math.max(1, this.config.canvas.clientWidth || 1280);
       const h = Math.max(1, this.config.canvas.clientHeight || 800);
       const camState = this.getWorldCameraState();
+      const denseWorld = this.worldMaps.length > 40;
       const nextPlan = buildAtlasWorldScenePlan({
         maps: this.worldMaps,
         camera: camState,
         viewportPx: { width: w, height: h },
         previousPlan: this.worldScenePlan,
         focusTargetMapId: this.focusTargetMapId,
-        config: {
-          // Tighter GTA-style streaming budget on dense Terra Cona hierarchies.
-          maxActiveMaps: 7,
-          sseRefinePx: 175,
-          sseCoarsenPx: 115,
-          sseReplaceParentPx: 240,
-        },
+        config: denseWorld
+          ? {
+              // Tighter GTA-style streaming budget on dense Terra Cona hierarchies.
+              maxActiveMaps: 7,
+              sseRefinePx: 175,
+              sseCoarsenPx: 115,
+              sseReplaceParentPx: 240,
+            }
+          : {
+              maxActiveMaps: 10,
+              sseRefinePx: 140,
+              sseCoarsenPx: 95,
+              sseReplaceParentPx: 210,
+            },
       });
       this.worldScenePlan = nextPlan;
       if (nextPlan.activeEditorMapId !== this.lastReportedEditorMapId) {

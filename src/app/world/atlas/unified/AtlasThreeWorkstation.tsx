@@ -820,16 +820,6 @@ export function AtlasThreeWorkstation({
         const currentRt = runtimeRef.current;
         if (!currentRt || !currentRt.isFlightActive()) {
           focusFlightRafRef.current = null;
-          // Re-snap framing on arrival so vertical-slice NEAR owns the settlement AABB.
-          currentRt?.setView(
-            {
-              x: resolved.centerWorld.x,
-              z: resolved.centerWorld.y,
-              span: resolved.recommendedCameraSpan,
-            },
-            false,
-          );
-          currentRt?.setFocusTargetMapId(payload.worldRoot ? null : resolved.mapId);
           setFocusIntent((cur) =>
             cur && cur.targetMapId === resolved.mapId ? { ...cur, phase: 'arrived' } : cur,
           );
@@ -2274,7 +2264,7 @@ export function AtlasThreeWorkstation({
             return (b.pin.projectedSpanPx ?? 0) - (a.pin.projectedSpanPx ?? 0);
           })
           // Maps-quiet OUT: a handful of state names, not a sticker wall.
-          .slice(0, hudSpan >= 820 ? 5 : hudSpan >= 340 ? 9 : 7);
+          .slice(0, hudSpan >= 820 ? 5 : hudSpan >= 340 ? 9 : 10);
 
         if (visibleEntries.length === 0) return null;
 

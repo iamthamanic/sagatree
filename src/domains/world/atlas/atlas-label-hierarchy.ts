@@ -207,9 +207,10 @@ export function computeAtlasPinZoomPresentation(
     }
 
     if ((kind === 'place' || kind === 'settlement') && !isMicroPoi) {
-      // Capitals/burgs: MID→NEAR only (not OUT sticker wall). Larger footprints first.
+      // Capitals/burgs: MID→NEAR only (not OUT sticker wall). Countryside close-ups keep smaller burgs visible.
       const spanGate = 1 - smoothstep(340, 620, camSpan);
-      const fadeIn = smoothstep(36, 88, projPx);
+      const fadeIn =
+        camSpan >= 180 ? smoothstep(36, 88, projPx) : smoothstep(16, 42, projPx);
       const fadeOut = 1 - smoothstep(2200, 4000, projPx);
       const opacity = Math.round(spanGate * fadeIn * fadeOut * 1000) / 1000;
       return {

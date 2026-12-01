@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d1c2ff374dfa4b394e05dcf659ab33b0730a3ccf1ab656f4a223d3a7b037cdd4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a5202e7073fc1561ddbdbfbff1ba70cd25a902b33e66b987cdfa3d31aa568f00`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1997,10 +1997,8 @@ export class AtlasThreeMultiMapGraph {
         // Snap only the focused / primary indoor room. Keep-coarse neighbors must keep
         // continuous detailWeight opacity — blanket opacity=1 made every room fully
         // pickable and stole VS-08 raycasts from the focused Schankraum table.
-        // Deep focus: only the active editor room (neighbors stay in plan but invisible).
-        const isPrimaryIndoor = suspendTerrain
-          ? entry.mapId === input.scenePlan.activeEditorMapId
-          : entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
+        const isPrimaryIndoor =
+          entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
         targetOpacity = isPrimaryIndoor
           ? entry.detailWeight > 0.001
             ? 1
@@ -2870,13 +2868,24 @@ export class AtlasThreeRuntime {
   applyQualityProfile(presetId: AtlasGraphicsPresetId): void {
     this.presetId = presetId;
     this.applyScaleQualityHints();
+    const shadowSize = presetId === 'high' ? 2048 : 1024;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = true;
+    const prevShadow = this.sun.shadow.mapSize.x;
+    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
+    if (prevShadow !== shadowSize && this.sun.shadow.map) {
+      this.sun.shadow.map.dispose();
+      this.sun.shadow.map = null;
+    }
+    this.sun.shadow.radius = presetId === 'high' ? 3 : 1.5;
+    this.sun.castShadow = true;
     this.sceneKey = '';
     this.renderDirty = true;
   }
 
   /**
-   * Indoor / settlement scale quality: smaller shadow maps, capped DPR, cheaper filter.
-   * Keeps High look outdoors while protecting 55–60 fps on M4 Pro for Gastraum/Herberge.
+   * Indoor / settlement scale DPR cap without flipping shadow modes/targets
+   * (avoiding SwiftShader full-scene shader recompilations during zoom transitions).
    */
   private applyScaleQualityHints(forceIndoor = false): void {
     const indoor =
@@ -2896,27 +2905,10 @@ export class AtlasThreeRuntime {
         : presetId === 'balanced'
           ? 1.5
           : 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    const shadowSize = indoor
-      ? presetId === 'high'
-        ? 1024
-        : 512
-      : presetId === 'high'
-        ? 2048
-        : 1024;
-    // Soft PCF outdoors; Basic indoors on Balanced/Lite (major fill-rate win for torch-lit rooms).
-    this.renderer.shadowMap.type =
-      indoor && presetId !== 'high' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
-    const prevShadow = this.sun.shadow.mapSize.x;
-    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
-    if (prevShadow !== shadowSize && this.sun.shadow.map) {
-      this.sun.shadow.map.dispose();
-      this.sun.shadow.map = null;
+    const targetDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    if (targetDpr !== this.renderer.getPixelRatio()) {
+      this.renderer.setPixelRatio(targetDpr);
     }
-    this.sun.shadow.radius = indoor ? (presetId === 'high' ? 2 : 0) : presetId === 'high' ? 3 : 1.5;
-    // Indoors: skip sun shadow cascade entirely on Balanced/Lite (torches carry the mood).
-    this.sun.castShadow = !(indoor && presetId !== 'high');
-    this.renderer.shadowMap.enabled = true;
   }
 
   setSceneState(input: {
@@ -3670,19 +3662,27 @@ export class AtlasThreeRuntime {
       const w = Math.max(1, this.config.canvas.clientWidth || 1280);
       const h = Math.max(1, this.config.canvas.clientHeight || 800);
       const camState = this.getWorldCameraState();
+      const denseWorld = this.worldMaps.length > 40;
       const nextPlan = buildAtlasWorldScenePlan({
         maps: this.worldMaps,
         camera: camState,
         viewportPx: { width: w, height: h },
         previousPlan: this.worldScenePlan,
         focusTargetMapId: this.focusTargetMapId,
-        config: {
-          // Tighter GTA-style streaming budget on dense Terra Cona hierarchies.
-          maxActiveMaps: 7,
-          sseRefinePx: 175,
-          sseCoarsenPx: 115,
-          sseReplaceParentPx: 240,
-        },
+        config: denseWorld
+          ? {
+              // Tighter GTA-style streaming budget on dense Terra Cona hierarchies.
+              maxActiveMaps: 7,
+              sseRefinePx: 175,
+              sseCoarsenPx: 115,
+              sseReplaceParentPx: 240,
+            }
+          : {
+              maxActiveMaps: 10,
+              sseRefinePx: 140,
+              sseCoarsenPx: 95,
+              sseReplaceParentPx: 210,
+            },
       });
       this.worldScenePlan = nextPlan;
       if (nextPlan.activeEditorMapId !== this.lastReportedEditorMapId) {
@@ -6752,7 +6752,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-heightfield.ts` | `c1536888d96c1d73adcaf2d8ccc7fd49f54fa5c285a9ed9a209e18e5b3409406` |
 | `src/domains/world/atlas/atlas-hierarchy-lod.ts` | `d8f476a6aab1a6f8c63ee4d465401869e5b4191154b89b238f60fdba6c8b9bff` |
 | `src/domains/world/atlas/atlas-hierarchy-nav.ts` | `d9df6c10f147e7f325dfc735306fe481e4aa1fc601e215a1f79df0f53b190be7` |
-| `src/domains/world/atlas/atlas-label-hierarchy.ts` | `2988f68651b916a86920e1ad554c2ca0b82125e1975d6ebeea53d7aa3a56d200` |
+| `src/domains/world/atlas/atlas-label-hierarchy.ts` | `7c20ee1cc38106d37906b1f4a0d9ae694b017a8445aab505ab0201a20549db02` |
 | `src/domains/world/atlas/atlas-map-doc-adapter.ts` | `d85a2ed7b2e6cd9650c4d87664fb09e7b4621779f2a820ed65c421e353caf04a` |
 | `src/domains/world/atlas/atlas-map-pins.ts` | `9387a6a93e6ea62800c6fd67abf11371fa50d24299f5228e9c55f3f8cebf1777` |
 | `src/domains/world/atlas/atlas-perf-budgets.ts` | `3a74334bd3b91af40731ea970d9a79cd189ca672b830e40025adfc71dbe4cf33` |
@@ -6839,8 +6839,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `7d0550c1e8eb978c512b065a624a095074d0d535385e538cb62747102e22be18` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `9cd5b4fe6bec8f8c8275748147a1a10a2f9c03a39c21853f6705b73b62a46ee7` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `7f4ab3405adfacd7987ff08b5687b7eafe261fa0c2438c4951866602aa79110b` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `0cdacc431480b66e461499f918024e10f605b47105f85afd6d3b1bc45cf004e8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a68006408ac810e4d48f25236884fbd7c76fded7844e94a47ab267f6a7e16aa1` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `99b1f75634eeab11063fd75201cc5f7a7885db66f09d0e15f5eddb7357a8ce78` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
