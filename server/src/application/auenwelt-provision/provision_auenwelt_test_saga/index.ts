@@ -696,6 +696,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
 
     // Maps + links (refresh Terra Cona parent canvases when revision lags)
     const mapIds = new Map<string, string>();
+    let upgradedHierarchyAnchors = false;
     for (const map of MAP_SEEDS) {
       const res = resolveOrCreate('map', map.sourceId, () => scopedId(ownerUserId, map.seedKey));
       mapIds.set(map.sourceId, res.id);
@@ -710,6 +711,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           parentMapId,
           canvas,
         });
+        let refreshedMapRow = false;
         if (res.created) {
           db.prepare(
             `INSERT INTO world_atlas_maps (
@@ -735,13 +737,33 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             .get(res.id) as
             | { generator_meta: string | null; revision: number; title: string }
             | undefined;
+          let existingHierRev = 0;
+          try {
+            const parsed = existingMap?.generator_meta
+              ? (JSON.parse(existingMap.generator_meta) as Record<string, unknown>)
+              : null;
+            existingHierRev =
+              typeof parsed?.hierarchyRevision === 'number'
+                ? parsed.hierarchyRevision
+                : typeof parsed?.canvasRevision === 'number'
+                  ? parsed.canvasRevision
+                  : 0;
+          } catch {
+            existingHierRev = 0;
+          }
           // Refresh fixture-backed canvases when revision/heightfield/settlement lags, and
-          // clear stale full-world docs from state maps that now use parentAnchor-only framing.
+          // clear stale full-world docs or stale hierarchy revisions from state/burg maps.
           const refreshCanvas =
             existingMap &&
             ((Boolean(map.canvasRelPath) && needsCanvasRefresh(existingMap.generator_meta)) ||
-              (!map.canvasRelPath && needsStaleWorldCanvasClear(existingMap.generator_meta)));
+              (!map.canvasRelPath &&
+                (needsStaleWorldCanvasClear(existingMap.generator_meta) ||
+                  existingHierRev < AUENWELT_CANVAS_REVISION)));
+          if (existingMap && existingHierRev < AUENWELT_CANVAS_REVISION) {
+            upgradedHierarchyAnchors = true;
+          }
           if (refreshCanvas || (existingMap && existingMap.title !== map.title)) {
+            refreshedMapRow = Boolean(refreshCanvas);
             db.prepare(
               `UPDATE world_atlas_maps
                SET title = ?, parent_map_id = ?, sort_order = ?, generator_meta = ?,
@@ -766,6 +788,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             const linkRes = resolveOrCreate('place_map_link', linkSource, () =>
               scopedId(ownerUserId, linkSource),
             );
+            const linkAnchor =
+              map.sourceId.startsWith('map:state:') || map.sourceId.startsWith('map:burg:')
+                ? { x: 500, y: 500 }
+                : { x: map.parentAnchor.centerX, y: map.parentAnchor.centerY };
             if (linkRes.created) {
               db.prepare(
                 `INSERT INTO world_place_map_links
@@ -776,13 +802,16 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 worldRes.id,
                 placeId,
                 res.id,
-                JSON.stringify({
-                  x: map.parentAnchor.centerX,
-                  y: map.parentAnchor.centerY,
-                }),
+                JSON.stringify(linkAnchor),
                 now,
                 now,
               );
+            } else if (refreshedMapRow) {
+              db.prepare(
+                `UPDATE world_place_map_links
+                 SET anchor = ?, updated_at = ?
+                 WHERE id = ?`,
+              ).run(JSON.stringify(linkAnchor), now, linkRes.id);
             }
           }
         }
@@ -815,7 +844,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
     }
 
-    // Shared primary links (non-capital burgs → state map)
+    // Shared primary links (non-capital burgs → state map; place.anchor in state-local coords)
     for (const place of PLACE_SEEDS) {
       const mapSourceId = place.primaryMapSourceId;
       if (!mapSourceId) continue;
@@ -834,6 +863,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       const linkRes = resolveOrCreate('place_map_link', linkSource, () =>
         scopedId(ownerUserId, linkSource),
       );
+      const anchorJson = JSON.stringify({
+        x: place.anchor?.x ?? 500,
+        y: place.anchor?.y ?? 500,
+      });
       if (linkRes.created) {
         db.prepare(
           `INSERT INTO world_place_map_links
@@ -844,13 +877,16 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           worldRes.id,
           placeId,
           mapId,
-          JSON.stringify({
-            x: place.anchor?.x ?? 500,
-            y: place.anchor?.y ?? 500,
-          }),
+          anchorJson,
           now,
           now,
         );
+      } else if (upgradedHierarchyAnchors) {
+        db.prepare(
+          `UPDATE world_place_map_links
+           SET anchor = ?, updated_at = ?
+           WHERE id = ?`,
+        ).run(anchorJson, now, linkRes.id);
       }
     }
 

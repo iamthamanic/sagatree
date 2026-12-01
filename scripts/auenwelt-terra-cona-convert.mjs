@@ -447,7 +447,7 @@ for (const rt of routes) {
 }
 
 const provinces = data.pack.provinces || [];
-const CANVAS_REVISION = 8;
+const CANVAS_REVISION = 9;
 const TERRA_CONA_CANVAS = 'unified-canvas/terra-cona-world.json';
 const VLONVHEL_SETTLEMENT_CANVAS = 'unified-canvas/vlonvhel-settlement.json';
 const mapName = data.info.mapName || 'Terra Cona';
@@ -643,14 +643,25 @@ const maps = [
   },
 ];
 
+function worldToStateLocal(wx, wy, frame) {
+  if (!frame || !frame.extentX || !frame.extentY) return { x: wx, y: wy };
+  return {
+    x: round1(500 + ((wx - frame.centerX) / frame.extentX) * 500),
+    y: round1(500 + ((wy - frame.centerY) / frame.extentY) * 500),
+  };
+}
+
 let sortCountry = 100;
 let sortPlace = 1000;
+const stateFrames = new Map();
 for (const st of stateList) {
   const stateSourceId = `state:${st.i}`;
   const stateSeed = `auenwelt.v1.country.state.${st.i}`;
   const capital = namedBurgs.find((b) => b.i === st.capital);
   const cx = capital ? round1(sx(capital.x)) : 500;
   const cy = capital ? round1(sy(capital.y)) : 500;
+  const stateFrame = { centerX: cx, centerY: cy, extentX: 90, extentY: 90 };
+  stateFrames.set(st.i, stateFrame);
   const displayName = st.fullName || st.name;
   places.push({
     sourceId: stateSourceId,
@@ -671,7 +682,7 @@ for (const st of stateList) {
     title: displayName,
     kind: 'region',
     parentMapSourceId: 'map:continent',
-    parentAnchor: { centerX: cx, centerY: cy, extentX: 90, extentY: 90 },
+    parentAnchor: stateFrame,
     // No full-world canvas: SWS frames the state via parentAnchor on the continent map.
     // Reusing TERRA_CONA_CANVAS here squashes the whole continent into the 90×90 anchor.
     canvasRelPath: null,
@@ -686,6 +697,7 @@ for (const b of namedBurgs) {
   const placeSeed = `auenwelt.v1.place.burg.${b.i}`;
   const x = round1(sx(b.x));
   const y = round1(sy(b.y));
+  const stateLocal = worldToStateLocal(x, y, stateFrames.get(b.state));
   const cell = cells[b.cell];
   const provinceId = cell?.province || null;
   const province = provinceId ? provinces[provinceId] : null;
@@ -700,7 +712,7 @@ for (const b of namedBurgs) {
       : `${b.name} (Azgaar burg ${b.i}).`,
     parentSourceId: stateSourceId,
     sortOrder: sortPlace++,
-    anchor: { x, y },
+    anchor: stateLocal,
     /** Capitals own a settlement map; other burgs pin on the parent state map. */
     primaryMapSourceId: b.capital ? `map:burg:${b.i}` : `map:state:${b.state}`,
     azgaar: {
@@ -722,7 +734,7 @@ for (const b of namedBurgs) {
       title: b.name,
       kind: 'settlement',
       parentMapSourceId: `map:state:${b.state}`,
-      parentAnchor: { centerX: x, centerY: y, extentX: 40, extentY: 40 },
+      parentAnchor: { centerX: stateLocal.x, centerY: stateLocal.y, extentX: 40, extentY: 40 },
       // Non-demo capitals: empty settlement stub (honest UI) — never reuse world HF as a fake city.
       canvasRelPath: isDemoHost ? VLONVHEL_SETTLEMENT_CANVAS : 'unified-canvas/stamp-settlement-empty.json',
       sortOrder: 500 + b.i,

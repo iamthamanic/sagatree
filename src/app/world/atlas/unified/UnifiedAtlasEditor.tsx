@@ -1157,12 +1157,13 @@ export function UnifiedAtlasEditor({
           };
           img.onerror = () => {
             inflight.delete(tile.id);
-            // Negative-cache missing tiles so pan/zoom does not re-flood 404s.
+            // Negative-cache missing tiles so pan/zoom does not re-flood 404s, then pump queue.
             cache.set(tile.id, img);
             if (cache.size > TERRA_CONA_TILE_CACHE_MAX) {
               const drop = cache.keys().next().value;
               if (typeof drop === 'string') cache.delete(drop);
             }
+            setBasemapTileEpoch((n) => n + 1);
           };
           img.src = tile.url;
         }

@@ -101,6 +101,28 @@ try {
   assert(meta.demoSeed !== true && meta.unifiedCanvas?.demoSeed === false, 'demoSeed false');
   assert(Array.isArray(meta.unifiedCanvas?.rooms) && meta.unifiedCanvas.rooms.length >= 1, 'rooms');
 
+  const vlonvhelMap = db
+    .prepare(
+      `SELECT m.id, m.parent_map_id, m.generator_meta, pm.generator_meta AS parent_meta
+       FROM world_atlas_maps m
+       JOIN world_atlas_maps pm ON pm.id = m.parent_map_id
+       WHERE m.world_profile_id = ? AND m.title = 'Vlonvhel' LIMIT 1`,
+    )
+    .get(first.value.worldId);
+  assert(Boolean(vlonvhelMap), 'Vlonvhel map row exists');
+  const vMeta = JSON.parse(vlonvhelMap.generator_meta);
+  const sMeta = JSON.parse(vlonvhelMap.parent_meta);
+  const vAnchor = vMeta.mapFrame?.parentAnchor;
+  const sAnchor = sMeta.mapFrame?.parentAnchor;
+  assert(
+    vAnchor && vAnchor.centerX === 500 && vAnchor.centerY === 500,
+    `Vlonvhel parentAnchor in state-local coords must be (500,500), got ${JSON.stringify(vAnchor)}`,
+  );
+  assert(
+    sAnchor && Math.abs(sAnchor.centerX - 610.5) < 0.2 && Math.abs(sAnchor.centerY - 398) < 0.2,
+    `Vlonvhel state anchor in world coords must be ~(610.5,398), got ${JSON.stringify(sAnchor)}`,
+  );
+
   const chars = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ?`)
     .get(O.actorId).n;
