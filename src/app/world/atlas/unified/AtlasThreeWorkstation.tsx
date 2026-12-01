@@ -2672,7 +2672,23 @@ export function AtlasThreeWorkstation({
                   Sichtbare Ebenen
                 </p>
                 <div className="space-y-1">
-                  {LAYER_ROWS.map((layer) => (
+                  {LAYER_ROWS.map((layer) => {
+                    // Settlement outdoor stamps always render — keep Gebäude honest in the panel.
+                    const settlementOutdoorActive = Boolean(
+                      worldSceneGraph?.sources.some(
+                        (s) =>
+                          s.mapId ===
+                            (focusIntent?.targetMapId ??
+                              zoomLayerState.activeMapId ??
+                              zoomActiveMapId) &&
+                          s.mapScale === 'settlement' &&
+                          s.look === 'outdoor',
+                      ),
+                    );
+                    const forcedOn =
+                      settlementOutdoorActive &&
+                      (layer.id === 'objects' || layer.id === 'city' || layer.id === 'terrain');
+                    return (
                     <label
                       key={layer.id}
                       className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1.5 text-xs hover:bg-muted/60"
@@ -2680,12 +2696,14 @@ export function AtlasThreeWorkstation({
                       <input
                         type="checkbox"
                         className="size-4 accent-primary"
-                        checked={doc.layers[layer.id] !== false}
+                        checked={forcedOn || doc.layers[layer.id] !== false}
+                        disabled={forcedOn}
                         onChange={(e) => toggleLayer(layer.id, e.target.checked)}
                       />
                       <span>{layer.label}</span>
                     </label>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>

@@ -1,177 +1,41 @@
 {
-  "at": "2026-12-01T08:16:58.324Z",
+  "at": "2026-12-01T08:15:43.367Z",
   "hardware": "Apple M4 Pro / Chrome Metal",
   "url": "http://127.0.0.1:3004/sagas/SA-7MX6Y/world/map",
   "out": {
-    "label": "out",
-    "rafFps": 120.1,
+    "rafFps": 100.2,
+    "bridgeSpan": 1149,
     "hud": "~4625 WE",
     "pins": 0,
-    "empty": false,
-    "objectsChecked": null,
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
-    "hausLike": 0,
-    "bridge": {
-      "span": 1149,
-      "x": 500,
-      "z": 500,
-      "pitch": 0.52,
-      "activeEditor": "aw-a2a0f5ea8a66b1b5",
-      "activeMaps": [
-        "aw-bdb22e6a475c0435",
-        "aw-a2a0f5ea8a66b1b5"
-      ],
-      "groupCount": 2,
-      "focus": null,
-      "zoom": {
-        "activeMapId": "aw-a2a0f5ea8a66b1b5",
-        "activePlaceId": null,
-        "isWorldRoot": true,
-        "activeLabelDe": "Weltkarte",
-        "activeDepth": 1,
-        "activeBreadcrumbPlaceIds": []
-      },
-      "unlocated": null,
-      "pins": 0
-    },
-    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-out-ben-fix.png"
+    "activeEditor": "aw-a2a0f5ea8a66b1b5",
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
   },
   "mid": {
-    "label": "mid",
-    "rafFps": 120.2,
+    "rafFps": 100.0,
+    "bridgeSpan": 185,
     "hud": "~745 WE",
     "pins": 1,
-    "empty": false,
-    "objectsChecked": null,
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
-    "hausLike": 0,
-    "bridge": {
-      "span": 185,
-      "x": 610,
-      "z": 400,
-      "pitch": 0.52,
-      "activeEditor": "aw-767dd81f60f33f37",
-      "activeMaps": [
-        "aw-bdb22e6a475c0435",
-        "aw-a2a0f5ea8a66b1b5",
-        "aw-4bf52ac8c1b98c74",
-        "aw-6ec31517b4ea0de8",
-        "aw-767dd81f60f33f37",
-        "aw-7db44d9b95d3e2e4",
-        "aw-daeef9a92f7f333e"
-      ],
-      "groupCount": 7,
-      "focus": null,
-      "zoom": {
-        "activeMapId": "aw-767dd81f60f33f37",
-        "activePlaceId": "aw-40e5bb9ae6c3b6d1",
-        "isWorldRoot": false,
-        "activeLabelDe": "Principality of Rhauzelyrr",
-        "activeDepth": 3,
-        "activeBreadcrumbPlaceIds": [
-          "aw-81b236d4fecd8445",
-          "aw-40e5bb9ae6c3b6d1"
-        ]
-      },
-      "unlocated": null,
-      "pins": 1
-    },
-    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-mid-ben-fix.png"
+    "activeEditor": "aw-767dd81f60f33f37",
+    "label": "Principality of Rhauzelyrr",
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
   },
   "near": {
-    "label": "near",
-    "rafFps": 120.1,
+    "rafFps": 100.3,
+    "bridgeSpan": 8.352,
     "hud": "~23,0 WE",
     "pins": 0,
+    "activeEditor": "aw-4812b2ee0ee61502",
+    "label": "Vlonvhel",
+    "opacity": 1,
     "empty": false,
-    "objectsChecked": false,
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
-    "hausLike": 0,
-    "bridge": {
-      "span": 8.352,
-      "x": 630.39,
-      "z": 379.64,
-      "pitch": 0.8123066349681004,
-      "activeEditor": "aw-4812b2ee0ee61502",
-      "activeMaps": [
-        "aw-a2a0f5ea8a66b1b5",
-        "aw-6ec31517b4ea0de8",
-        "aw-767dd81f60f33f37",
-        "aw-7db44d9b95d3e2e4",
-        "aw-4812b2ee0ee61502",
-        "aw-bdb22e6a475c0435"
-      ],
-      "groupCount": 6,
-      "focus": {
-        "targetMapId": "aw-4812b2ee0ee61502",
-        "targetPlaceId": "aw-4499e3975dee76ed",
-        "labelDe": "Vlonvhel",
-        "requestedAtMs": 1796113007507,
-        "phase": "arrived"
-      },
-      "zoom": {
-        "activeMapId": "aw-4812b2ee0ee61502",
-        "activePlaceId": "aw-4499e3975dee76ed",
-        "isWorldRoot": false,
-        "activeLabelDe": "Vlonvhel",
-        "activeDepth": 4,
-        "activeBreadcrumbPlaceIds": [
-          "aw-81b236d4fecd8445",
-          "aw-40e5bb9ae6c3b6d1",
-          "aw-4499e3975dee76ed"
-        ]
-      },
-      "unlocated": null,
-      "pins": 0
-    },
-    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-near-ben-fix.png"
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
   },
   "empty": {
-    "label": "empty-capital",
-    "rafFps": 120.7,
+    "rafFps": 100.6,
+    "bridgeSpan": 8.352,
     "hud": "~23,0 WE",
-    "pins": 0,
+    "label": "Shulkrag",
     "empty": true,
-    "objectsChecked": false,
-    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
-    "hausLike": 0,
-    "bridge": {
-      "span": 8.352,
-      "x": 831.3439999999999,
-      "z": 583.072,
-      "pitch": 0.8123066349681004,
-      "activeEditor": "aw-b78383de4e27e788",
-      "activeMaps": [
-        "aw-a2a0f5ea8a66b1b5",
-        "aw-1267068eb47a2c7c",
-        "aw-b6ed77ce0923d65b",
-        "aw-daeef9a92f7f333e",
-        "aw-b78383de4e27e788",
-        "aw-bdb22e6a475c0435"
-      ],
-      "groupCount": 6,
-      "focus": {
-        "targetMapId": "aw-b78383de4e27e788",
-        "targetPlaceId": "aw-52843067c4edf937",
-        "labelDe": "Shulkrag",
-        "requestedAtMs": 1796113014146,
-        "phase": "arrived"
-      },
-      "zoom": {
-        "activeMapId": "aw-b78383de4e27e788",
-        "activePlaceId": "aw-52843067c4edf937",
-        "isWorldRoot": false,
-        "activeLabelDe": "Shulkrag",
-        "activeDepth": 4,
-        "activeBreadcrumbPlaceIds": [
-          "aw-81b236d4fecd8445",
-          "aw-7dd8690ebf7fb2b1",
-          "aw-52843067c4edf937"
-        ]
-      },
-      "unlocated": null,
-      "pins": 0
-    },
-    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-empty-capital-ben-fix.png"
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
   }
 }
