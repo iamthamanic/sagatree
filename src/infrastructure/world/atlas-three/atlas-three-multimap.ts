@@ -545,6 +545,8 @@ export class AtlasThreeMultiMapGraph {
     readonly camera?: AtlasWorldCameraState;
     readonly viewportPx?: { readonly width: number; readonly height: number };
     readonly dtSec?: number;
+    /** When true (deep indoor focus), hide + skip Visumaxx chunk rebuilds for fill-rate. */
+    readonly suspendWorldTerrain?: boolean;
   }): void {
     this.incrementalSyncCount += 1;
     this.activeEditorMapId = input.scenePlan.activeEditorMapId;
@@ -552,7 +554,9 @@ export class AtlasThreeMultiMapGraph {
     // 0) Sync the ONE shared chunked world terrain (Phase 1.3)
     this.ensureSharedWorldTerrainSource(input.scenePlan, input.sources);
     const hasSharedTerrain = Boolean(this.worldTerrain.getSource());
-    if (hasSharedTerrain && input.camera && input.viewportPx) {
+    const suspendTerrain = Boolean(input.suspendWorldTerrain);
+    this.worldTerrain.rootGroup.visible = hasSharedTerrain && !suspendTerrain;
+    if (hasSharedTerrain && !suspendTerrain && input.camera && input.viewportPx) {
       this.worldTerrain.sync({
         camera: input.camera,
         viewportPx: input.viewportPx,
@@ -637,7 +641,12 @@ export class AtlasThreeMultiMapGraph {
         hasSharedTerrain && source.look === 'outdoor' && source.mapScale === 'world';
       let targetOpacity: number;
       let targetWaterOpacity: number;
-      if (isSharedMacroOutdoor) {
+      // Deep indoor (Gastraum/Herberge): drop ALL outdoor carriers immediately.
+      // Camera continuity is framing — not keeping continent/settlement meshes lit.
+      if (suspendTerrain && source.look === 'outdoor') {
+        targetOpacity = 0;
+        targetWaterOpacity = 0;
+      } else if (isSharedMacroOutdoor) {
         targetOpacity = computeMacroOverlayTargetOpacity({
           depth: entry.depth,
           detailWeight: entry.detailWeight,
@@ -656,15 +665,16 @@ export class AtlasThreeMultiMapGraph {
         targetOpacity = 1;
         targetWaterOpacity = 1;
       } else if (source.look === 'outdoor' && hasIndoorChildByParent.get(entry.mapId)) {
-        // Keep settlement surroundings gently visible as context around an active indoor building
         targetOpacity = Math.max(0.45, Math.min(1, entry.detailWeight * 0.72));
         targetWaterOpacity = targetOpacity;
       } else if (source.look === 'indoor') {
         // Snap only the focused / primary indoor room. Keep-coarse neighbors must keep
         // continuous detailWeight opacity — blanket opacity=1 made every room fully
         // pickable and stole VS-08 raycasts from the focused Schankraum table.
-        const isPrimaryIndoor =
-          entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
+        // Deep focus: only the active editor room (neighbors stay in plan but invisible).
+        const isPrimaryIndoor = suspendTerrain
+          ? entry.mapId === input.scenePlan.activeEditorMapId
+          : entry.mapId === input.scenePlan.activeEditorMapId || entry.detailWeight >= 0.25;
         targetOpacity = isPrimaryIndoor
           ? entry.detailWeight > 0.001
             ? 1
@@ -688,7 +698,9 @@ export class AtlasThreeMultiMapGraph {
       // Indoor rooms must be pickable as soon as LOD activates them — opacity damp
       // left pivots hidden (op≤0.005) for hundreds of ms on software-GL CI and made
       // Multi-Map raycasts miss even when scene-plan ids already listed the table.
-      const dampThisNode = useSmoothDamp && source.look !== 'indoor';
+      // Snap outdoor off when deep-indoor (don't spend 180ms fading continent meshes).
+      const dampThisNode =
+        useSmoothDamp && source.look !== 'indoor' && !(suspendTerrain && source.look === 'outdoor');
       if (existing && existing.buildSignature === sig) {
         // Zero rebuild: update world transform AND smoothly ramp continuous opacity!
         existing.exiting = false;

@@ -177,7 +177,7 @@ function clamp(v: number, lo: number, hi: number): number {
 function defaultSpanForScale(scale: AtlasMapScale): number {
   if (scale === 'world') return 430;
   if (scale === 'settlement') return 195;
-  return 220;
+  return 130;
 }
 
 export type AtlasThreeWorkstationProps = {

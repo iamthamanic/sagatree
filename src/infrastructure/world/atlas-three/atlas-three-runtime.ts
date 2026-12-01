@@ -482,6 +482,8 @@ export class AtlasThreeRuntime {
   private doc: UnifiedCanvasDoc | null = null;
   private mapScale: AtlasMapScale = 'world';
   private look: AtlasThreeLook = 'outdoor';
+  /** True when SWS active editor (or local look) is indoor — drives meadow/terrain/shadow budgets. */
+  private deepIndoorFocus = false;
   private seed = 'dornhain.unified.v4';
   private hideRoofs = false;
   private lightingMode: AtlasThreeLightingMode = 'day';
@@ -523,6 +525,10 @@ export class AtlasThreeRuntime {
   private lastCameraNotifyMs = 0;
   private lastIdleRenderMs = 0;
   private renderDirty = true;
+  /** Rolling full-rate render FPS (only samples frames that actually call renderer.render). */
+  private fpsSamples: number[] = [];
+  private lastRenderAtMs = 0;
+  private lastFps = 0;
   private worldMapsTopologySig = '';
   private lastPinEmitKey = '';
   private disposed = false;
@@ -754,13 +760,54 @@ export class AtlasThreeRuntime {
 
   applyQualityProfile(presetId: AtlasGraphicsPresetId): void {
     this.presetId = presetId;
-    const maxDpr = presetId === 'high' ? 2 : presetId === 'balanced' ? 1.5 : 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    const shadowSize = presetId === 'high' ? 2048 : 1024;
-    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
-    this.sun.shadow.radius = presetId === 'high' ? 3 : 1.5;
+    this.applyScaleQualityHints();
     this.sceneKey = '';
     this.renderDirty = true;
+  }
+
+  /**
+   * Indoor / settlement scale quality: smaller shadow maps, capped DPR, cheaper filter.
+   * Keeps High look outdoors while protecting 55–60 fps on M4 Pro for Gastraum/Herberge.
+   */
+  private applyScaleQualityHints(forceIndoor = false): void {
+    const indoor =
+      forceIndoor ||
+      this.deepIndoorFocus ||
+      this.look === 'indoor' ||
+      this.mapScale === 'interior';
+    const presetId = this.presetId;
+    const maxDpr = indoor
+      ? presetId === 'high'
+        ? 1.5
+        : presetId === 'balanced'
+          ? 1.25
+          : 1
+      : presetId === 'high'
+        ? 2
+        : presetId === 'balanced'
+          ? 1.5
+          : 1;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    const shadowSize = indoor
+      ? presetId === 'high'
+        ? 1024
+        : 512
+      : presetId === 'high'
+        ? 2048
+        : 1024;
+    // Soft PCF outdoors; Basic indoors on Balanced/Lite (major fill-rate win for torch-lit rooms).
+    this.renderer.shadowMap.type =
+      indoor && presetId !== 'high' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+    const prevShadow = this.sun.shadow.mapSize.x;
+    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
+    if (prevShadow !== shadowSize && this.sun.shadow.map) {
+      this.sun.shadow.map.dispose();
+      this.sun.shadow.map = null;
+    }
+    this.sun.shadow.radius = indoor ? (presetId === 'high' ? 2 : 0) : presetId === 'high' ? 3 : 1.5;
+    // Indoors: skip sun shadow cascade entirely on Balanced/Lite (torches carry the mood).
+    this.sun.castShadow = !(indoor && presetId !== 'high');
+    this.renderer.shadowMap.enabled = true;
   }
 
   setSceneState(input: {
@@ -796,6 +843,9 @@ export class AtlasThreeRuntime {
     this.pins = input.pins;
     this.selectedId = input.selectedId;
     this.gizmoVisible = input.gizmoVisible;
+    if (scaleChanged || lookChanged) {
+      this.applyScaleQualityHints();
+    }
     if (styleChanged) {
       this.applyStyleToMaterials();
     }
@@ -1191,7 +1241,8 @@ export class AtlasThreeRuntime {
     const bounds = this.plan?.contentBounds ?? {
       centerX: this.mapScale === 'settlement' ? 370 : 500,
       centerZ: this.mapScale === 'settlement' ? 485 : 500,
-      fitSpan: this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 220,
+      fitSpan:
+        this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
     };
     const mode = this.targetView.mode;
     const targetSpan = bounds.fitSpan;
@@ -1246,7 +1297,8 @@ export class AtlasThreeRuntime {
     const bounds = this.plan?.contentBounds ?? {
       centerX: this.mapScale === 'settlement' ? 370 : 500,
       centerZ: this.mapScale === 'settlement' ? 485 : 500,
-      fitSpan: this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 220,
+      fitSpan:
+        this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
     };
     const mode = this.targetView.mode;
     this.manualPitchOverride = false;
@@ -1298,6 +1350,11 @@ export class AtlasThreeRuntime {
     readonly webglRenderer: string;
     readonly webglVendor: string;
     readonly isSoftwareWebgl: boolean;
+    readonly fps: number;
+    readonly deepIndoorFocus: boolean;
+    readonly mapScale: AtlasMapScale;
+    readonly look: AtlasThreeLook;
+    readonly pixelRatio: number;
   } {
     const gl = this.renderer.getContext();
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -1308,7 +1365,16 @@ export class AtlasThreeRuntime {
       dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
     );
     const isSoftwareWebgl = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(webglRenderer);
-    return { webglRenderer, webglVendor, isSoftwareWebgl };
+    return {
+      webglRenderer,
+      webglVendor,
+      isSoftwareWebgl,
+      fps: this.lastFps,
+      deepIndoorFocus: this.deepIndoorFocus,
+      mapScale: this.mapScale,
+      look: this.look,
+      pixelRatio: this.renderer.getPixelRatio(),
+    };
   }
 
   /**
@@ -1494,6 +1560,22 @@ export class AtlasThreeRuntime {
         this.lastReportedEditorMapId = nextPlan.activeEditorMapId;
         this.config.onActiveEditorMapChange?.(nextPlan.activeEditorMapId);
       }
+      // Editor look/scale may stay outdoor/world while SWS focuses an indoor child map —
+      // derive indoor from the active editor source (Gastraum path).
+      const activeSrc = nextPlan.activeEditorMapId
+        ? this.worldSources.get(nextPlan.activeEditorMapId)
+        : undefined;
+      const indoorFocus =
+        activeSrc?.look === 'indoor' ||
+        activeSrc?.mapScale === 'interior' ||
+        this.look === 'indoor' ||
+        this.mapScale === 'interior';
+      if (this.deepIndoorFocus !== indoorFocus) {
+        this.deepIndoorFocus = indoorFocus;
+        this.applyScaleQualityHints(indoorFocus);
+      } else if (indoorFocus) {
+        this.deepIndoorFocus = true;
+      }
       this.multiMap.sync({
         scenePlan: nextPlan,
         sources: this.worldSources,
@@ -1503,6 +1585,8 @@ export class AtlasThreeRuntime {
         camera: camState,
         viewportPx: { width: w, height: h },
         dtSec,
+        // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).
+        suspendWorldTerrain: indoorFocus,
       });
       this.applyStyleToMaterials();
       this.updateSelectionGizmo();
@@ -1637,7 +1721,9 @@ export class AtlasThreeRuntime {
 
     // Warm Torches, Hearth Fires, Tavern Candles & Street Lanterns
     const torchColor = new THREE.Color(0xffb154);
-    for (let ti = 0; ti < Math.min(20, plan.torches.length); ti += 1) {
+    const torchCap =
+      this.presetId === 'high' ? 12 : this.presetId === 'balanced' ? 6 : 3;
+    for (let ti = 0; ti < Math.min(torchCap, plan.torches.length); ti += 1) {
       const t = plan.torches[ti]!;
       const intensityScale =
         this.look === 'indoor' || this.lightingMode === 'night'
@@ -1736,9 +1822,12 @@ export class AtlasThreeRuntime {
     this.skyMat.uniforms.uSunDir!.value.copy(sunDir);
 
     // Lock INFINITE surround planes to camera target X/Z — zero borders at ANY zoom!
-    const isWorldOcean = this.look === 'outdoor' && this.mapScale === 'world';
+    // Indoor rooms must NOT keep the meadow plane (fill-rate + shadow receivers).
+    const indoor = this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior';
+    const isWorldOcean = !indoor && this.look === 'outdoor' && this.mapScale === 'world';
+    const isOutdoorLand = !indoor && this.look === 'outdoor' && this.mapScale !== 'world';
     this.infiniteOcean.visible = isWorldOcean;
-    this.infiniteMeadow.visible = !isWorldOcean;
+    this.infiniteMeadow.visible = isOutdoorLand;
     const wy = this.plan ? this.plan.waterLevel : -0.52;
     this.infiniteOcean.position.set(this.view.x, wy, this.view.z);
     this.infiniteMeadow.position.set(this.view.x, -0.54, this.view.z);
@@ -1767,8 +1856,10 @@ export class AtlasThreeRuntime {
     this.hemi.intensity = spec.hemiIntensity;
     this.sun.color.set(spec.sunColor);
     this.sun.intensity = spec.sunIntensity * (this.styleMode === 'cel' ? 1.15 : 1.0);
-    // Dynamic scale-tight PCF shadow frustum: crisp 2048px shadows at Planet, Village AND Tavern scales!
-    const shadowHalf = Math.max(1.4, Math.min(680, this.view.span * 1.55));
+    // Dynamic scale-tight shadow frustum. Cap hard indoors so a full-floor 0..1000 plan
+    // (fitSpan~150) never drives a planet-sized PCF cascade (major Gastraum FPS win).
+    const shadowCap = indoor ? 78 : 680;
+    const shadowHalf = Math.max(1.4, Math.min(shadowCap, this.view.span * 1.55));
     const sunDist = Math.max(12, shadowHalf * 2.1);
     this.sun.position.copy(at).addScaledVector(sunDir, sunDist);
     this.sun.target.position.copy(at);
@@ -1973,6 +2064,17 @@ export class AtlasThreeRuntime {
       this.ensureScene(dtSec);
       this.syncCameraAndLighting(w, h, (now - this.startTime) * 0.001);
       this.renderer.render(this.scene, this.camera);
+      if (this.lastRenderAtMs > 0) {
+        const dt = now - this.lastRenderAtMs;
+        if (dt > 0 && dt < 250) {
+          this.fpsSamples.push(1000 / dt);
+          if (this.fpsSamples.length > 45) this.fpsSamples.shift();
+          let sum = 0;
+          for (const s of this.fpsSamples) sum += s;
+          this.lastFps = Math.round((sum / this.fpsSamples.length) * 10) / 10;
+        }
+      }
+      this.lastRenderAtMs = now;
       this.emitProjectedPins(w, h);
     };
     this.rafId = window.requestAnimationFrame(tick);

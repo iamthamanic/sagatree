@@ -326,8 +326,9 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
       }
     }
     if (seed.includes('auenwelt.v1.map.place.burg.16')) {
-      const src = canvas._auenweltSource;
-      if (src !== 'terra-cona-vlonvhel-settlement-v1') return true;
+      const src = typeof canvas._auenweltSource === 'string' ? canvas._auenweltSource : '';
+      // Accept v1+ settlement stamps (rev7 enriched exterior is v2).
+      if (!src.startsWith('terra-cona-vlonvhel-settlement-v')) return true;
     }
     return false;
   } catch {

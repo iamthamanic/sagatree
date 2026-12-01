@@ -381,6 +381,9 @@ function buildVlonvhelSettlementCanvas() {
       { id: 'v.block-b', material: 'holz', x: 460, y: 400, w: 100, h: 90 },
       { id: 'v.block-c', material: 'erde', x: 500, y: 520, w: 70, h: 60 },
       { id: 'v.yard', material: 'gras', x: 180, y: 520, w: 80, h: 70 },
+      { id: 'v.orchard', material: 'gras', x: 560, y: 380, w: 90, h: 70 },
+      { id: 'v.dock-pad', material: 'holz', x: 160, y: 600, w: 70, h: 40 },
+      { id: 'v.green', material: 'gras', x: 400, y: 560, w: 100, h: 60 },
     ],
     strokes: [
       {
@@ -405,6 +408,17 @@ function buildVlonvhelSettlementCanvas() {
         ],
       },
       {
+        id: 'v.street-lane',
+        material: 'pflaster',
+        width: 6,
+        points: [
+          [300, 450],
+          [328, 500],
+          [360, 540],
+          [400, 560],
+        ],
+      },
+      {
         id: 'v.brook',
         material: 'wasser',
         width: 4,
@@ -413,6 +427,7 @@ function buildVlonvhelSettlementCanvas() {
           [280, 600],
           [400, 610],
           [520, 590],
+          [600, 560],
         ],
       },
     ],
@@ -424,14 +439,30 @@ function buildVlonvhelSettlementCanvas() {
       { id: 'v.smith', type: 'haus', x: 290, y: 460, size: 0.45, height: 1.6 },
       { id: 'v.cottage-a', type: 'haus', x: 510, y: 540, size: 0.4, height: 1.4 },
       { id: 'v.cottage-b', type: 'haus', x: 250, y: 560, size: 0.38, height: 1.3 },
+      { id: 'v.cottage-c', type: 'haus', x: 470, y: 560, size: 0.36, height: 1.25 },
+      { id: 'v.cottage-d', type: 'haus', x: 540, y: 470, size: 0.37, height: 1.3 },
+      { id: 'v.cottage-e', type: 'haus', x: 210, y: 430, size: 0.35, height: 1.2 },
+      { id: 'v.mill', type: 'haus', x: 190, y: 610, size: 0.42, height: 1.7 },
+      { id: 'v.chapel', type: 'haus', x: 490, y: 410, size: 0.5, height: 2.0 },
       { id: 'v.oak-a', type: 'baum', x: 280, y: 460, size: 0.55 },
       { id: 'v.oak-b', type: 'baum', x: 500, y: 520, size: 0.5 },
       { id: 'v.oak-c', type: 'baum', x: 200, y: 480, size: 0.48 },
+      { id: 'v.oak-d', type: 'baum', x: 420, y: 580, size: 0.46 },
+      { id: 'v.oak-e', type: 'baum', x: 580, y: 420, size: 0.5 },
       { id: 'v.pine-a', type: 'tanne', x: 250, y: 540, size: 0.48 },
       { id: 'v.pine-b', type: 'tanne', x: 540, y: 400, size: 0.45 },
+      { id: 'v.pine-c', type: 'tanne', x: 600, y: 500, size: 0.44 },
+      { id: 'v.pine-d', type: 'tanne', x: 170, y: 540, size: 0.42 },
       { id: 'v.rock', type: 'fels', x: 430, y: 540, size: 0.4 },
+      { id: 'v.rock-b', type: 'fels', x: 560, y: 560, size: 0.35 },
       { id: 'v.crate', type: 'kiste', x: 350, y: 505, size: 0.28 },
+      { id: 'v.crate-b', type: 'kiste', x: 365, y: 498, size: 0.24 },
       { id: 'v.barrel', type: 'fass', x: 340, y: 515, size: 0.26 },
+      { id: 'v.barrel-b', type: 'fass', x: 355, y: 520, size: 0.24 },
+      { id: 'v.barrel-c', type: 'fass', x: 300, y: 510, size: 0.22 },
+      { id: 'v.lamp-a', type: 'lampe', x: 360, y: 480, size: 0.22 },
+      { id: 'v.lamp-b', type: 'lampe', x: 420, y: 500, size: 0.22 },
+      { id: 'v.stall-crate', type: 'kiste', x: 390, y: 470, size: 0.3 },
     ],
     walls: [],
     doors: [],
@@ -448,7 +479,7 @@ function buildVlonvhelSettlementCanvas() {
       heights,
       waterLevel: -3,
     },
-    _auenweltSource: 'terra-cona-vlonvhel-settlement-v1',
+    _auenweltSource: 'terra-cona-vlonvhel-settlement-v2',
   };
 }
 
@@ -550,7 +581,7 @@ for (const rt of routes) {
 }
 
 const provinces = data.pack.provinces || [];
-const CANVAS_REVISION = 6;
+const CANVAS_REVISION = 7;
 const TERRA_CONA_CANVAS = 'unified-canvas/terra-cona-world.json';
 const VLONVHEL_SETTLEMENT_CANVAS = 'unified-canvas/vlonvhel-settlement.json';
 const mapName = data.info.mapName || 'Terra Cona';

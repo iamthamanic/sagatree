@@ -1,0 +1,33 @@
+{
+  "verifyUrl": "http://localhost:3004/sagas/SA-7MX6Y/world/map",
+  "path": "Weltkarte → Rhauzelyrr → Vlonvhel → Herberge (Demo) → Gastraum",
+  "hardware": "Apple M4 Pro / ANGLE Metal",
+  "method": "Rolling renderer.render interval via __sagatreeAtlas.getRendererInfo().fps while setYaw oscillation (~2.5s)",
+  "at": "2026-12-01T07:33:20.000Z",
+  "balanced": {
+    "quality": "balanced",
+    "fpsAvg": 120.3,
+    "fpsPeak": 120.7,
+    "layers": "EbenenGastraum",
+    "look": "indoor",
+    "mapScale": "interior",
+    "pixelRatio": 1.5,
+    "activeMapCount": 1,
+    "triangles": 6930,
+    "calls": 19,
+    "clearRootCount": 2
+  },
+  "high": {
+    "quality": "high",
+    "fpsAvg": 120.3,
+    "fpsPeak": 120.6,
+    "layers": "EbenenGastraum",
+    "look": "indoor",
+    "mapScale": "interior",
+    "pixelRatio": 1.5,
+    "activeMapCount": 1,
+    "triangles": 6930,
+    "calls": 19
+  },
+  "verdict": "PASS (>=55-60fps Balanced/High)"
+}

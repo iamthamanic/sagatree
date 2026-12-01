@@ -1546,12 +1546,13 @@ export function buildAtlasThreeScenePlan(
           ? Math.max(360, Math.min(500, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.54))
           : opts.mapScale === 'settlement'
             ? Math.max(175, Math.min(280, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.58))
-            : Math.max(210, Math.min(340, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.74)),
+            : // Interior: prefer a room-scale frame (not the entire 0..1000 floor plate).
+              Math.max(95, Math.min(165, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.28)),
     }
     : {
       centerX: 500,
       centerZ: 500,
-      fitSpan: opts.mapScale === 'world' ? 430 : 210,
+      fitSpan: opts.mapScale === 'world' ? 430 : opts.mapScale === 'settlement' ? 210 : 130,
     };
 
   return {
