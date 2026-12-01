@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `c2079a57cef3166ff001a3f87165389823265fe5f905e401a217f9188631b965`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d1c2ff374dfa4b394e05dcf659ab33b0730a3ccf1ab656f4a223d3a7b037cdd4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3031,6 +3031,12 @@ export class AtlasThreeRuntime {
     this.worldMaps = input.maps;
     this.worldSources = new Map(input.sources.map((s) => [s.mapId, s] as const));
     this.renderDirty = true;
+    // Leaving the world graph (standalone map) must clear indoor SWS latch so outdoor
+    // ocean/meadow + quality profile restore without remounting the runtime.
+    if (input.maps.length === 0 && this.deepIndoorFocus) {
+      this.deepIndoorFocus = false;
+      this.applyScaleQualityHints(false);
+    }
     if (nextTopologySig !== this.worldMapsTopologySig) {
       this.worldMapsTopologySig = nextTopologySig;
       this.worldScenePlan = null;
@@ -3719,6 +3725,11 @@ export class AtlasThreeRuntime {
 
     this.root.visible = true;
     this.multiMap.rootGroup.visible = false;
+    // Non-multimap branch never derives indoor from SWS — drop any stale latch.
+    if (this.deepIndoorFocus) {
+      this.deepIndoorFocus = false;
+      this.applyScaleQualityHints(false);
+    }
     if (!this.doc) return;
     // Automatic smooth roof cutaway when zoomed deep into a settlement building.
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
@@ -4891,8 +4902,8 @@ export function buildAtlasThreeScenePlan(
         return;
       }
       const surface = atlasThreeFloorSurface(matName, opts.mapScale);
-      // Play mode: drop path/border wire clutter; keep only water ribbons.
-      if (hideRoadWires && surface !== 'water') {
+      // Play mode: drop world path/border wire clutter; keep settlement streets + water.
+      if (hideRoadWires && opts.mapScale !== 'settlement' && surface !== 'water') {
         return;
       }
       // World shared terrain: political stein borders are cartography, not 3D wire fences.
@@ -6741,7 +6752,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-heightfield.ts` | `c1536888d96c1d73adcaf2d8ccc7fd49f54fa5c285a9ed9a209e18e5b3409406` |
 | `src/domains/world/atlas/atlas-hierarchy-lod.ts` | `d8f476a6aab1a6f8c63ee4d465401869e5b4191154b89b238f60fdba6c8b9bff` |
 | `src/domains/world/atlas/atlas-hierarchy-nav.ts` | `d9df6c10f147e7f325dfc735306fe481e4aa1fc601e215a1f79df0f53b190be7` |
-| `src/domains/world/atlas/atlas-label-hierarchy.ts` | `49dc0bf9ecc40a567a8b0715a6d4203384abe786337655bda098d8b3866b9de3` |
+| `src/domains/world/atlas/atlas-label-hierarchy.ts` | `2988f68651b916a86920e1ad554c2ca0b82125e1975d6ebeea53d7aa3a56d200` |
 | `src/domains/world/atlas/atlas-map-doc-adapter.ts` | `d85a2ed7b2e6cd9650c4d87664fb09e7b4621779f2a820ed65c421e353caf04a` |
 | `src/domains/world/atlas/atlas-map-pins.ts` | `9387a6a93e6ea62800c6fd67abf11371fa50d24299f5228e9c55f3f8cebf1777` |
 | `src/domains/world/atlas/atlas-perf-budgets.ts` | `3a74334bd3b91af40731ea970d9a79cd189ca672b830e40025adfc71dbe4cf33` |
@@ -6766,7 +6777,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `3390ada33d359dce79e0f4b28aaf43a496ec0d850aba89fc0f30581cb812f891` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `57b7e58ef46a08f7e8f3ea5815824348078d3e1e6b6403247d5257301dd2d2c2` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `6a911adcb1cbdad755fad49e94dadfd571830f8d6496f0bff751e2c451c15481` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
@@ -6829,8 +6840,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `7d0550c1e8eb978c512b065a624a095074d0d535385e538cb62747102e22be18` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `58620603866236e4cfdb48a8a3041571de5f83118063361cb728d093451e619e` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `d317368086a3c94b77be1b298cce3b8bf46fab4bc9deec00f1952c873c884e1f` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `9cd5b4fe6bec8f8c8275748147a1a10a2f9c03a39c21853f6705b73b62a46ee7` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a68006408ac810e4d48f25236884fbd7c76fded7844e94a47ab267f6a7e16aa1` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `99b1f75634eeab11063fd75201cc5f7a7885db66f09d0e15f5eddb7357a8ce78` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `41080205df69bc1f433e5dd7928411b4e245ac0ecb730b109881cb681e46bca7` |
