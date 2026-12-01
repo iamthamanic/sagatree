@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ac4a4a8a4d2eed0ab842edc4115110b8378f93c4e0dabc5d08d69028e5049314`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d0724e97911ed17e906092746c9558277454fd5bdd281cb55d55ccf5ea1920d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2352,6 +2352,8 @@ export class AtlasThreeMultiMapGraph {
         if (dst.uSpan && src.uSpan) dst.uSpan.value = src.uSpan.value;
         if (dst.uWorldHeightTex && src.uWorldHeightTex) dst.uWorldHeightTex.value = src.uWorldHeightTex.value;
         if (dst.uHasWorldHeight && src.uHasWorldHeight) dst.uHasWorldHeight.value = src.uHasWorldHeight.value;
+        if (dst.uWorldMin && src.uWorldMin) dst.uWorldMin.value.copy(src.uWorldMin.value);
+        if (dst.uWorldExtent && src.uWorldExtent) dst.uWorldExtent.value.copy(src.uWorldExtent.value);
         if (dst.uHeightMin && src.uHeightMin) dst.uHeightMin.value = src.uHeightMin.value;
         if (dst.uHeightMax && src.uHeightMax) dst.uHeightMax.value = src.uHeightMax.value;
         if (dst.uWaterLevel && src.uWaterLevel) dst.uWaterLevel.value = src.uWaterLevel.value;
@@ -6850,7 +6852,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `7f4ab3405adfacd7987ff08b5687b7eafe261fa0c2438c4951866602aa79110b` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `9e842c4680298fc1c6c6f51f37366a9050827d5143d4e24284072d46ac7fb8da` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `0cdacc431480b66e461499f918024e10f605b47105f85afd6d3b1bc45cf004e8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a68006408ac810e4d48f25236884fbd7c76fded7844e94a47ab267f6a7e16aa1` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
