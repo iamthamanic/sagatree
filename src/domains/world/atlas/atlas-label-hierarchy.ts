@@ -159,17 +159,21 @@ export function computeAtlasPinZoomPresentation(
       };
     }
 
-    // Settlement / indoor close-up: no HTML name soup — buildings are geometry, not stickers.
-    if (camSpan < 85) {
-      return { tier: 3, opacity: 0, scale: 0.86, visible: false, showText: false };
-    }
-
     const isMicroPoi =
       kind === 'room' ||
       kind === 'poi' ||
       kind === 'street' ||
       kind === 'road' ||
       /\b(road|straße|strasse|weg|gasse|pfad)\b/i.test(label);
+
+    // Settlement / indoor close-up: no HTML name soup for buildings, rooms & streets — those
+    // become real geometry, not floating stickers. Navigational pins (continent / country /
+    // region / place / settlement) keep their own projection ramps below this threshold so a
+    // focused burg like Moorbrück stays visible when you zoom into its surrounding countryside
+    // instead of vanishing the moment the camera dips under the settlement-scale span.
+    if (camSpan < 85 && (kind === 'building' || isMicroPoi)) {
+      return { tier: 3, opacity: 0, scale: 0.86, visible: false, showText: false };
+    }
 
     if (kind === 'continent') {
       // Continent labels mainly at OUT; soften once past mid.
