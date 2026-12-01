@@ -2,7 +2,9 @@
 
 - **paused:** false
 - **branch:** `feat/auenwelt-terra-cona-atlas`
-- **current:** UA-SETTLE-GEN Vlonvhel CLEAR — wait for continue before `#1315` / zoom proof
+- **current:** Atlas foundation slice is **test-gate + composition green**; opening PR → gates → merge (queue unit #0). Dependency-ordered roadmap: [`.qa/runs/atlas-unified-roadmap-queue.md`](atlas-unified-roadmap-queue.md).
+- **green evidence (local, HEAD `4ca718da5`):** `npm run test-gate` PASS, `npm run composition-gate` CLEAR proof authored for this slice; migration-prep done-evidence re-synced for new world source closure.
+- **prev current:** UA-SETTLE-GEN Vlonvhel CLEAR — wait for continue before `#1315` / zoom proof
 - **owner OUT sign-off:** open (near-PASS) for A/B plate visuals
 - **last CLEAR:** `ba2cb30666e2168b82f85b6180f7e4dc70ebe1cb` (UA-SETTLE-GEN Vlonvhel + Scope-Reconcile)
 - **prior CLEAR:** `5b6a958088c6cb12521212b2d5ad38ff6641dbaa` (UA-HF-STREAM A/B)
