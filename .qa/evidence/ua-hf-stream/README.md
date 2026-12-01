@@ -58,4 +58,5 @@ Isle seam live shot still N/A in product scene (synthetic catalog is self-test /
 
 - Live OUT screenshot after full Vite session still recommended for Ben sign-off
 - Sibling-region product wiring only picks HFs whose origin lies outside root AABB (synthetic path)
-- Phase C rivers/roads 3D; **UA-SETTLE-GEN** for settlement exteriors; FoW separate
+- Phase C rivers/roads 3D; FoW separate; UA-537 later
+- **Next continuum:** UA-SETTLE-GEN Vlonvhel — see [reconcile-1301-1319.md](reconcile-1301-1319.md) + [atlas-spatial-detail-after-ab.md](../../design/atlas-spatial-detail-after-ab.md)

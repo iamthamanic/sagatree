@@ -1,10 +1,25 @@
 # Atlas Spatial Detail — after UA-HF-STREAM A/B
 
-- **Status:** queued — start only when UA-HF-STREAM A/B is **committed** and evidence signed off
+- **Status:** in progress — A/B CLEAR committed; Scope-Reconcile done; **UA-SETTLE-GEN Vlonvhel** first slice
 - **Depends on:** [`.qa/design/ua-hf-stream-phase-ab.md`](ua-hf-stream-phase-ab.md) CLEAR + [`.qa/evidence/ua-hf-stream/`](../evidence/ua-hf-stream/)
 - **Handoff pointer:** [`.qa/runs/atlas-after-ab-handoff.md`](../runs/atlas-after-ab-handoff.md)
 - **Parent queue:** [`.qa/design/unified-atlas-epic-issue-breakdown.md`](unified-atlas-epic-issue-breakdown.md)
 - **Do not open a new master epic.** Claim / sequence existing UA + ATL4 issues. Write against canonical world model (`UnifiedCanvasDoc` / Places / Heightfield / SWS) — no second atlas or second productive renderer.
+
+## Scope reconcile (A/B vs #1301 / #1319 / enablers)
+
+**Code truth (prefer over issue prose):** UA-HF-STREAM A/B shipped region-capable heightfield streaming + plate kill on the existing Three/SWS path (`atlas-world-terrain-regions.ts`, multi-region `planWorldTerrainChunks`, namespaced chunk IDs). Visumaxx remains contract-ready only.
+
+| Issue | Reconcile |
+| --- | --- |
+| `#1301` (streaming spike / study) | **Partially satisfied by product work** — Option A region catalog + dispose proven in self-tests/evidence. Remaining `#1301` AC is study/GO wording; do **not** rebuild a second streaming stack. |
+| `#1319` (continuous world zoom tiles) | **Streaming deps partially satisfied** by A/B. `#1319` stays an **integration proof** on the Vlonvhel slice (same world coords + camera continuity) — not a second tile service. |
+| `#1298` (ATL3-G01 procedural LOD meshes) | **Deferred** — hard GO gate (ADR-ST-11 / `#1296` explicit GO). Not required to unblock stamp-based settle-gen. |
+| `#1312` / `#1313` (ATL4 prefab core + UI placement) | **Deferred** — same GO / quality gates. Minimal enabler shipped in-domain: `SETTLEMENT_PREFAB_CATALOG` mapping roles → existing stamp types (no marketplace, no placement UI epic). |
+| `#1314` / **UA-SETTLE-GEN** | **Claimed first product slice: Vlonvhel only** — layout → parcels → buildings via `settlement-generator.ts`; fixture + convert use generator SoT. |
+| Phase C / `#1316` FoW / UA-537 / Visumaxx / second renderer | **Hard out of scope** this continuum block. |
+
+**Conflict note:** Continuum “hard order” listed `#1298`+`#1312`/`#1313` before `#1314`. GitHub issue gates block those as full ATL3/ATL4 product cutovers. Code path extends existing stamps/Three/SWS instead of inventing parallel prefab/LOD architecture — documented here deliberately.
 
 ## Goal
 
@@ -73,6 +88,6 @@ Dornhain remains regression golden. Terra Cona / Vlonvhel is the import-scale pr
 
 ## First implementation step after A/B commit
 
-1. Update [`.qa/runs/atlas-after-ab-handoff.md`](../runs/atlas-after-ab-handoff.md): `current` → first claimed issue; record CLEAR SHA/PR.
-2. Write a short reconcile note (in this file or `.qa/evidence/ua-hf-stream/`) for `#1301` / `#1319` vs A/B.
-3. Start **enablers or UA-SETTLE-GEN on Vlonvhel** per hard order above — **not** Phase C alone as a substitute for the slice, and **not** all ATL4 issues in one PR.
+1. ~~Update handoff + reconcile `#1301` / `#1319`~~ — done (see Scope reconcile + evidence note).
+2. ~~UA-SETTLE-GEN Vlonvhel~~ — domain generator + fixture SoT (`settlement-generator.ts`); full `#1298`/`#1312`/`#1313` deferred (GO-gated).
+3. Next: `#1315` indoor link to Herberge **or** settle-gen visual polish / `#1319` zoom proof — still **not** Phase C + 537 + FoW in one PR.

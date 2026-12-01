@@ -226,6 +226,25 @@ export {
 } from './dungeon-generator';
 
 export {
+  SETTLEMENT_GENERATOR_VERSION,
+  SETTLEMENT_PREFAB_CATALOG,
+  VLONVHEL_HERBERGE_ANCHOR,
+  VLONVHEL_SETTLEMENT_SEED,
+  VLONVHEL_SETTLEMENT_SEED_KEY,
+  buildVlonvhelSettlementCanvasDoc,
+  fingerprintSettlementLayout,
+  generateSettlementExterior,
+  normalizeSettlementGenerateParams,
+  settlementPrefabById,
+  settlementSeedFromKey,
+  type SettlementGenerateParams,
+  type SettlementGenerateResult,
+  type SettlementPrefabDef,
+  type SettlementPrefabId,
+  type SettlementProfileId,
+} from './settlement-generator';
+
+export {
   DUNGEON_CELL_FLOOR,
   DUNGEON_CELL_LIQUID,
   DUNGEON_CELL_VOID,

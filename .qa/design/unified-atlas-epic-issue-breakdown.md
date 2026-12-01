@@ -14,7 +14,7 @@ and [`.qa/runs/atlas-after-ab-handoff.md`](../runs/atlas-after-ab-handoff.md).
 | **A** | Architecture validate + square-plate kill | UA-SPIKE | **DONE (commit pending)** | Inventory with paths; OUT overview has no readable square HF plate; ocean UV/height-tex use real bounds; submerged fine chunks skipped |
 | **B** | UA-HF-STREAM multi-region source + streaming | Phase A | **DONE (commit pending)** | Option A region layer before planner; per-region quadtree unchanged; synthetic second region streams/disposes; Visumaxx `v1` IDs namespaced `R<id>:L…`; focused self-tests green |
 | **C** | Rivers/roads as 3D carrier bodies | Phase B | No — after A/B commit; see after-ab roadmap | River/road strokes extrude/mesh as spatial carriers without replacing Places SoT |
-| **D** | UA-SETTLE-GEN settlement exteriors | Phase B + enablers | No — Vlonvhel slice first (after-ab) | Deterministic stamps/scatter for capital burgs; empty capitals no longer sticker-only |
+| **D** | UA-SETTLE-GEN settlement exteriors | Phase B + enablers | **In progress — Vlonvhel only** | Deterministic layout→parcels→buildings via `settlement-generator.ts`; other capitals stay empty stubs until UA-537 |
 | **E** | Fog of War UNKNOWN/EXPLORED/VISIBLE | Slice | No | Visibility layer separate from existence/generated/loaded |
 | **F** | UA-BIOME-BANDS + indoor perf polish | D/UA-INDOOR-PERF | No | Biome→material budgets; Gastraum High/Balanced 60 fps retained |
 

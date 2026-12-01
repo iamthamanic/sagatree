@@ -595,7 +595,7 @@ export function AtlasThreeWorkstation({
     return {
       mapId: targetMapId,
       labelDe,
-      reasonDe: `„${labelDe}“ hat noch keine Siedlungsgenerierung. Die grüne Fläche ist kein Stadtplan — nur Vlonvhel ist derzeit als begehbare Außenansicht (Herberge) verfügbar.`,
+      reasonDe: `„${labelDe}“ hat noch keine Siedlungsgenerierung. Die grüne Fläche ist kein Stadtplan — derzeit erzeugt UA-SETTLE-GEN nur Vlonvhel (Straßen/Parzellen/Gebäude inkl. Herberge).`,
     };
   }, [
     focusIntent?.labelDe,

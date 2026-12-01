@@ -2044,6 +2044,11 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
+  console.log('UA-SETTLE-GEN: Vlonvhel settlement exterior (layout→parcels→buildings)...');
+  execFileSync(process.execPath, ['scripts/atlas-settlement-generator.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   console.log('Atlas place nav LOD anchors...');
   execFileSync(process.execPath, ['scripts/atlas-place-nav.self-test.mjs'], {
     cwd: root,

@@ -19,8 +19,13 @@
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createJiti } from 'jiti';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const jiti = createJiti(import.meta.url, { esmResolve: true });
+const {
+  buildVlonvhelSettlementCanvasDoc,
+} = jiti(join(root, 'src/domains/world/atlas/settlement-generator.ts'));
 
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(name);
@@ -337,158 +342,11 @@ function buildForestStamps(maxCount = 90) {
 }
 
 /**
- * Dornhain-class settlement exterior for the spike capital (Vlonvhel).
- * Local 0…1000 canvas; Herberge at (328,528) matching demo building anchor.
+ * Vlonvhel settlement exterior — SoT is UA-SETTLE-GEN domain generator
+ * (`settlement-generator.ts`). Herberge stays at (328,528) for indoor demo.
  */
 function buildVlonvhelSettlementCanvas() {
-  const hfCols = 41;
-  const hfRows = 33;
-  const cellSize = 20;
-  const originX = 100;
-  const originZ = 180;
-  const hills = [
-    { x: 360, z: 300, radius: 110, peak: 22 },
-    { x: 490, z: 285, radius: 90, peak: 18 },
-    { x: 650, z: 520, radius: 80, peak: 14 },
-    { x: 210, z: 650, radius: 80, peak: 11 },
-  ];
-  const heights = [];
-  for (let row = 0; row < hfRows; row += 1) {
-    for (let col = 0; col < hfCols; col += 1) {
-      const x = originX + col * cellSize;
-      const z = originZ + row * cellSize;
-      let h = -3.2;
-      for (const hill of hills) {
-        const d2 = ((x - hill.x) ** 2 + (z - hill.z) ** 2) / hill.radius ** 2;
-        const s = Math.max(0, 1 - d2);
-        h = Math.max(h, -3.2 + (hill.peak + 3.2) * s * s);
-      }
-      // Keep town pad dry/flat under plaza/buildings
-      if (x >= 220 && x <= 560 && z >= 380 && z <= 560) {
-        h = Math.min(h, -0.8);
-      }
-      heights.push(Math.round(h * 10) / 10);
-    }
-  }
-  return {
-    format: 'sagatree-unified-atlas-v1',
-    layers: {
-      terrain: true,
-      roads: true,
-      region: true,
-      city: true,
-      interior: true,
-      drawings: true,
-      objects: true,
-      grid: false,
-    },
-    layerLocks: {},
-    rooms: [
-      { id: 'v.plaza', material: 'pflaster', x: 300, y: 420, w: 180, h: 140 },
-      { id: 'v.block-a', material: 'stein', x: 220, y: 380, w: 90, h: 80 },
-      { id: 'v.block-b', material: 'holz', x: 460, y: 400, w: 100, h: 90 },
-      { id: 'v.block-c', material: 'erde', x: 500, y: 520, w: 70, h: 60 },
-      { id: 'v.yard', material: 'gras', x: 180, y: 520, w: 80, h: 70 },
-      { id: 'v.orchard', material: 'gras', x: 560, y: 380, w: 90, h: 70 },
-      { id: 'v.dock-pad', material: 'holz', x: 160, y: 600, w: 70, h: 40 },
-      { id: 'v.green', material: 'gras', x: 400, y: 560, w: 100, h: 60 },
-    ],
-    strokes: [
-      {
-        id: 'v.street-main',
-        material: 'pflaster',
-        width: 12,
-        points: [
-          [240, 500],
-          [360, 500],
-          [480, 480],
-          [620, 460],
-        ],
-      },
-      {
-        id: 'v.street-cross',
-        material: 'pflaster',
-        width: 8,
-        points: [
-          [360, 420],
-          [360, 500],
-          [360, 580],
-        ],
-      },
-      {
-        id: 'v.street-lane',
-        material: 'pflaster',
-        width: 6,
-        points: [
-          [300, 450],
-          [328, 500],
-          [360, 540],
-          [400, 560],
-        ],
-      },
-      {
-        id: 'v.brook',
-        material: 'wasser',
-        width: 4,
-        points: [
-          [180, 620],
-          [280, 600],
-          [400, 610],
-          [520, 590],
-          [600, 560],
-        ],
-      },
-    ],
-    objects: [
-      { id: 'v.herberge', type: 'haus', x: 328, y: 528, size: 0.65, height: 2.4 },
-      { id: 'v.market', type: 'haus', x: 378, y: 488, size: 0.52, height: 1.8 },
-      { id: 'v.hall', type: 'haus', x: 430, y: 450, size: 0.58, height: 2.1 },
-      { id: 'v.watch', type: 'turm', x: 452, y: 430, size: 0.48, height: 3.2 },
-      { id: 'v.smith', type: 'haus', x: 290, y: 460, size: 0.45, height: 1.6 },
-      { id: 'v.cottage-a', type: 'haus', x: 510, y: 540, size: 0.4, height: 1.4 },
-      { id: 'v.cottage-b', type: 'haus', x: 250, y: 560, size: 0.38, height: 1.3 },
-      { id: 'v.cottage-c', type: 'haus', x: 470, y: 560, size: 0.36, height: 1.25 },
-      { id: 'v.cottage-d', type: 'haus', x: 540, y: 470, size: 0.37, height: 1.3 },
-      { id: 'v.cottage-e', type: 'haus', x: 210, y: 430, size: 0.35, height: 1.2 },
-      { id: 'v.mill', type: 'haus', x: 190, y: 610, size: 0.42, height: 1.7 },
-      { id: 'v.chapel', type: 'haus', x: 490, y: 410, size: 0.5, height: 2.0 },
-      { id: 'v.oak-a', type: 'baum', x: 280, y: 460, size: 0.55 },
-      { id: 'v.oak-b', type: 'baum', x: 500, y: 520, size: 0.5 },
-      { id: 'v.oak-c', type: 'baum', x: 200, y: 480, size: 0.48 },
-      { id: 'v.oak-d', type: 'baum', x: 420, y: 580, size: 0.46 },
-      { id: 'v.oak-e', type: 'baum', x: 580, y: 420, size: 0.5 },
-      { id: 'v.pine-a', type: 'tanne', x: 250, y: 540, size: 0.48 },
-      { id: 'v.pine-b', type: 'tanne', x: 540, y: 400, size: 0.45 },
-      { id: 'v.pine-c', type: 'tanne', x: 600, y: 500, size: 0.44 },
-      { id: 'v.pine-d', type: 'tanne', x: 170, y: 540, size: 0.42 },
-      { id: 'v.rock', type: 'fels', x: 430, y: 540, size: 0.4 },
-      { id: 'v.rock-b', type: 'fels', x: 560, y: 560, size: 0.35 },
-      { id: 'v.crate', type: 'kiste', x: 350, y: 505, size: 0.28 },
-      { id: 'v.crate-b', type: 'kiste', x: 365, y: 498, size: 0.24 },
-      { id: 'v.barrel', type: 'fass', x: 340, y: 515, size: 0.26 },
-      { id: 'v.barrel-b', type: 'fass', x: 355, y: 520, size: 0.24 },
-      { id: 'v.barrel-c', type: 'fass', x: 300, y: 510, size: 0.22 },
-      { id: 'v.lamp-a', type: 'lampe', x: 360, y: 480, size: 0.22 },
-      { id: 'v.lamp-b', type: 'lampe', x: 420, y: 500, size: 0.22 },
-      { id: 'v.stall-crate', type: 'kiste', x: 390, y: 470, size: 0.3 },
-    ],
-    walls: [],
-    doors: [],
-    demoSeed: false,
-    heightfield: {
-      format: 'sagatree-atlas-heightfield-v1',
-      version: 1,
-      assetRef: { kind: 'inline', version: 1 },
-      originX,
-      originZ,
-      cellSize,
-      cols: hfCols,
-      rows: hfRows,
-      heights,
-      waterLevel: -3,
-    },
-    _auenweltSource: 'terra-cona-vlonvhel-settlement-v2',
-  };
+  return buildVlonvhelSettlementCanvasDoc();
 }
 
 

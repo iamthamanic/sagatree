@@ -327,7 +327,7 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
     }
     if (seed.includes('auenwelt.v1.map.place.burg.16')) {
       const src = typeof canvas._auenweltSource === 'string' ? canvas._auenweltSource : '';
-      // Accept v1+ settlement stamps (rev7 enriched exterior is v2).
+      // Accept v1+ settlement stamps (v2 hand layout; v3+ UA-SETTLE-GEN).
       if (!src.startsWith('terra-cona-vlonvhel-settlement-v')) return true;
     }
     // Non-demo capital settlements must not reuse the world heightfield as a fake city.
