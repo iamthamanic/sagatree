@@ -51,7 +51,10 @@ async function runOnce(port) {
   child.stderr.on('data', (d) => {
     log += d;
   });
-  const exited = new Promise((resolve) => child.once('exit', (code) => resolve(code)));
+  // Resolve on 'close' (not 'exit'): 'close' fires only after the child's stdout/stderr have
+  // been fully drained, so isBindRace(log) below sees the complete EADDRINUSE/EADDRNOTAVAIL
+  // text and the FAIL message carries the real error instead of a log captured mid-flush.
+  const exited = new Promise((resolve) => child.once('close', (code) => resolve(code)));
   const stop = async () => {
     child.kill('SIGTERM');
     await exited;
