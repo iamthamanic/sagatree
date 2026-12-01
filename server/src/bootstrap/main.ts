@@ -55,6 +55,8 @@ async function main(): Promise<void> {
       port: host.config.port,
       dataDirFingerprint: host.dataDirFingerprint,
       mode: host.config.mode,
+      // Fail-visible: FE cookie login needs Better Auth mounted (SAGATREE_BETTER_AUTH_SECRET).
+      auth: host.config.auth ? 'better-auth' : 'off',
     }),
   );
 }

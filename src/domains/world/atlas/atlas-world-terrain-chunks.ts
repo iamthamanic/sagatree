@@ -194,11 +194,12 @@ export function createAtlasWorldHeightfieldSource(input: {
 /**
  * Soft ocean-rim width so the heightfield AABB never reads as a diorama plate.
  * Outer cells sink under `waterLevel` and blend into the infinite ocean plane.
+ * Wide enough that diorama pitch no longer shows a hard rectangular shelf.
  */
 export function worldHeightfieldOceanRimWidth(bounds: AtlasWorldTerrainBounds): number {
   const spanX = Math.max(1, bounds.maxX - bounds.minX);
   const spanZ = Math.max(1, bounds.maxZ - bounds.minZ);
-  return Math.min(78, Math.max(36, Math.min(spanX, spanZ) * 0.07));
+  return Math.min(150, Math.max(56, Math.min(spanX, spanZ) * 0.12));
 }
 
 /**
@@ -227,13 +228,14 @@ export function sampleWorldHeight(
   const cz = Math.min(wb.maxZ - eps, Math.max(wb.minZ, worldZ));
   let h = sampleHeightfield(source.rootHeightfield, cx, cz);
 
-  // Kill square-world shelf: taper outer rim into deep bathymetry under the infinite ocean.
+  // Kill square-world shelf: long smooth taper into deep bathymetry under the infinite ocean.
   const rim = worldHeightfieldOceanRimWidth(wb);
   const edgeDist = Math.min(cx - wb.minX, wb.maxX - cx, cz - wb.minZ, wb.maxZ - cz);
   if (edgeDist < rim) {
     const et = Math.max(0, edgeDist / rim);
-    const smoothEdge = et * et * (3 - 2 * et);
-    const deep = source.waterLevel - 13;
+    // Quintic ease — flatter near coast, fully buried at AABB edge (no plate cliff).
+    const smoothEdge = et * et * et * (et * (et * 6 - 15) + 10);
+    const deep = source.waterLevel - 16;
     h = deep * (1 - smoothEdge) + h * smoothEdge;
   }
 

@@ -702,8 +702,16 @@ export class AtlasThreeMultiMapGraph {
       // left pivots hidden (op≤0.005) for hundreds of ms on software-GL CI and made
       // Multi-Map raycasts miss even when scene-plan ids already listed the table.
       // Snap outdoor off when deep-indoor (don't spend 180ms fading continent meshes).
+      // Settlement outdoor on the focus path snaps in — no long damp that leaves a green HF hole.
+      const snapSettlementFocus =
+        source.mapScale === 'settlement' &&
+        source.look === 'outdoor' &&
+        (entry.detailWeight >= 0.85 || entry.mapId === input.scenePlan.activeEditorMapId);
       const dampThisNode =
-        useSmoothDamp && source.look !== 'indoor' && !(suspendTerrain && source.look === 'outdoor');
+        useSmoothDamp &&
+        source.look !== 'indoor' &&
+        !(suspendTerrain && source.look === 'outdoor') &&
+        !snapSettlementFocus;
       if (existing && existing.buildSignature === sig) {
         // Zero rebuild: update world transform AND smoothly ramp continuous opacity!
         existing.exiting = false;
@@ -744,7 +752,21 @@ export class AtlasThreeMultiMapGraph {
         this.groups.delete(entry.mapId);
       }
 
-      const filteredDoc = applyLocalCutoutFilter(source.doc, entry.cutoutRectsLocal);
+      // Settlement outdoor stamps must never be gated by a world-doc "Gebäude" layer toggle.
+      const settlementDoc =
+        source.mapScale === 'settlement' && source.look === 'outdoor'
+          ? {
+              ...source.doc,
+              layers: {
+                ...source.doc.layers,
+                objects: true,
+                city: true,
+                terrain: true,
+                roads: source.doc.layers.roads !== false,
+              },
+            }
+          : source.doc;
+      const filteredDoc = applyLocalCutoutFilter(settlementDoc, entry.cutoutRectsLocal);
       const bounds = source.bounds ?? DEFAULT_ATLAS_BOUNDS;
       const midX = (bounds.minX + bounds.maxX) / 2;
       const midY = (bounds.minY + bounds.maxY) / 2;

@@ -74,7 +74,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "host:dev": "npm --prefix server run start",
+    "host:dev": "node --env-file-if-exists=.env --experimental-strip-types server/src/bootstrap/main.ts",
     "prebuild": "node scripts/vendor-mediapipe-face-landmarker.mjs",
     "build": "vite build",
     "postinstall": "node scripts/vendor-mediapipe-face-landmarker.mjs",

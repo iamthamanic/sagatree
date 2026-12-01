@@ -187,18 +187,18 @@ export function computeAtlasPinZoomPresentation(
 
     if (kind === 'country' || kind === 'region' || kind === 'land') {
       // World OUT + early MID: states. Soften through NEAR so burgs own the frame.
-      // At far OUT, prefer larger footprints so 23 states never become equal-weight soup.
-      const spanKeep = smoothstep(160, 380, camSpan);
+      // Far OUT is Maps-quiet: only the largest footprints keep text (no sticker wall).
+      const spanKeep = smoothstep(180, 420, camSpan);
       const fadeIn =
-        camSpan >= 900 ? smoothstep(70, 160, projPx) : smoothstep(36, 110, projPx);
-      const fadeOut = 1 - smoothstep(2800, 4800, projPx);
+        camSpan >= 900 ? smoothstep(110, 220, projPx) : smoothstep(48, 130, projPx);
+      const fadeOut = 1 - smoothstep(2600, 4400, projPx);
       const opacity = Math.round(spanKeep * fadeIn * fadeOut * 1000) / 1000;
       return {
         tier: 1,
         opacity,
-        scale: Math.round((0.88 + 0.12 * opacity) * 1000) / 1000,
-        visible: opacity > 0.05,
-        showText: opacity > 0.18,
+        scale: Math.round((0.9 + 0.08 * opacity) * 1000) / 1000,
+        visible: opacity > 0.08,
+        showText: opacity > 0.28,
       };
     }
 

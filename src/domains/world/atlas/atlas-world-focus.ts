@@ -70,9 +70,9 @@ export function recommendedWorldCameraSpan(input: {
   if (safeSpan >= 30) {
     return Math.round(clamp(safeSpan * 0.42, 16, 65) * 100) / 100;
   }
-  // Settlement / village-scale (2..30 world units): show full town clearly on shared ground
+  // Settlement / village-scale (2..40 world units): frame full town stamps (not a HF green crop)
   if (safeSpan >= 2) {
-    return Math.round(clamp(safeSpan * 0.38, 1.4, 14) * 1000) / 1000;
+    return Math.round(clamp(safeSpan * 0.58, 4.2, 26) * 1000) / 1000;
   }
   // Building / interior / room-scale (< 2 world units): frame building/room at realistic readable scale
   // without making a single building look like another vast landscape
