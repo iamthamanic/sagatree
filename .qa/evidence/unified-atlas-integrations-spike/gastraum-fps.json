@@ -1,33 +1,32 @@
 {
-  "verifyUrl": "http://localhost:3004/sagas/SA-7MX6Y/world/map",
-  "path": "Weltkarte → Rhauzelyrr → Vlonvhel → Herberge (Demo) → Gastraum",
-  "hardware": "Apple M4 Pro / ANGLE Metal",
-  "method": "Rolling renderer.render interval via __sagatreeAtlas.getRendererInfo().fps while setYaw oscillation (~2.5s)",
-  "at": "2026-12-01T07:33:20.000Z",
   "balanced": {
     "quality": "balanced",
-    "fpsAvg": 120.3,
-    "fpsPeak": 120.7,
-    "layers": "EbenenGastraum",
+    "activeDom": "aw-0212c6b65ad74124",
+    "fps": 95.5,
+    "rafFps": 95.6,
+    "triangles": 3956,
+    "calls": 12,
+    "terrainChunks": 0,
     "look": "indoor",
     "mapScale": "interior",
-    "pixelRatio": 1.5,
-    "activeMapCount": 1,
-    "triangles": 6930,
-    "calls": 19,
-    "clearRootCount": 2
+    "clearRoot": 0,
+    "indoorIdCount": 30,
+    "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
   },
   "high": {
     "quality": "high",
-    "fpsAvg": 120.3,
-    "fpsPeak": 120.6,
-    "layers": "EbenenGastraum",
+    "activeDom": "aw-0212c6b65ad74124",
+    "fps": 93.2,
+    "rafFps": 96,
+    "triangles": 6928,
+    "calls": 18,
+    "terrainChunks": 0,
     "look": "indoor",
     "mapScale": "interior",
-    "pixelRatio": 1.5,
-    "activeMapCount": 1,
-    "triangles": 6930,
-    "calls": 19
+    "clearRoot": 1,
+    "indoorIdCount": 30,
+    "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
   },
-  "verdict": "PASS (>=55-60fps Balanced/High)"
+  "at": "2026-12-01T07:36:18.525Z",
+  "hardware": "Apple M4 Pro / ANGLE Metal"
 }
