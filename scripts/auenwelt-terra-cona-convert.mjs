@@ -447,7 +447,7 @@ for (const rt of routes) {
 }
 
 const provinces = data.pack.provinces || [];
-const CANVAS_REVISION = 9;
+const CANVAS_REVISION = 10;
 const TERRA_CONA_CANVAS = 'unified-canvas/terra-cona-world.json';
 const VLONVHEL_SETTLEMENT_CANVAS = 'unified-canvas/vlonvhel-settlement.json';
 const mapName = data.info.mapName || 'Terra Cona';
@@ -660,7 +660,16 @@ for (const st of stateList) {
   const capital = namedBurgs.find((b) => b.i === st.capital);
   const cx = capital ? round1(sx(capital.x)) : 500;
   const cy = capital ? round1(sy(capital.y)) : 500;
-  const stateFrame = { centerX: cx, centerY: cy, extentX: 90, extentY: 90 };
+  const stateBurgs = namedBurgs.filter((b) => b.state === st.i);
+  let maxDelta = 0;
+  for (const sb of stateBurgs) {
+    const bx = round1(sx(sb.x));
+    const by = round1(sy(sb.y));
+    maxDelta = Math.max(maxDelta, Math.abs(bx - cx), Math.abs(by - cy));
+  }
+  // Size symmetric extent around the capital so EVERY burg in the state fits inside 0..1000.
+  const extent = Math.max(90, Math.ceil(maxDelta * 1.12));
+  const stateFrame = { centerX: cx, centerY: cy, extentX: extent, extentY: extent };
   stateFrames.set(st.i, stateFrame);
   const displayName = st.fullName || st.name;
   places.push({
@@ -684,7 +693,7 @@ for (const st of stateList) {
     parentMapSourceId: 'map:continent',
     parentAnchor: stateFrame,
     // No full-world canvas: SWS frames the state via parentAnchor on the continent map.
-    // Reusing TERRA_CONA_CANVAS here squashes the whole continent into the 90×90 anchor.
+    // Reusing TERRA_CONA_CANVAS here squashes the whole continent into the state anchor.
     canvasRelPath: null,
     sortOrder: 100 + st.i,
   });
@@ -697,7 +706,8 @@ for (const b of namedBurgs) {
   const placeSeed = `auenwelt.v1.place.burg.${b.i}`;
   const x = round1(sx(b.x));
   const y = round1(sy(b.y));
-  const stateLocal = worldToStateLocal(x, y, stateFrames.get(b.state));
+  const stateFrame = stateFrames.get(b.state);
+  const stateLocal = worldToStateLocal(x, y, stateFrame);
   const cell = cells[b.cell];
   const provinceId = cell?.province || null;
   const province = provinceId ? provinces[provinceId] : null;
@@ -727,6 +737,10 @@ for (const b of namedBurgs) {
   if (b.capital) {
     const isDemoHost =
       demoCapital && b.i === demoCapital.i;
+    // Preserve ~7.2 world-unit half-extent (~14.4 span) regardless of how wide the parent state frame is.
+    const burgExtent = stateFrame
+      ? Math.max(12, Math.min(80, round1((7.2 / stateFrame.extentX) * 500)))
+      : 40;
     maps.push({
       sourceId: `map:burg:${b.i}`,
       seedKey: `auenwelt.v1.map.place.burg.${b.i}`,
@@ -734,7 +748,12 @@ for (const b of namedBurgs) {
       title: b.name,
       kind: 'settlement',
       parentMapSourceId: `map:state:${b.state}`,
-      parentAnchor: { centerX: stateLocal.x, centerY: stateLocal.y, extentX: 40, extentY: 40 },
+      parentAnchor: {
+        centerX: stateLocal.x,
+        centerY: stateLocal.y,
+        extentX: burgExtent,
+        extentY: burgExtent,
+      },
       // Non-demo capitals: empty settlement stub (honest UI) — never reuse world HF as a fake city.
       canvasRelPath: isDemoHost ? VLONVHEL_SETTLEMENT_CANVAS : 'unified-canvas/stamp-settlement-empty.json',
       sortOrder: 500 + b.i,

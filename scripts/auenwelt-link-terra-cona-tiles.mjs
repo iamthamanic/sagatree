@@ -12,7 +12,6 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
-  rmSync,
   symlinkSync,
   unlinkSync,
 } from 'node:fs';
@@ -37,24 +36,65 @@ if (!existsSync(src)) {
   console.error(JSON.stringify({ ok: false, error: 'src-missing', src }, null, 2));
   process.exit(1);
 }
+if (resolve(src) === resolve(dest)) {
+  console.error(JSON.stringify({ ok: false, error: 'src-equals-dest', src, dest }, null, 2));
+  process.exit(1);
+}
 
-const pngs = readdirSync(src).filter((f) => /^[A-M]([1-9]|1\d|2[01])\.png$/i.test(f));
-if (pngs.length < 273) {
+const ROW_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
+const EXPECTED_TILES = [];
+for (const row of ROW_LETTERS) {
+  for (let col = 1; col <= 21; col += 1) {
+    EXPECTED_TILES.push(`${row}${col}.png`);
+  }
+}
+const actualFiles = new Set(readdirSync(src));
+const missingTiles = EXPECTED_TILES.filter((name) => !actualFiles.has(name));
+if (missingTiles.length > 0) {
   console.error(
-    JSON.stringify({ ok: false, error: 'incomplete-pack', found: pngs.length, expected: 273, src }, null, 2),
+    JSON.stringify(
+      {
+        ok: false,
+        error: 'incomplete-or-miscased-pack',
+        missingCount: missingTiles.length,
+        missingSample: missingTiles.slice(0, 10),
+        expected: EXPECTED_TILES.length,
+        src,
+      },
+      null,
+      2,
+    ),
   );
   process.exit(1);
 }
 
 mkdirSync(dirname(dest), { recursive: true });
-if (existsSync(dest)) {
-  const st = lstatSync(dest);
-  if (st.isSymbolicLink()) unlinkSync(dest);
-  else if (st.isDirectory()) rmSync(dest, { recursive: true, force: true });
-  else {
-    console.error(JSON.stringify({ ok: false, error: 'dest-not-link', dest }, null, 2));
+let destStat = null;
+try {
+  destStat = lstatSync(dest);
+} catch {
+  destStat = null;
+}
+if (destStat) {
+  if (destStat.isSymbolicLink()) {
+    unlinkSync(dest);
+  } else {
+    console.error(
+      JSON.stringify(
+        {
+          ok: false,
+          error: 'dest-exists-not-symlink',
+          reason: 'Refusing to delete an existing non-symlink tile directory or file.',
+          dest,
+        },
+        null,
+        2,
+      ),
+    );
     process.exit(1);
   }
 }
 symlinkSync(src, dest, 'dir');
-console.log(JSON.stringify({ ok: true, dest, src, tiles: pngs.length }, null, 2));
+console.log(
+  JSON.stringify({ ok: true, dest, src, tiles: EXPECTED_TILES.length }, null, 2),
+);

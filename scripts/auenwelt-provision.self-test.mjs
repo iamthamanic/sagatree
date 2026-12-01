@@ -123,6 +123,23 @@ try {
     `Vlonvhel state anchor in world coords must be ~(610.5,398), got ${JSON.stringify(sAnchor)}`,
   );
 
+  // Every burg link on a state map and every capital settlement anchor must fit strictly inside 0..1000.
+  const stateLinks = db
+    .prepare(
+      `SELECT l.anchor, p.name FROM world_place_map_links l
+       JOIN world_places p ON p.id = l.place_id
+       WHERE l.world_profile_id = ? AND p.kind = 'place'`,
+    )
+    .all(first.value.worldId);
+  assert(stateLinks.length >= 500, `expected >=500 burg links got ${stateLinks.length}`);
+  for (const row of stateLinks) {
+    const a = JSON.parse(row.anchor);
+    assert(
+      a && a.x >= 0 && a.x <= 1000 && a.y >= 0 && a.y <= 1000,
+      `burg ${row.name} link anchor out of 0..1000 bounds: ${row.anchor}`,
+    );
+  }
+
   const chars = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ?`)
     .get(O.actorId).n;
