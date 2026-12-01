@@ -381,15 +381,17 @@ assert.equal(owner?.id, 'pl-dorn', 'shallowest owner Dornhain wins over child la
   assert.ok(marktPin, 'child landmark without own primary map resolved via localToWorld');
   assert.equal(worldPins.find((p) => p.id === 'pl.unloc'), undefined, 'unlocated place omitted honestly');
 
-  // Projection-driven label visibility: hidden on world overview (3px), visible on regional zoom (36px), locked when focused
+  // Projection-driven label visibility: hidden on world overview (3px), visible once the burg
+  // footprint sits inside the MID→NEAR fade band (~64px), locked when focused. Burgs intentionally
+  // reveal later now (fade-in 36..88px) so the OUT overview stays a quiet Maps view, not a sticker wall.
   const presWorld = pins.computeAtlasPinZoomPresentation(moorPin, 530, 'world', {
     isWorldSceneGraph: true,
     projectedSpanPx: 3,
   });
   assert.equal(presWorld.visible, false, 'Moorbrück pin hidden on world overview');
-  const presRegional = pins.computeAtlasPinZoomPresentation(moorPin, 44, 'world', {
+  const presRegional = pins.computeAtlasPinZoomPresentation(moorPin, 160, 'world', {
     isWorldSceneGraph: true,
-    projectedSpanPx: 36,
+    projectedSpanPx: 64,
   });
   assert.equal(presRegional.visible, true, 'Moorbrück pin visible at regional/country zoom');
   const presFocused = pins.computeAtlasPinZoomPresentation(moorPin, 530, 'world', {

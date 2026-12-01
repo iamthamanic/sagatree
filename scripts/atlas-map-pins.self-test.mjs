@@ -86,7 +86,10 @@ assert(mod.atlasMapPinVisible(building, 'world', 110) === true, 'building visibl
 assert(mod.atlasMapPinVisible(room, 'world', 60) === false, 'room hidden above 45');
 assert(mod.atlasMapPinVisible(room, 'world', 30) === true, 'room visible below 45');
 assert(mod.atlasMapPinVisible(room, 'interior', 530) === true, 'interior shows every pin');
-assert(mod.atlasMapPinVisible({ kind: 'place' }, 'world', 530) === true, 'places always visible');
+// Settlement/burg pins fade in progressively on world maps (no dumping hundreds at world span).
+assert(mod.atlasMapPinVisible({ kind: 'place' }, 'world', 530) === false, 'place hidden at wide world span');
+assert(mod.atlasMapPinVisible({ kind: 'place' }, 'world', 200) === true, 'place visible at local world zoom (< 300)');
+assert(mod.atlasMapPinVisible({ kind: 'place' }, 'settlement', 530) === true, 'settlement map shows every place pin');
 
 // Focus span: fixed per kind on world maps, zoom-in only elsewhere.
 assert(mod.atlasMapPinFocusSpan(building, 'world', 530) === 34, 'building focus span');

@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SagaTree · Hallmark direction previews</title>
+  <!--
+    Hallmark · exploratory preview (not product)
+    stamp: genre varies by panel · job: start a session
+    critique: mock material only · no tokens.css scaffold into product
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Host+Grotesk:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Martian+Mono:wght@300;400;500&family=Mona+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      overflow-x: clip;
+    }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0a0a0c;
+      color: #f5f5f5;
+    }
+
+    .chooser {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 20px;
+      background: rgba(10, 10, 12, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .chooser strong {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0;
+      margin-right: 8px;
+      color: rgba(255,255,255,0.7);
+    }
+    .chooser button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: transparent;
+      color: rgba(255,255,255,0.85);
+      font: inherit;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .chooser button[aria-pressed="true"] {
+      background: #fff;
+      color: #0a0a0c;
+      border-color: #fff;
+    }
+    .chooser .note {
+      margin-left: auto;
+      font-size: 12px;
+      color: rgba(255,255,255,0.45);
+      max-width: 42ch;
+    }
+
+    .panel { display: none; }
+    .panel.is-active { display: block; }
+
+    /* ───────── shared page chrome ───────── */
+    .page {
+      min-height: calc(100vh - 64px);
+      padding: 0 clamp(20px, 4vw, 48px) 72px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 28px 0 20px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .wordmark {
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .nav a {
+      color: inherit;
+      text-decoration: none;
+      font-size: 14px;
+      opacity: 0.72;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      transition: opacity 160ms ease, background-color 160ms ease, border-color 160ms ease;
+    }
+    .btn:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .hero {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: clamp(28px, 5vw, 64px);
+      align-items: center;
+      padding: 48px 0 56px;
+      min-height: min(72vh, 720px);
+    }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 28px; }
+      .chooser .note { display: none; }
+    }
+    .eyebrow-forbidden { display: none; } /* Hallmark floor: no eyebrows */
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.4rem, 5.2vw, 4.2rem);
+      line-height: 1.05;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      max-width: 12ch;
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+    .hero p.lead {
+      margin: 0 0 28px;
+      font-size: 1.125rem;
+      line-height: 1.45;
+      max-width: 34ch;
+      color: var(--muted);
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .meta {
+      margin-top: 28px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stage {
+      position: relative;
+      border-radius: var(--radius);
+      background: var(--paper-2);
+      border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+      min-height: 360px;
+      padding: 18px;
+      overflow: hidden;
+    }
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+      font-size: 12px;
+    }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent);
+    }
+    .session-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 12px;
+      height: calc(100% - 36px);
+      min-height: 280px;
+    }
+    @media (max-width: 860px) {
+      .session-grid { grid-template-columns: 1fr; }
+    }
+    .map {
+      border-radius: calc(var(--radius) - 2px);
+      background:
+        radial-gradient(ellipse at 30% 40%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 55%),
+        linear-gradient(160deg, var(--paper-3), var(--paper-2));
+      border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+      position: relative;
+      min-height: 220px;
+    }
+    .map::after {
+      content: "SA-A7K2 · The Ashroad";
+      position: absolute;
+      left: 14px; bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pin {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+    .pin:nth-child(1) { top: 38%; left: 42%; }
+    .pin:nth-child(2) { top: 58%; left: 61%; }
+    .pin:nth-child(3) { top: 28%; left: 68%; }
+    .roster {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--paper-3) 80%, transparent);
+      border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+      font-size: 13px;
+    }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: color-mix(in srgb, var(--accent) 35%, var(--paper-3));
+      flex: 0 0 auto;
+    }
+    .section {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-top: 8px;
+    }
+    .section h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 2.4vw, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    .section > p {
+      margin: 0 0 24px;
+      color: var(--muted);
+      max-width: 48ch;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 860px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+    .card {
+      padding: 20px;
+      border-radius: var(--radius);
+      background: var(--paper-2);
+      border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+      min-height: 160px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .card .tag {
+      display: inline-block;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .footer {
+      max-width: 1120px;
+      margin: 64px auto 0;
+      padding-top: 28px;
+      border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ───────── Midnight ───────── */
+    #midnight {
+      --paper: #0b1020;
+      --paper-2: #12182b;
+      --paper-3: #1a2238;
+      --ink: #eef2ff;
+      --muted: #9aa6c2;
+      --accent: #5b8cff;
+      --accent-ink: #061018;
+      --focus: #5b8cff;
+      --radius: 4px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Mona Sans", system-ui, sans-serif;
+    }
+    #midnight .hero h1 {
+      font-weight: 300;
+      font-stretch: expanded;
+      letter-spacing: 0.01em;
+    }
+    #midnight .wordmark { letter-spacing: 0.04em; font-weight: 300; }
+    #midnight .bloom {
+      position: absolute;
+      inset: auto;
+      width: 42vw; height: 42vw;
+      max-width: 520px; max-height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(91,140,255,0.18), transparent 70%);
+      pointer-events: none;
+      top: 8%; right: 4%;
+      z-index: 0;
+    }
+    #midnight .page { position: relative; z-index: 1; }
+
+    /* ───────── Console ───────── */
+    #console {
+      --paper: #14161c;
+      --paper-2: #1b1f28;
+      --paper-3: #242a36;
+      --ink: #e8eaef;
+      --muted: #9aa0ad;
+      --accent: #f0a429;
+      --accent-ink: #1a1204;
+      --focus: #6ea8ff;
+      --signal-blue: #6ea8ff;
+      --radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Host Grotesk", system-ui, sans-serif;
+    }
+    #console .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    #console .pill {
+      background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
+      color: var(--signal-blue);
+    }
+    #console .dot { background: var(--signal-blue); }
+    #console .pin {
+      background: var(--signal-blue);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal-blue) 25%, transparent);
+    }
+    #console .card .tag { color: var(--signal-blue); }
+    #console .mono {
+      font-family: "Geist Mono", ui-monospace, monospace;
+      font-size: 12px;
+    }
+    #console .stage {
+      border-radius: 2px;
+      border-color: color-mix(in srgb, var(--ink) 14%, transparent);
+    }
+    #console .hero h1 { font-weight: 500; max-width: 14ch; }
+
+    /* ───────── Terminal ───────── */
+    #terminal {
+      --paper: #07110c;
+      --paper-2: #0c1a12;
+      --paper-3: #12261a;
+      --ink: #c8f5d4;
+      --muted: #6f9a7c;
+      --accent: #39ff88;
+      --accent-ink: #03140a;
+      --focus: #39ff88;
+      --radius: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Martian Mono", ui-monospace, monospace;
+    }
+    #terminal .hero h1 {
+      font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+      font-weight: 400;
+      letter-spacing: -0.04em;
+      max-width: 18ch;
+      text-transform: lowercase;
+    }
+    #terminal .btn { border-radius: 0; font-size: 13px; }
+    #terminal .btn-primary {
+      box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    #terminal .stage {
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      background:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          color-mix(in srgb, var(--accent) 3%, transparent) 3px
+        ),
+        var(--paper-2);
+    }
+    #terminal .map {
+      background:
+        linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+        var(--paper-3);
+    }
+    #terminal .wordmark::before { content: "> "; color: var(--accent); }
+
+    /* ───────── Lumen ───────── */
+    #lumen {
+      --paper: #0c0814;
+      --paper-2: #15101f;
+      --paper-3: #1e172c;
+      --ink: #f4f0ea;
+      --muted: #b3a8c4;
+      --accent: #d4a356;
+      --accent-ink: #1a1208;
+      --focus: #d4a356;
+      --verb: #e8a0b8;
+      --radius: 10px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Geist", system-ui, sans-serif;
+    }
+    #lumen .hero h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.8rem, 6vw, 4.8rem);
+      letter-spacing: -0.03em;
+      max-width: 11ch;
+    }
+    #lumen .hero h1 em {
+      font-style: italic;
+      color: var(--verb);
+      font-weight: 400;
+    }
+    #lumen .nav {
+      background: color-mix(in srgb, var(--paper) 55%, transparent);
+      backdrop-filter: blur(16px);
+      border-radius: 999px;
+      padding: 10px 14px 10px 22px;
+      margin-top: 20px;
+      border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    }
+    #lumen .bloom-a,
+    #lumen .bloom-b {
+      position: absolute;
+      width: 38vw; height: 38vw;
+      max-width: 480px; max-height: 480px;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(8px);
+    }
+    #lumen .bloom-a {
+      top: -8%; left: -6%;
+      background: radial-gradient(circle, rgba(212,163,86,0.16), transparent 68%);
+    }
+    #lumen .bloom-b {
+      bottom: 10%; right: -8%;
+      background: radial-gradient(circle, rgba(232,160,184,0.12), transparent 70%);
+    }
+    #lumen .page { position: relative; z-index: 1; }
+    #lumen .grid-faint {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chooser" role="tablist" aria-label="Hallmark direction">
+    <strong>SagaTree × Hallmark</strong>
+    <button type="button" role="tab" aria-pressed="true" data-panel="midnight">Midnight</button>
+    <button type="button" role="tab" aria-pressed="false" data-panel="console">Console</button>
+    <button type="button" role="tab" aria-pressed="false" data-panel="terminal">Terminal</button>
+    <button type="button" role="tab" aria-pressed="false" data-panel="lumen">Lumen</button>
+    <span class="note">Explorative HTML — kein Product-Code. Öffnen und Themes umschalten.</span>
+  </div>
+
+  <!-- ═══════ Midnight ═══════ -->
+  <section id="midnight" class="panel is-active" role="tabpanel" aria-label="Midnight">
+    <div class="bloom" aria-hidden="true"></div>
+    <div class="page">
+      <nav class="nav">
+        <div class="wordmark">SagaTree</div>
+        <div class="nav-actions">
+          <a href="#">Bibliothek</a>
+          <a href="#">Atlas</a>
+          <a class="btn btn-ghost" href="#">Anmelden</a>
+          <a class="btn btn-primary" href="#">Session starten</a>
+        </div>
+      </nav>
+      <header class="hero">
+        <div>
+          <h1>Die nächste Session beginnt hier.</h1>
+          <p class="lead">Self-hosted Tischrollenspiel — Sagas führen, Charaktere tragen, Welten offen halten.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#">Session starten</a>
+            <a class="btn btn-ghost" href="#">Saga öffnen</a>
+          </div>
+          <p class="meta">Live · lokal · ohne Cloud-Zwang</p>
+        </div>
+        <div class="stage" aria-label="Live session preview">
+          <div class="stage-top">
+            <span class="pill"><span class="dot" aria-hidden="true"></span> Live · SE-1942</span>
+            <span>4 am Tisch</span>
+          </div>
+          <div class="session-grid">
+            <div class="map">
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+            </div>
+            <div class="roster">
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Mara · Späherin</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Torvin · Schmied</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Lior · Chronistin</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Ben · Spielleitung</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <section class="section">
+        <h2>Was am Tisch bleibt</h2>
+        <p>Eine ruhige Werkbank für Durchführung — nicht ein weiteres Gaming-Dashboard.</p>
+        <div class="cards">
+          <article class="card">
+            <span class="tag">Sagas</span>
+            <h3>Öffentliche IDs, private Rechte</h3>
+            <p>SA- / SE- / CH- Identitäten zum Teilen. Berechtigung kommt aus Policy, nicht aus der URL.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Charaktere</span>
+            <h3>Vom Entwurf zur Session</h3>
+            <p>Erstellung und Progression in einem Fluss — Portrait, Skills, Inventar ohne Kontextbruch.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Atlas</span>
+            <h3>Welt im Blick behalten</h3>
+            <p>Karten und Orte als gemeinsame Referenz, während die Imagination den Rest trägt.</p>
+          </article>
+        </div>
+      </section>
+      <footer class="footer">
+        <span>Hallmark direction · Midnight · atmospheric</span>
+        <span>Azure signal · Mona Sans · dark canvas</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ═══════ Console ═══════ -->
+  <section id="console" class="panel" role="tabpanel" aria-label="Console" hidden>
+    <div class="page">
+      <nav class="nav">
+        <div class="wordmark">SagaTree</div>
+        <div class="nav-actions">
+          <a href="#">Bibliothek</a>
+          <a href="#">Atlas</a>
+          <a class="btn btn-ghost" href="#">Anmelden</a>
+          <a class="btn btn-primary" href="#">Session starten</a>
+        </div>
+      </nav>
+      <header class="hero">
+        <div>
+          <h1>Protokoll für den Tisch.</h1>
+          <p class="lead">Graphit, Messung, zwei Signale: Amber für Menschen, Blau für Instrumente — nah an Cyan/Gold.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#">Session starten</a>
+            <a class="btn btn-ghost" href="#">Letzte Session</a>
+          </div>
+          <p class="meta mono">host · ready · sqlite wal · policy ok</p>
+        </div>
+        <div class="stage" aria-label="Lab console preview">
+          <div class="stage-top">
+            <span class="pill"><span class="dot" aria-hidden="true"></span> instrument · atlas</span>
+            <span class="mono">t+00:42:18</span>
+          </div>
+          <div class="session-grid">
+            <div class="map">
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+            </div>
+            <div class="roster">
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Mara · active</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Torvin · active</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Lior · idle</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> GM · conducting</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <section class="section">
+        <h2>Labor statt Neon</h2>
+        <p>Hairline panels, lesbare Grotesk, Mono nur für Messwerte — Werkzeugton.</p>
+        <div class="cards">
+          <article class="card">
+            <span class="tag">Policy</span>
+            <h3>Owner-scoped by default</h3>
+            <p>Jeder Write bleibt im eigenen Scope. Keine erfundenen Origins, keine Cross-Owner-FKs.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Host</span>
+            <h3>Ein Modular Monolith</h3>
+            <p>Better Auth, SQLite, lokale Assets. Core läuft ohne optionale AI-Provider.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Conductor</span>
+            <h3>Performance Mode</h3>
+            <p>Live-Steuerung mit klarer Command Depth — Setup und Show bleiben getrennt.</p>
+          </article>
+        </div>
+      </section>
+      <footer class="footer">
+        <span>Hallmark direction · Console · modern-minimal</span>
+        <span>Amber person · blue instrument · Host Grotesk</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ═══════ Terminal ═══════ -->
+  <section id="terminal" class="panel" role="tabpanel" aria-label="Terminal" hidden>
+    <div class="page">
+      <nav class="nav">
+        <div class="wordmark">sagatree</div>
+        <div class="nav-actions">
+          <a href="#">library</a>
+          <a href="#">atlas</a>
+          <a class="btn btn-ghost" href="#">login</a>
+          <a class="btn btn-primary" href="#">start session</a>
+        </div>
+      </nav>
+      <header class="hero">
+        <div>
+          <h1>self-hosted table, phosphor ink.</h1>
+          <p class="lead">Homelab-Ästhetik: alles Mono, ein helles Phosphor-Signal, Session als REPL.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#">./session start</a>
+            <a class="btn btn-ghost" href="#">./saga open</a>
+          </div>
+          <p class="meta">$ host health — ready</p>
+        </div>
+        <div class="stage" aria-label="Terminal session preview">
+          <div class="stage-top">
+            <span class="pill"><span class="dot" aria-hidden="true"></span> tty · se-1942</span>
+            <span>4 seats</span>
+          </div>
+          <div class="session-grid">
+            <div class="map">
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+            </div>
+            <div class="roster">
+              <div class="player"><span class="avatar" aria-hidden="true"></span> mara</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> torvin</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> lior</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> gm</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <section class="section">
+        <h2>binary honesty</h2>
+        <p>Kein Glass, kein Glow-Schatten — nur Raster, Cursor, Phosphor.</p>
+        <div class="cards">
+          <article class="card">
+            <span class="tag">compose</span>
+            <h3>docker up · host ready</h3>
+            <p>Ein Compose-Pfad. Daten unter SAGATREE_DATA_DIR. Assets lokal.</p>
+          </article>
+          <article class="card">
+            <span class="tag">auth</span>
+            <h3>cookie session</h3>
+            <p>Better Auth Bridge. Kein GoTrue-Dual-Path mehr im Product.</p>
+          </article>
+          <article class="card">
+            <span class="tag">gate</span>
+            <h3>npm run test-gate</h3>
+            <p>Architecture boundaries, lint, typecheck, build — fail closed.</p>
+          </article>
+        </div>
+      </section>
+      <footer class="footer">
+        <span>Hallmark direction · Terminal · atmospheric</span>
+        <span>Martian Mono · phosphor · self-hosted keyword hit</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ═══════ Lumen ═══════ -->
+  <section id="lumen" class="panel" role="tabpanel" aria-label="Lumen" hidden>
+    <div class="grid-faint" aria-hidden="true"></div>
+    <div class="bloom-a" aria-hidden="true"></div>
+    <div class="bloom-b" aria-hidden="true"></div>
+    <div class="page">
+      <nav class="nav">
+        <div class="wordmark">SagaTree</div>
+        <div class="nav-actions">
+          <a href="#">Bibliothek</a>
+          <a href="#">Atlas</a>
+          <a class="btn btn-ghost" href="#">Anmelden</a>
+          <a class="btn btn-primary" href="#">Session starten</a>
+        </div>
+      </nav>
+      <header class="hero">
+        <div>
+          <h1>Geschichten, die <em>bleiben</em>.</h1>
+          <p class="lead">Premium-AI-Lab-Look: Serif-Display, Messing-Signal, violett-schwarzes Papier.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#">Session starten</a>
+            <a class="btn btn-ghost" href="#">Welt betreten</a>
+          </div>
+          <p class="meta">Imagination first · optional models</p>
+        </div>
+        <div class="stage" aria-label="Premium studio preview">
+          <div class="stage-top">
+            <span class="pill"><span class="dot" aria-hidden="true"></span> Studio · live</span>
+            <span>Ashroad · Akt II</span>
+          </div>
+          <div class="session-grid">
+            <div class="map">
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+              <span class="pin" aria-hidden="true"></span>
+            </div>
+            <div class="roster">
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Mara</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Torvin</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Lior</div>
+              <div class="player"><span class="avatar" aria-hidden="true"></span> Spielleitung</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <section class="section">
+        <h2>Canvas vor Werkzeug</h2>
+        <p>Atmospheric erlaubt zwei Blooms und Pill-Nav — schön, aber weiter weg von der Tool-CI.</p>
+        <div class="cards">
+          <article class="card">
+            <span class="tag">Presence</span>
+            <h3>Eine Idee pro Screen</h3>
+            <p>Hero trägt die Aktion. Der Rest der Seite stützt nur noch diesen einen Job.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Material</span>
+            <h3>Echte Screenshots</h3>
+            <p>Hallmark würde hier das laufende Product capturen — nicht Stock-Fantasy erfinden.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Risk</span>
+            <h3>Serif + Violet</h3>
+            <p>Wirkt „AI-premium“. Für SagaTree-Marke eher Warnsignal als Zielbild.</p>
+          </article>
+        </div>
+      </section>
+      <footer class="footer">
+        <span>Hallmark direction · Lumen · atmospheric</span>
+        <span>Instrument Serif · brass · rose verb</span>
+      </footer>
+    </div>
+  </section>
+
+  <script>
+    const buttons = [...document.querySelectorAll('.chooser button[data-panel]')];
+    const panels = [...document.querySelectorAll('.panel')];
+
+    function activate(id) {
+      buttons.forEach((btn) => {
+        const on = btn.dataset.panel === id;
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      panels.forEach((panel) => {
+        const on = panel.id === id;
+        panel.classList.toggle('is-active', on);
+        panel.hidden = !on;
+      });
+      history.replaceState(null, '', '#' + id);
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => activate(btn.dataset.panel));
+    });
+
+    const initial = (location.hash || '#midnight').slice(1);
+    if (panels.some((p) => p.id === initial)) activate(initial);
+  </script>
+</body>
+</html>

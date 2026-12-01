@@ -112,3 +112,6 @@ deployment/backups/
 
 # CUT-21: Deno eradicated; historical lock under archive/supabase-legacy/
 deno.lock
+
+# Local host SQLite data dir (never commit runtime/owner data)
+.sagatree-data/
