@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ebfd50d5401f8acb05b0f009f4934b7680b005fbaddef31013f42ab077b326b1`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ac4a4a8a4d2eed0ab842edc4115110b8378f93c4e0dabc5d08d69028e5049314`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6788,7 +6788,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `57b7e58ef46a08f7e8f3ea5815824348078d3e1e6b6403247d5257301dd2d2c2` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `8c5a73d0dadf554f116c7ee67194201db0ec74b693502dc1a5219ae021d81118` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `6a911adcb1cbdad755fad49e94dadfd571830f8d6496f0bff751e2c451c15481` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |

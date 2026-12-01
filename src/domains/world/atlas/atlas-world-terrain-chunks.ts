@@ -221,21 +221,36 @@ export function terrainChunkIsFullySubmerged(
 ): boolean {
   if (chunk.isCoarseBase || chunk.lodLevel === 0) return false;
   const b = chunk.boundsWorld;
-  const samples: Array<readonly [number, number]> = [
-    [b.minX, b.minZ],
-    [b.maxX, b.minZ],
-    [b.minX, b.maxZ],
-    [b.maxX, b.maxZ],
-    [(b.minX + b.maxX) * 0.5, (b.minZ + b.maxZ) * 0.5],
-    [(b.minX + b.maxX) * 0.5, b.minZ],
-    [(b.minX + b.maxX) * 0.5, b.maxZ],
-    [b.minX, (b.minZ + b.maxZ) * 0.5],
-    [b.maxX, (b.minZ + b.maxZ) * 0.5],
-  ];
   const landThreshold = source.waterLevel + 0.15;
-  for (const [x, z] of samples) {
-    if (sampleWorldHeight(source, x, z, { includeMicroDetail: false }) >= landThreshold) {
-      return false;
+
+  // Scan every rootHeightfield grid cell overlapping this chunk so narrow islands/ridges
+  // between sparse probe points are never discarded.
+  const hf = source.rootHeightfield;
+  const c0 = Math.max(0, Math.floor((b.minX - hf.originX) / hf.cellSize));
+  const c1 = Math.min(hf.cols - 1, Math.ceil((b.maxX - hf.originX) / hf.cellSize));
+  const r0 = Math.max(0, Math.floor((b.minZ - hf.originZ) / hf.cellSize));
+  const r1 = Math.min(hf.rows - 1, Math.ceil((b.maxZ - hf.originZ) / hf.cellSize));
+  for (let r = r0; r <= r1; r += 1) {
+    const wz = hf.originZ + r * hf.cellSize;
+    if (wz < b.minZ - hf.cellSize || wz > b.maxZ + hf.cellSize) continue;
+    for (let c = c0; c <= c1; c += 1) {
+      const wx = hf.originX + c * hf.cellSize;
+      if (wx < b.minX - hf.cellSize || wx > b.maxX + hf.cellSize) continue;
+      if ((hf.heights[r * hf.cols + c] ?? -Infinity) >= landThreshold) {
+        return false;
+      }
+    }
+  }
+
+  // Dense bilinear + overlay probe across the chunk footprint as well.
+  const gridSteps = 4;
+  for (let iz = 0; iz <= gridSteps; iz += 1) {
+    const z = b.minZ + ((b.maxZ - b.minZ) * iz) / gridSteps;
+    for (let ix = 0; ix <= gridSteps; ix += 1) {
+      const x = b.minX + ((b.maxX - b.minX) * ix) / gridSteps;
+      if (sampleWorldHeight(source, x, z, { includeMicroDetail: false }) >= landThreshold) {
+        return false;
+      }
     }
   }
   return true;
@@ -275,9 +290,9 @@ export function sampleWorldHeight(
       ? worldHeightfieldOceanRimWidth(wb)
       : Math.min(worldHeightfieldOceanRimWidth(wb), spanMin * 0.05);
   const edgeDist = Math.min(cx - wb.minX, wb.maxX - cx, cz - wb.minZ, wb.maxZ - cz);
-  if (edgeDist < rim) {
+  if (edgeDist < rim && h <= source.waterLevel + 0.05) {
     const et = Math.max(0, edgeDist / rim);
-    // Quintic ease — flatter near coast, fully buried at AABB edge (no plate cliff).
+    // Quintic ease — sink only submerged ocean rim to deep seabed without submerging imported land.
     const smoothEdge = et * et * et * (et * (et * 6 - 15) + 10);
     const deep = source.waterLevel - 16;
     h = deep * (1 - smoothEdge) + h * smoothEdge;

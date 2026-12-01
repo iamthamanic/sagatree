@@ -1003,7 +1003,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         scopedId(ownerUserId, instSource),
       );
       const placeId = role.target ? placeIds.get(role.target) ?? null : null;
-      if (!dryRun && instRes.created) {
+      if (!dryRun) {
         const snapshot = {
           displayName: role.name,
           placement: role.placement,
@@ -1015,28 +1015,69 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           placement: role.placement,
           unlocated: role.placement === 'unlocated',
         };
-        db.prepare(
-          `INSERT OR IGNORE INTO npc_creature_instances
-           (id, project_id, session_id, definition_id, display_name, instance_kind,
-            sequence_number, snapshot, runtime, created_by, created_at, updated_at)
-           VALUES (?, ?, NULL, ?, ?, 'persistent', ?, ?, ?, ?, ?, ?)`,
-        ).run(
-          instRes.id,
-          projectRes.id,
-          defRes.id,
-          role.name,
-          index + 1,
-          JSON.stringify(snapshot),
-          JSON.stringify(runtime),
-          ownerUserId,
-          now,
-          now,
-        );
+        if (instRes.created) {
+          db.prepare(
+            `INSERT OR IGNORE INTO npc_creature_instances
+             (id, project_id, session_id, definition_id, display_name, instance_kind,
+              sequence_number, snapshot, runtime, created_by, created_at, updated_at)
+             VALUES (?, ?, NULL, ?, ?, 'persistent', ?, ?, ?, ?, ?, ?)`,
+          ).run(
+            instRes.id,
+            projectRes.id,
+            defRes.id,
+            role.name,
+            index + 1,
+            JSON.stringify(snapshot),
+            JSON.stringify(runtime),
+            ownerUserId,
+            now,
+            now,
+          );
+        } else {
+          // Migrate Phase-B NPC instances pointing at archived/missing legacy places (e.g. Brückefurt -> Vlonvhel)
+          // without overwriting manual moves onto active places.
+          const existingInst = db
+            .prepare(`SELECT runtime FROM npc_creature_instances WHERE id = ?`)
+            .get(instRes.id) as { runtime: string | null } | undefined;
+          let existingPlaceId: string | null = null;
+          try {
+            const rt = existingInst?.runtime
+              ? (JSON.parse(existingInst.runtime) as { placeId?: string | null })
+              : null;
+            existingPlaceId = typeof rt?.placeId === 'string' ? rt.placeId : null;
+          } catch {
+            existingPlaceId = null;
+          }
+          let pointsToObsoletePlace = existingPlaceId !== placeId && existingPlaceId !== null;
+          if (pointsToObsoletePlace && existingPlaceId) {
+            const pRow = db
+              .prepare(`SELECT status FROM world_places WHERE id = ?`)
+              .get(existingPlaceId) as { status?: string } | undefined;
+            if (pRow && pRow.status !== 'archived') {
+              pointsToObsoletePlace = false;
+            }
+          }
+          if (pointsToObsoletePlace || (existingPlaceId === null && placeId !== null && upgradedHierarchyAnchors)) {
+            db.prepare(
+              `UPDATE npc_creature_instances
+               SET snapshot = ?, runtime = ?, updated_at = ?
+               WHERE id = ?`,
+            ).run(JSON.stringify(snapshot), JSON.stringify(runtime), now, instRes.id);
+          }
+        }
       }
       roleNotes.push(`${role.name}: ${role.note}`);
-      resolveOrCreate('actor_placement', role.source, () =>
+      const actorPlacementRes = resolveOrCreate('actor_placement', role.source, () =>
         placeId ?? scopedId(ownerUserId, `unlocated:${role.source}`),
       );
+      if (!dryRun && !actorPlacementRes.created && placeId && upgradedHierarchyAnchors && actorPlacementRes.id !== placeId) {
+        db.prepare(
+          `UPDATE auenwelt_import_crosswalk
+           SET runtime_id = ?, updated_at = ?
+           WHERE owner_user_id = ? AND package_id = ? AND data_version = ?
+             AND entity_kind = 'actor_placement' AND source_id = ?`,
+        ).run(placeId, now, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION, role.source);
+      }
     }
 
     const capabilities = [

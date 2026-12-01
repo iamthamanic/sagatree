@@ -357,6 +357,42 @@ let passed = 0;
   assert.ok(tex.worldExtentX > 0 && tex.worldExtentZ > 0);
   solo.dispose();
 
+  // Preserve genuine imported land inside outer rim + detect narrow interior islands in submerged check
+  const rimHf = atlas.parseAtlasHeightfield({
+    format: isleHf.format,
+    version: isleHf.version,
+    originX: 0,
+    originZ: 0,
+    cellSize: 100,
+    cols: 11,
+    rows: 11,
+    heights: Array.from({ length: 121 }, (_, idx) => {
+      const r = Math.floor(idx / 11);
+      const c = idx % 11;
+      // Put dry coastal land inside outer rim (c=1 -> x=100 < rim=150) AND a single-cell island spike at (5,5)
+      if (r === 5 && c === 1) return 6.5;
+      if (r === 5 && c === 5) return 3.2;
+      return -2.5;
+    }),
+    waterLevel: 0,
+  });
+  const rimSource = atlas.createAtlasWorldHeightfieldSource({
+    rootHeightfield: rimHf,
+    revisionKey: 'rim-check',
+    regionId: 'rim-check',
+  });
+  const coastalRimElev = atlas.sampleWorldHeight(rimSource, 100, 500, { includeMicroDetail: false });
+  assert.ok(coastalRimElev > rimSource.waterLevel + 5, `rim coastal land stays dry (${coastalRimElev})`);
+  assert.equal(
+    atlas.terrainChunkIsFullySubmerged(rimSource, {
+      boundsWorld: { minX: 420, minZ: 420, maxX: 580, maxZ: 580 },
+      lodLevel: 2,
+      isCoarseBase: false,
+    }),
+    false,
+    'narrow single-cell island inside fine chunk prevents submersion culling',
+  );
+
   passed += 1;
 }
 

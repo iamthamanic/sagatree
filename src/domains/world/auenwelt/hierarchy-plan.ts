@@ -139,7 +139,7 @@ export function auenweltVerticalSliceMapPlans(): readonly AuenweltMapPlan[] {
       kind: 'region',
       parentMapSourceId: 'map:continent',
       parentAnchor: { centerX: 610.5, centerY: 398, extentX: 90, extentY: 90 },
-      canvasRelPath: TERRA_CONA_CANVAS,
+      canvasRelPath: null,
       sortOrder: 20,
     },
     {

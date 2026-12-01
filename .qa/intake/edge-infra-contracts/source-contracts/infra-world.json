@@ -383,7 +383,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-world-terrain-chunks.ts",
-      "sha256": "57b7e58ef46a08f7e8f3ea5815824348078d3e1e6b6403247d5257301dd2d2c2"
+      "sha256": "8c5a73d0dadf554f116c7ee67194201db0ec74b693502dc1a5219ae021d81118"
     },
     {
       "path": "src/domains/world/atlas/atlas-world-terrain-regions.ts",
