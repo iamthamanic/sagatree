@@ -2260,7 +2260,7 @@ export function AtlasThreeWorkstation({
             if (b.pres.opacity !== a.pres.opacity) return b.pres.opacity - a.pres.opacity;
             return (b.pin.projectedSpanPx ?? 0) - (a.pin.projectedSpanPx ?? 0);
           })
-          .slice(0, hudSpan >= 820 ? 14 : hudSpan >= 340 ? 18 : 12);
+          .slice(0, hudSpan >= 820 ? 10 : hudSpan >= 340 ? 14 : 8);
 
         if (visibleEntries.length === 0) return null;
 
@@ -2326,6 +2326,7 @@ export function AtlasThreeWorkstation({
               aria-hidden
             >
               {placed.map(({ pin, pres, x, y }) => {
+                if (!pres.showText) return null;
                 const dist = Math.hypot(x - pin.left, y - pin.top);
                 const accent =
                   pres.tier === 1 ? '#f59e0b' : pres.tier === 2 ? '#06b6d4' : '#94a3b8';

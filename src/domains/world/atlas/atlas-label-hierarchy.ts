@@ -187,8 +187,10 @@ export function computeAtlasPinZoomPresentation(
 
     if (kind === 'country' || kind === 'region' || kind === 'land') {
       // World OUT + early MID: states. Soften through NEAR so burgs own the frame.
+      // At far OUT, prefer larger footprints so 23 states never become equal-weight soup.
       const spanKeep = smoothstep(160, 380, camSpan);
-      const fadeIn = smoothstep(36, 110, projPx);
+      const fadeIn =
+        camSpan >= 900 ? smoothstep(70, 160, projPx) : smoothstep(36, 110, projPx);
       const fadeOut = 1 - smoothstep(2800, 4800, projPx);
       const opacity = Math.round(spanKeep * fadeIn * fadeOut * 1000) / 1000;
       return {

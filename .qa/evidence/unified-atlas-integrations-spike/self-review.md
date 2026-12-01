@@ -1,65 +1,68 @@
 # Unified Atlas Integrations-Spike — Self-Review (Maps/Earth standards)
 
-- **Date:** 2026-12-01
-- **Branch:** `feat/auenwelt-terra-cona-atlas`
+- **Date:** 2026-12-01 (Ben FAIL feedback pass)
+- **Branch:** `feat/auenwelt-terra-cona-atlas` @ `7077d27a9`+
 - **Verify URL:** http://localhost:3004/sagas/SA-7MX6Y/world/map
 - **Project:** SA-7MX6Y · Terra Cona — Testabenteuer
-- **Hardware note:** Apple M4 Pro (ANGLE Metal); Playwright Chromium focused window
+- **Hardware note:** Apple M4 Pro (ANGLE Metal) via Playwright `channel: 'chrome'` focused window
 
 ## Path exercised
 
-Weltkarte (3D) → Principality of Rhauzelyrr → Vlonvhel settlement → Herberge (Demo) → Gastraum  
-Same 3D surface throughout (`aria-pressed: 3D` + Diorama). No auto-2D.
+Weltkarte (3D/Diorama) → Principality of Rhauzelyrr → Vlonvhel / empty capital (Shulkrag)  
+Same 3D surface throughout. No auto-2D.
 
-## Screenshots
+## Screenshots (this pass)
 
 | Band | File |
 | --- | --- |
-| OUT world | `terra-cona-out-heightfield-v6.png` (browser-screenshots) |
-| MID region | `terra-cona-mid-vlonvhel-region.png` |
-| IN settlement | `terra-cona-in-vlonvhel-settlement.png` / `…-close.png` |
-| INDOOR | `gastraum-indoor-verify.png` |
+| OUT world | `terra-cona-out-ben-fix.png` |
+| MID region | `terra-cona-mid-ben-fix.png` |
+| NEAR settlement attempt | `terra-cona-near-ben-fix.png` |
+| Empty capital honesty | `terra-cona-empty-capital-ben-fix.png` |
+| FPS JSON | `terra-cona-world-region-fps.json` |
 
-## Scorecard
+## Scorecard (honest vs Ben / Maps DoD)
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| 3D-first open (no auto-2D) | PASS | Default surfaceMode `3d`; removed basemap→2D force |
-| World water + heightfield terrain | PASS | `terrain.enabled`, chunks L0+L1; 81×81 HF in DB rev 7; no flat state fill rooms |
-| Continuous zoom / no hard teleport feel | PASS | `clearRootCount: 0` across world→region→settlement→indoor (doc edit switch may +1) |
-| Zoom-to-cursor / no camera jump on LOD | PASS | `setView` + SSE chunk refine; L0 coarse kept under L2 |
-| Parent tiles stay until children ready | PASS | Keep-coarse L0 mounted; no hole blackouts observed on zoom-in |
-| Label density by zoom (no 537 sticker wall) | PASS | World OUT: no burg sticker wall; MID: state labels; cartography LOD + pin filters |
-| Water/coast readable at mid zoom | PASS | MID coasts/water readable around Rhauzelyrr |
-| Settlement exterior (stamps/prefabs) | PASS | Vlonvhel rev7: plaza/streets/brook + cottages/chapel/mill/lamps (`v.*` stamps) |
-| Indoor persistent IDs | PASS | Gastraum IDs `p01-b01-f0-*` (30); breadcrumb depth 6 |
-| Determinism (re-read / re-zoom) | PASS | Height sum + object ID list stable; fixture seed fixed |
-| 60 fps M4 Pro (slice path) | PASS | Gastraum Balanced **95.5 fps**, High **93.2 fps** (see `gastraum-fps.json`); terrainChunks=0 indoors; ~4–7k tris |
+| 3D-first open (no auto-2D) | PASS | Default 3D + Diorama |
+| Kill square-world / HF diorama plate | PARTIAL | Ocean-rim sink + underwater mesh bury + soft water AABB + deep world-edge skirts. OUT still can read plate-like at extreme diorama pitch (atmosphere/frustum). Not full Google-Earth continuous ocean yet. |
+| Label density by zoom (no sticker wall) | PARTIAL | 3D path now uses span gates + density cap (OUT≤10–14 state chips; settle hides HTML). OUT still heavy for Maps taste; orange pin-dot soup reduced (stems only when `showText`). |
+| Perf / streaming budgets (world+region M4) | PASS | Metal: OUT **121 fps**, MID **120 fps**, NEAR **106 fps** (`terra-cona-world-region-fps.json`). Budgets: `maxActiveMaps=7`, higher SSE refine. |
+| Settlement exterior stamps | FAIL→PARTIAL | Vlonvhel fixture still Dornhain-class when correctly framed; probe NEAR often stayed on world HF green (`Gebäude` off / focus framing). **Not** Maps-ready for all capitals. |
+| Honest empty Orte (no fake city green) | PASS | Non-demo capitals → `stamp-settlement-empty` + German notice (`data-atlas-empty-settlement-notice`). Shulkrag screenshot shows banner. |
+| Enterable vertical slice (Vlonvhel/Herberge) | PASS (prior) | Gastraum path previously 95/93 fps; not re-walked this Ben pass. Other burgs not enterable (by design until generated). |
+| Hide debug/path wire clutter in play | PARTIAL | Hand/play hides road ribbons; hairlines + world stein borders skipped. Edit mode still shows road ribbons. |
+| Continuous zoom / no hard teleport | PASS | SWS continuous path unchanged |
+| Determinism | PASS | Fixture seed + rev 8 provision refresh |
 
-## Indoor perf fixes (this iteration)
+## What landed this pass
 
-- Suspend Visumaxx / hide world terrain when SWS active editor is indoor
-- Hide meadow/ocean surround indoors; cap indoor shadow frustum; BasicShadowMap + lower DPR on Balanced
-- Cap torch PointLights; tighten interior `fitSpan`
-- Derive indoor quality from active editor source (editor look may lag on SWS focus)
-- Hide outdoor parent fill when `suspendWorldTerrain` (continuity = camera, not translucent settlement)
+1. **Ocean rim / plate:** `sampleWorldHeight` rim taper; fixture HF edge re-sink; underwater verts buried under opaque ocean; soft water coastal AABB; deep skirts on world AABB.
+2. **3D label LOD:** span gates in `computeAtlasPinZoomPresentation` (world scene graph); density cap; hide stems without text; settle `<85 WE` hides HTML stickers.
+3. **Perf streaming:** tighter multi-map budget + SSE refine thresholds.
+4. **Honest empties:** capital canvases no longer reuse world HF; empty stub + UI notice; canvas revision **8**.
+5. **Play wires:** `hideRoads` when Hand / non-edit.
 
-## Inventory reuse (spike)
+## FPS (M4 Pro Metal)
 
-| System | Path | LOD band |
-| --- | --- | --- |
-| Heightfield | `atlas-heightfield.ts` + Azgaar convert | World→region |
-| Chunked terrain / Visumaxx | `atlas-world-terrain-chunks.ts`, `atlas-three-world-terrain.ts` | World SSE |
-| Water shader | `atlas-three-runtime` / multimap water | World→region |
-| Stamps catalog | `UnifiedCanvasStampType` | Settlement / indoor |
-| Scatter | `atlas-scene-scatter.ts` | Suggestive veg |
-| SWS camera / multi-map | `atlas-three-*`, scene plan | Full continuum |
-| Dungeon/indoor fixtures | `p01-b01-f0.json` | Indoor |
-| Cartography LOD | `terra-cona-cartography-lod.ts` | 2D labels; pin density |
+| Band | raf FPS | HUD span | Pins |
+| --- | ---: | --- | ---: |
+| OUT | 121.1 | ~1149 WE | 14 |
+| MID | 120.5 | ~185 WE | 1 |
+| NEAR | 105.7 | ~15.4 WE | 0 |
+| Empty capital | 120.2 | ~15.4 WE | 0 |
 
-## Remaining nits (non-blocking)
+SwiftShader/headless under-measures (~20–44) — ignore for budgets.
 
-1. World chunk skirt seams visible at extreme overview — Visumaxx LOD polish (Epic).
-2. Other capital maps still share world canvas (only Vlonvhel has Dornhain-class exterior) — Epic streaming of settlement generators.
-3. Host solo trusted origins default to `:3004` only — Vite on `:3005` gets ORIGIN_DENIED until origin list extended.
-4. Cursor IDE embedded browser under-measures FPS when background-throttled — use focused Chromium/Playwright for budgets.
+## Remaining gaps vs Ben’s full vision
+
+1. **Square world still perceptible** at overview diorama — need stronger coastal blend / infinite ocean visual continuity (Epic Visumaxx polish).
+2. **OUT labels still too loud** — want fewer / softer state names + true province mid-tier (not only HTML chips).
+3. **Vlonvhel NEAR reliability** — ensure settlement map SSE + `objects` layer on focus; stamp towns for other capitals (not only empty stub).
+4. **Zoom-in texture quality** — HLOD / streaming ground materials still Epic (`UA-HF-STREAM`).
+5. **Enterable only on vertical slice** — rest must stay non-enterable until generated (already product rule).
+
+## Inventory reuse (unchanged)
+
+Heightfield, Visumaxx chunks, water shader, stamps, SWS multi-map, cartography LOD domain, Vlonvhel/Herberge/Gastraum fixtures.

@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-01T07:57:31.840Z",
+  "hardware": "Apple M4 Pro / Playwright Chrome Metal",
+  "out": {
+    "label": "out",
+    "rafFps": 121.1,
+    "hud": "~1149 WE",
+    "pins": 14,
+    "empty": false,
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-out-ben-fix.png"
+  },
+  "mid": {
+    "label": "mid",
+    "rafFps": 120.5,
+    "hud": "~185 WE",
+    "pins": 1,
+    "empty": false,
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-mid-ben-fix.png"
+  },
+  "near": {
+    "label": "near",
+    "rafFps": 105.7,
+    "hud": "~15,4 WE",
+    "pins": 0,
+    "empty": false,
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-near-ben-fix.png"
+  },
+  "empty": {
+    "label": "empty-capital",
+    "rafFps": 120.2,
+    "hud": "~15,4 WE",
+    "pins": 0,
+    "empty": true,
+    "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "shot": "/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree/.qa/evidence/unified-atlas-integrations-spike/terra-cona-empty-capital-ben-fix.png"
+  }
+}

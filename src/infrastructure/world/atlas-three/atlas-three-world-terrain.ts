@@ -82,7 +82,7 @@ export function buildTerrainChunkGeometry(
     const wz = minZ + r * stepZ;
     for (let c = 0; c <= res; c += 1) {
       const wx = minX + c * stepX;
-      const elev = hAt(c, r);
+      let elev = hAt(c, r);
       const hL = hAt(c - 1, r);
       const hR = hAt(c + 1, r);
       const hU = hAt(c, r - 1);
@@ -93,7 +93,15 @@ export function buildTerrainChunkGeometry(
       const nz = hU - hD;
       const nLen = Math.hypot(nx, ny, nz) || 1;
       const slope = Math.hypot(nx, nz) / ny;
-      const col = terrainColorAt(elev, source.waterLevel, slope);
+      // Hide HF seabed plate: bury anything below the waterline under the opaque ocean plane
+      // so only true coast/land reads as terrain (no rectangular shallow shelf).
+      const submerged = elev < source.waterLevel - 0.35;
+      if (submerged) {
+        elev = source.waterLevel - 12;
+      }
+      const col = submerged
+        ? new THREE.Color('#0f3f57')
+        : terrainColorAt(elev, source.waterLevel, slope);
       positions.push(wx, elev + lodLift, wz);
       normals.push(nx / nLen, ny / nLen, nz / nLen);
       uvs.push(wx / 72, wz / 72);
