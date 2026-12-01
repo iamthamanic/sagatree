@@ -1,35 +1,28 @@
 # Unified Atlas Integrations-Spike — Self-Review (Maps/Earth standards)
 
-- **Date:** 2026-12-01 (Ben continue — host auth + plate/OUT/NEAR)
+- **Date:** 2026-12-01 (focused OUT plate pass)
 - **Branch:** `feat/auenwelt-terra-cona-atlas`
-- **Verify URL:** http://127.0.0.1:3004/sagas/SA-7MX6Y/world/map
-- **Project:** SA-7MX6Y · Terra Cona — Testabenteuer
-- **Hardware:** Apple M4 Pro · Chrome Metal
-- **Host:** `GET /health` → `"auth":"better-auth"` (python `os.setsid` double-fork; macOS has no CLI `setsid`)
+- **URL:** http://127.0.0.1:3004/sagas/SA-7MX6Y/world/map
+- **Host:** `GET /health` → `"auth":"better-auth"` (left running; not killed)
 
-## Before → After (three PARTIALs)
+## Plate (Ben #1) — honest
 
-| Check | Before | After | Honest |
-| --- | --- | --- | --- |
-| Square/plate OUT ocean | Rect HF shelf + pale coastal moat at diorama | Wider rim, waterline bury, overview coastal crush + denser fog | **PARTIAL** — quieter ocean; plate still perceptible at extreme OUT diorama |
-| OUT state chips | Loud amber ≤10–14 stickers | Cap ≤5, soft slate chips, often **0** pins @ 1149 WE | **PARTIAL→better** (Maps-quiet) |
-| Vlonvhel NEAR stamps | World-HF green; Gebäude off; wrong activeMap | Settlement `activeEditor`, opacity 1, Gebäude forced-on, fullDetail + stamp boost; houses/tower visible | **PARTIAL→better** (stamps reliable; ground still soft HF) |
+| | |
+| --- | --- |
+| **Verdict** | **PARTIAL** (best-effort stop) |
+| **Improved** | Overview kills pale coastal shelf; water deep/shallow lerp toward horizon; stronger FogExp2; beach-only coastal at span>700; wider HF rim |
+| **Still visible** | Soft lighter square footprint around the HF UV domain (0…1000) at extreme diorama OUT — landmass + bathymetry still bound to a rectangular world tile |
+| **Blocked without** | Visumaxx / unbounded ocean tiling (or non-square world bounds) — not a shader-only finish. **Stop here; no thrash.** |
 
-## FPS (Metal)
+Evidence: `terra-cona-out-ben-fix.png` (Metal, span 1149, ~120 fps, 0 chips).
 
-| Band | raf FPS | Bridge span | activeEditor |
-| --- | ---: | ---: | --- |
-| OUT | 120.1 | 1149 | continent |
-| MID | 120.2 | 185 | Rhauzelyrr |
-| NEAR | 120.8 | 18 | Vlonvhel settlement |
+## Other PARTIALs (unchanged this pass)
 
-## Evidence
+| Check | Status |
+| --- | --- |
+| OUT chips | Quieter / often 0 pins |
+| Vlonvhel NEAR stamps | Better (settlement active + Gebäude on) |
 
-- `terra-cona-out-ben-fix.png` / `mid` / `near` / `empty-capital`
-- `terra-cona-world-region-fps.json`
+## FPS OUT
 
-## Gaps left
-
-1. OUT plate vs continuous Earth ocean (atmosphere / Visumaxx).
-2. Vlonvhel not yet Dornhain facade density.
-3. Other capital stamp towns = follow-up (empty-state clear).
+~119.6 raf (Chrome Metal)

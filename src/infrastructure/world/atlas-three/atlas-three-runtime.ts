@@ -252,10 +252,11 @@ void main() {
   vec3 v = normalize(cameraPosition - vWorld);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.6);
 
-  // Real world-heightfield bathymetry & organic shoreline surf hugging actual continents.
-  // No rectangular AABB moat: coastal follows HF only; outside the world square → deep ocean.
+  // Bathymetry for true shores only. Overview must read as ONE continuous ocean —
+  // never a pale rectangular shelf matching the HF UV square (0..1000).
   float coastal = 0.0;
   float foam = 0.0;
+  float overview = step(700.0, uSpan);
   if (uHasWorldHeight > 0.5) {
     vec2 huv = vWorld.xz / 1000.0;
     vec2 huvClamped = clamp(huv, 0.0, 1.0);
@@ -263,43 +264,43 @@ void main() {
       max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)),
       0.0
     );
-    // Wide soft handoff so the HF square never prints as a plate against infinite ocean.
-    float outsideFade = 1.0 - smoothstep(0.0, 0.16, outside);
+    float outsideFade = 1.0 - smoothstep(0.0, 0.22, outside);
     float hNorm = texture2D(uWorldHeightTex, huvClamped).r;
     float bedH = mix(uHeightMin, uHeightMax, hNorm);
-    // When sampling the clamped edge texel, force deep bed so UV clamp cannot fake a shelf.
     float edgeProx = min(
       min(huvClamped.x, 1.0 - huvClamped.x),
       min(huvClamped.y, 1.0 - huvClamped.y)
     );
-    float edgeDeep = smoothstep(0.0, 0.1, edgeProx);
+    // Wide perimeter → deep bed so UV clamp + HF AABB never print a plate.
+    float edgeDeep = smoothstep(0.0, 0.2, edgeProx);
     bedH = mix(uHeightMin, bedH, edgeDeep);
     float depth = uWaterLevel - bedH;
-    coastal = (1.0 - smoothstep(0.0, 8.5, max(0.0, depth))) * outsideFade;
-    float shoreBand = (1.0 - smoothstep(0.0, 1.45, abs(depth - 0.25))) * outsideFade * edgeDeep;
+    // Mid-depth pale shelf killed at overview; only beach band may tint.
+    float shoreGate = overview > 0.5
+      ? (1.0 - smoothstep(0.0, 1.8, max(0.0, depth)))
+      : (1.0 - smoothstep(0.0, 8.5, max(0.0, depth)));
+    coastal = shoreGate * outsideFade * edgeDeep;
+    float shoreBand = (1.0 - smoothstep(0.0, 1.2, abs(depth - 0.2))) * outsideFade * edgeDeep;
     float surfWave = 0.5 + 0.5 * sin(depth * 9.5 - uTime * 2.1 + h1 * 3.0);
-    foam = shoreBand * smoothstep(0.42, 0.88, surfWave) * 0.38;
+    foam = shoreBand * smoothstep(0.42, 0.88, surfWave) * mix(0.38, 0.12, overview);
   } else {
     float centerDist = length(vWorld.xz - vec2(500.0, 500.0));
     coastal = 1.0 - smoothstep(260.0, 920.0, centerDist);
   }
 
   float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
-  // Overview: crush pale coastal shelf so the world square never reads as a diorama plate.
-  float coastalAmt = uSpan > 700.0 ? coastal * 0.28 : coastal;
-  float shallowMix = clamp(coastalAmt * 0.5 + 0.07 * h1 + 0.035 * swell, 0.0, 1.0);
+  float waveAmt = mix(1.0, 0.35, overview);
+  float shallowMix = clamp(coastal * mix(0.55, 0.22, overview) + 0.07 * h1 * waveAmt + 0.035 * swell * waveAmt, 0.0, 1.0);
   vec3 col = mix(uDeep, uShallow, shallowMix);
-  col = mix(col, uSky, clamp(fres * 0.34, 0.0, 0.5));
-  float foamAmt = uSpan > 700.0 ? foam * 0.35 : foam;
-  col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foamAmt, 0.0, 0.48));
-  // Sunlit wave glint
-  col += vec3(1.0, 0.96, 0.86) * pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 76.0) * 0.44;
-  // Seamless distant horizon melt (earlier at overview so diorama pitch never shows a plate edge)
+  col = mix(col, uSky, clamp(fres * mix(0.34, 0.22, overview), 0.0, 0.5));
+  col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foam, 0.0, 0.48));
+  col += vec3(1.0, 0.96, 0.86) * pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 76.0) * mix(0.44, 0.12, overview);
+  // Horizon melt — overview ocean must dissolve into fog before any square edge reads.
   float horizDist = length(vWorld.xz - uFocus);
-  float fogStart = uSpan > 700.0 ? uSpan * 1.15 : uSpan * 2.0;
-  float fogEnd = uSpan > 700.0 ? uSpan * 3.6 : uSpan * 6.4;
+  float fogStart = mix(uSpan * 2.0, uSpan * 0.85, overview);
+  float fogEnd = mix(uSpan * 6.4, uSpan * 2.8, overview);
   float fogF = smoothstep(fogStart, fogEnd, horizDist);
-  col = mix(col, uFogColor, clamp(fogF * (uSpan > 700.0 ? 0.96 : 0.9), 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview), 0.0, 1.0));
   gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -1915,8 +1916,16 @@ export class AtlasThreeRuntime {
 
     this.renderer.toneMappingExposure = spec.exposure * styleExp;
     this.waterMat.uniforms.uTime!.value = elapsedSec;
-    this.waterMat.uniforms.uDeep!.value.set(spec.waterDeep);
-    this.waterMat.uniforms.uShallow!.value.set(spec.waterShallow);
+    // OUT overview: pull deep/shallow toward horizon so ocean never reads as a pale HF plate.
+    if (this.view.span > 700 && !indoor) {
+      const deep = new THREE.Color(spec.waterDeep).lerp(new THREE.Color(spec.skyHorizon), 0.28);
+      const shallow = deep.clone().lerp(new THREE.Color(spec.waterShallow), 0.22);
+      this.waterMat.uniforms.uDeep!.value.copy(deep);
+      this.waterMat.uniforms.uShallow!.value.copy(shallow);
+    } else {
+      this.waterMat.uniforms.uDeep!.value.set(spec.waterDeep);
+      this.waterMat.uniforms.uShallow!.value.set(spec.waterShallow);
+    }
     this.waterMat.uniforms.uSky!.value.set(spec.waterSky);
     this.waterMat.uniforms.uSunDir!.value.copy(sunDir);
     this.waterMat.uniforms.uFogColor!.value.set(spec.skyHorizon);

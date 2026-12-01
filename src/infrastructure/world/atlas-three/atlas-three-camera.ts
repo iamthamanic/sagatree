@@ -488,10 +488,10 @@ export function buildAtlasThreeFogBand(
     };
   }
   return {
-    near: d * 1.25,
+    near: d * 1.1,
     far: d * 7.0,
-    // Denser overview fog so ocean melts into horizon before any plate edge reads.
-    expDensity: 0.12 / d,
+    // Strong overview fog: continuous ocean → horizon (no plate silhouette).
+    expDensity: 0.155 / d,
   };
 }
 

@@ -199,7 +199,8 @@ export function createAtlasWorldHeightfieldSource(input: {
 export function worldHeightfieldOceanRimWidth(bounds: AtlasWorldTerrainBounds): number {
   const spanX = Math.max(1, bounds.maxX - bounds.minX);
   const spanZ = Math.max(1, bounds.maxZ - bounds.minZ);
-  return Math.min(150, Math.max(56, Math.min(spanX, spanZ) * 0.12));
+  // Wide rim: HF AABB edge must stay under opaque ocean at OUT diorama pitch.
+  return Math.min(180, Math.max(72, Math.min(spanX, spanZ) * 0.15));
 }
 
 /**
