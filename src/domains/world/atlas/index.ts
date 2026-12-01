@@ -350,6 +350,7 @@ export {
   planWorldTerrainChunks,
   sampleWorldChunkHeightGrid,
   sampleWorldHeight,
+  terrainChunkIsFullySubmerged,
   worldHeightfieldOceanRimWidth,
   type AtlasTerrainChunkDescriptor,
   type AtlasWorldHeightfieldOverlay,
@@ -358,6 +359,22 @@ export {
   type AtlasWorldTerrainChunkPlan,
   type AtlasWorldTerrainChunkPlanConfig,
 } from './atlas-world-terrain-chunks';
+
+export {
+  ATLAS_TERRAIN_REGION_CHUNK_ID_PREFIX,
+  catalogUnionBounds,
+  createAtlasTerrainRegionCatalog,
+  createRegionHeightfieldSource,
+  formatRegionTerrainChunkId,
+  parseRegionTerrainChunkId,
+  planMultiRegionTerrainChunks,
+  regionWorldBounds,
+  sampleCatalogWorldHeight,
+  selectActiveTerrainRegions,
+  type AtlasMultiRegionTerrainChunkPlan,
+  type AtlasTerrainRegion,
+  type AtlasTerrainRegionCatalog,
+} from './atlas-world-terrain-regions';
 
 export {
   WEBGL_GEOMETRY_BACKUP_META_KEY,

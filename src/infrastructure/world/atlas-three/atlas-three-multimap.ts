@@ -16,10 +16,11 @@ import * as THREE from 'three';
 import {
   DEFAULT_ATLAS_BOUNDS,
   clipPolylineOutsideRects,
-  createAtlasWorldHeightfieldSource,
+  createAtlasTerrainRegionCatalog,
   type AtlasGraphicsPresetId,
   type AtlasLocalCutoutRect,
   type AtlasMapScale,
+  type AtlasTerrainRegion,
   type AtlasWorldCameraState,
   type AtlasWorldHeightfieldOverlay,
   type AtlasWorldSceneGroupPlan,
@@ -466,18 +467,43 @@ export class AtlasThreeMultiMapGraph {
     if (!rootHf || !rootSource) {
       if (this.lastTerrainSourceKey !== '') {
         this.lastTerrainSourceKey = '';
-        this.worldTerrain.setSource(null);
+        this.worldTerrain.setCatalog(null);
       }
       return;
     }
 
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
+    /** Sibling regions: outdoor HFs whose origin sits outside the root AABB (synthetic / extra continents). */
+    const siblingRegions: AtlasTerrainRegion[] = [];
+    const siblingParts: string[] = [];
+    const rootBounds = {
+      minX: rootHf.originX,
+      minZ: rootHf.originZ,
+      maxX: rootHf.originX + (rootHf.cols - 1) * rootHf.cellSize,
+      maxZ: rootHf.originZ + (rootHf.rows - 1) * rootHf.cellSize,
+    };
+
     for (const entry of scenePlan.entries) {
       if (entry.depth === 1) continue;
       const src = sources.get(entry.mapId);
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
+      const hfOutsideRoot =
+        hf.originX > rootBounds.maxX + 1 ||
+        hf.originZ > rootBounds.maxZ + 1 ||
+        hf.originX + (hf.cols - 1) * hf.cellSize < rootBounds.minX - 1 ||
+        hf.originZ + (hf.rows - 1) * hf.cellSize < rootBounds.minZ - 1;
+      if (hfOutsideRoot) {
+        const regionId = `region.${entry.mapId}`;
+        siblingRegions.push({
+          regionId,
+          revisionKey: hfVersionKey(hf),
+          heightfield: hf,
+        });
+        siblingParts.push(`${regionId}:${hfVersionKey(hf)}`);
+        continue;
+      }
       const verticalScale = Math.sqrt(
         Math.max(1e-8, entry.worldTransform.scaleX * entry.worldTransform.scaleY),
       );
@@ -513,15 +539,24 @@ export class AtlasThreeMultiMapGraph {
       overlayParts.push(`${entry.mapId}:${hfVersionKey(hf)}@${placementKey}`);
     }
 
-    const key = `${rootId}:${hfVersionKey(rootHf)}|${overlayParts.sort().join(',')}`;
+    const regions: AtlasTerrainRegion[] = [
+      {
+        regionId: rootId ?? 'world',
+        revisionKey: hfVersionKey(rootHf),
+        heightfield: rootHf,
+        overlays,
+      },
+      ...siblingRegions,
+    ];
+    const key = `cat:${regions.map((r) => `${r.regionId}:${r.revisionKey}`).join('|')}|ov:${overlayParts.sort().join(',')}|sib:${siblingParts.sort().join(',')}`;
     if (key === this.lastTerrainSourceKey) return;
     this.lastTerrainSourceKey = key;
 
-    this.worldTerrain.setSource(
-      createAtlasWorldHeightfieldSource({
-        rootHeightfield: rootHf,
+    this.worldTerrain.setCatalog(
+      createAtlasTerrainRegionCatalog({
+        regions,
         revisionKey: key,
-        overlays,
+        waterLevel: rootHf.waterLevel,
       }),
     );
   }

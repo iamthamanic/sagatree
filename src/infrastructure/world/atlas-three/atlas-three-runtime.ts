@@ -226,6 +226,8 @@ uniform float uSpan;
 uniform float uOpacity;
 uniform sampler2D uWorldHeightTex;
 uniform float uHasWorldHeight;
+uniform vec2 uWorldMin;
+uniform vec2 uWorldExtent;
 uniform float uHeightMin;
 uniform float uHeightMax;
 uniform float uWaterLevel;
@@ -253,18 +255,20 @@ void main() {
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.6);
 
   // Bathymetry for true shores only. Overview must read as ONE continuous ocean —
-  // never a pale rectangular shelf matching the HF UV square (0..1000).
+  // never a pale rectangular shelf matching any HF UV domain (bounds via uniforms).
   float coastal = 0.0;
   float foam = 0.0;
   float overview = step(700.0, uSpan);
   if (uHasWorldHeight > 0.5) {
-    vec2 huv = vWorld.xz / 1000.0;
+    vec2 extent = max(uWorldExtent, vec2(1e-3));
+    vec2 huv = (vWorld.xz - uWorldMin) / extent;
     vec2 huvClamped = clamp(huv, 0.0, 1.0);
     float outside = max(
       max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)),
       0.0
     );
-    float outsideFade = 1.0 - smoothstep(0.0, 0.22, outside);
+    // Outside region AABB → pure deep ocean (no invented shelf geography).
+    float outsideFade = 1.0 - smoothstep(0.0, 0.08, outside);
     float hNorm = texture2D(uWorldHeightTex, huvClamped).r;
     float bedH = mix(uHeightMin, uHeightMax, hNorm);
     float edgeProx = min(
@@ -272,20 +276,20 @@ void main() {
       min(huvClamped.y, 1.0 - huvClamped.y)
     );
     // Wide perimeter → deep bed so UV clamp + HF AABB never print a plate.
-    float edgeDeep = smoothstep(0.0, 0.2, edgeProx);
-    bedH = mix(uHeightMin, bedH, edgeDeep);
+    float edgeDeep = smoothstep(0.0, 0.28, edgeProx);
+    bedH = mix(uHeightMin, bedH, edgeDeep * outsideFade);
     float depth = uWaterLevel - bedH;
     // Mid-depth pale shelf killed at overview; only beach band may tint.
     float shoreGate = overview > 0.5
-      ? (1.0 - smoothstep(0.0, 1.8, max(0.0, depth)))
+      ? (1.0 - smoothstep(0.0, 1.4, max(0.0, depth)))
       : (1.0 - smoothstep(0.0, 8.5, max(0.0, depth)));
     coastal = shoreGate * outsideFade * edgeDeep;
     float shoreBand = (1.0 - smoothstep(0.0, 1.2, abs(depth - 0.2))) * outsideFade * edgeDeep;
     float surfWave = 0.5 + 0.5 * sin(depth * 9.5 - uTime * 2.1 + h1 * 3.0);
     foam = shoreBand * smoothstep(0.42, 0.88, surfWave) * mix(0.38, 0.12, overview);
   } else {
-    float centerDist = length(vWorld.xz - vec2(500.0, 500.0));
-    coastal = 1.0 - smoothstep(260.0, 920.0, centerDist);
+    float centerDist = length(vWorld.xz - uFocus);
+    coastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, centerDist);
   }
 
   float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
@@ -623,6 +627,8 @@ export class AtlasThreeRuntime {
         uHeightMin: { value: -12.0 },
         uHeightMax: { value: 36.0 },
         uWaterLevel: { value: 0.0 },
+        uWorldMin: { value: new THREE.Vector2(0, 0) },
+        uWorldExtent: { value: new THREE.Vector2(1000, 1000) },
       },
     });
     const oceanGeo = new THREE.PlaneGeometry(28000, 28000, 1, 1);
@@ -1938,6 +1944,8 @@ export class AtlasThreeRuntime {
       this.waterMat.uniforms.uHeightMin!.value = hfTex.minH;
       this.waterMat.uniforms.uHeightMax!.value = hfTex.maxH;
       this.waterMat.uniforms.uWaterLevel!.value = hfTex.waterLevel;
+      this.waterMat.uniforms.uWorldMin!.value.set(hfTex.worldMinX, hfTex.worldMinZ);
+      this.waterMat.uniforms.uWorldExtent!.value.set(hfTex.worldExtentX, hfTex.worldExtentZ);
       this.multiMap.syncWaterUniforms(this.waterMat);
     } else {
       this.waterMat.uniforms.uHasWorldHeight!.value = 0.0;

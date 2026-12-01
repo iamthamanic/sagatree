@@ -1088,6 +1088,7 @@ export function AtlasThreeWorkstation({
             totalTriangles: 0,
             liveGeometryCount: 0,
             incrementalSyncCount: 0,
+            activeRegionIds: [],
             chunks: [],
           };
           const multiMap: AtlasThreeMultiMapStats = rt?.getMultiMapStats() ?? {

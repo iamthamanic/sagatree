@@ -7,25 +7,32 @@
 
 ---
 
-## 1. Grundprinzip: EINE Welt, EIN Boden
+## 1. Grundprinzip: EINE Welt, EIN Boden — regionenfähig (UA-HF-STREAM)
 
-Die gesamte Welt (`[0..1000] × [0..1000]` Welt-Koordinaten) besitzt **genau ein**
-autoritäres Welt-Heightfield (`rootDoc.heightfield`, `waterLevel = 0`).
+Die **Existenz** der Welt liegt in Places/Maps/Hierarchy (kein zweiter World Store).
+**Generiertes Terrain** kommt als eine oder mehrere Heightfield-**Regionen** mit eigenen
+Welt-AABBs (beliebige `originX/originZ` — **kein** Hardcode „Welt ≡ `[0..1000]`“).
 
-- **Landmassen / Kontinente** = Zellen mit `h >= waterLevel`
-- **Ozean-Boden** = Zellen mit `h < waterLevel` im **selben** Raster
+- **Landmassen / Kontinente** = Zellen mit `h >= waterLevel` **innerhalb einer Region**
+- **Ozean-Boden** = Zellen mit `h < waterLevel` im **selben** Regions-Raster
+- **Außerhalb aller Regionen** = tiefer Ozean ohne erfundene Geografie (nicht begehbar ohne Mesh)
 - **Küstenlinie** = physikalischer Nulldurchgang `h = waterLevel` (kein separates Land-Polygon-System)
-- **Länder & Orte** = Overlays (politische Grenzen, Straßen, Flüsse, Plätze, Gebäude, Marker) auf diesem einen Boden — niemals eigene gestapelte Landmassen-Inseln.
-- **Lokale Detail-Reliefs** (z. B. Dornhain-Hügel) werden als weich gefeatherte `AtlasWorldHeightfieldOverlay`s in `sampleWorldHeight(...)` eingemischt.
+- **Länder & Orte** = Overlays auf dem Regions-Boden — niemals gestapelte Landmassen-Inseln
+- **Lokale Detail-Reliefs** = `AtlasWorldHeightfieldOverlay` in `sampleWorldHeight(...)`
+- **Multi-Region (Option A):** `atlas-world-terrain-regions.ts` wählt aktive Regionen und ruft
+  `planWorldTerrainChunks` **pro Region** auf (Quadtree/LOD/Keep-Coarse unverändert)
 
 ---
 
 ## 2. Quadtree-Chunk-Layout & LOD-Stufen
 
-| `lodLevel` | Gitter (`2^lod × 2^lod`) | Kachelgröße (Welt-Einheiten) | Logische Zellen | Typische Skala |
+Kachelgröße = `regionSpan / 2^lod` (Beispiel unten: Regions-Spannweite **1000** wie Terra Cona;
+andere Regionen z. B. Isle Nordlicht ~320 haben proportional kleinere Kacheln).
+
+| `lodLevel` | Gitter (`2^lod × 2^lod`) | Kachelgröße @ span=1000 | Logische Zellen | Typische Skala |
 |---:|---:|---:|---:|---|
-| `0` | `1 × 1` | `1000.0` | `64 × 64` | Planet / Keep-Coarse-Basis (immer vorhanden) |
-| `1` | `2 × 2` | `500.0` | `64 × 64` | Kontinent |
+| `0` | `1 × 1` | `1000.0` | `64 × 64` | Region / Keep-Coarse-Basis (pro Region) |
+| `1` | `2 × 2` | `500.0` | `64 × 64` | Kontinent-Sektor |
 | `2` | `4 × 4` | `250.0` | `64 × 64` | Land / Region |
 | `3` | `8 × 8` | `125.0` | `64 × 64` | Provinz / Tal |
 | `4` | `16 × 16` | `62.5` | `64 × 64` | Umland / Siedlungsgürtel |
@@ -34,8 +41,11 @@ autoritäres Welt-Heightfield (`rootDoc.heightfield`, `waterLevel = 0`).
 ### Deterministische Chunk-ID
 
 ```text
-L<lodLevel>:<gridX>:<gridZ>   (z. B. "L0:0:0", "L2:1:2", "L5:7:13")
+L<lodLevel>:<gridX>:<gridZ>                 (single-region / lokal)
+R<regionId>:L<lodLevel>:<gridX>:<gridZ>     (multi-region Option A)
 ```
+
+Beispiele: `"L0:0:0"`, `"Rterra-cona:L2:1:2"`, `"Rsynthetic.isle-nordlicht:L0:0:0"`.
 
 ### `AtlasTerrainChunkDescriptor` (Visumaxx-GPU-Culling-Vertrag)
 
@@ -56,6 +66,7 @@ type AtlasTerrainChunkDescriptor = {
   readonly isCoarseBase: boolean;  // Keep-Coarse-Basis (nie durch Marker ersetzt)
   readonly distanceToFocus: number;
   readonly screenSizePx: number;
+  readonly regionId?: string;      // gesetzt bei Multi-Region Option A
 };
 ```
 
