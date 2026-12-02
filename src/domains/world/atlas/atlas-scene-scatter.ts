@@ -9,6 +9,7 @@
  */
 
 import { sampleHeightfield } from './atlas-heightfield';
+import type { AtlasGeometryLodTier } from './atlas-procedural-lod';
 import type { AtlasGraphicsPresetId } from './atlas-renderer-target';
 import { resolveAtlasPerfBudgetMaxInstances } from './atlas-perf-budgets';
 import type { AtlasMapScale } from './atlas-map-pins';
@@ -24,12 +25,16 @@ export type AtlasScatterKind =
   | 'flower'
   | 'barrel'
   | 'crate'
-  | 'rubble';
+  | 'rubble'
+  | 'fence'
+  | 'milestone'
+  | 'scree';
 
 export type AtlasScatterInstance = {
   readonly id: string;
   readonly kind: AtlasScatterKind;
   readonly authority: 'suggestive';
+  readonly minLodTier?: AtlasGeometryLodTier;
   readonly x: number;
   readonly y: number;
   readonly elevation: number;
@@ -299,23 +304,46 @@ export function buildAtlasSceneScatter(input: {
     return sampled !== null && Number.isFinite(sampled) ? sampled : 0;
   };
 
+  const minLodTierForKind = (kind: AtlasScatterKind): AtlasGeometryLodTier => {
+    switch (kind) {
+      case 'mountain':
+      case 'pine':
+      case 'oak':
+      case 'birch':
+      case 'rock':
+        return 'far';
+      case 'bush':
+      case 'fence':
+      case 'scree':
+        return 'mid';
+      default:
+        return 'near';
+    }
+  };
+
   const pushInst = (
     kind: AtlasScatterKind,
     x: number,
     y: number,
     elevation: number,
     scale: number,
+    explicitRotationRad?: number,
   ): void => {
     if (instances.length >= maxBudget) return;
+    const rot =
+      typeof explicitRotationRad === 'number' && Number.isFinite(explicitRotationRad)
+        ? explicitRotationRad
+        : rng() * Math.PI * 2;
     instances.push({
       id: `scat-${instances.length}`,
       kind,
       authority: 'suggestive',
+      minLodTier: minLodTierForKind(kind),
       x: Math.round(x * 100) / 100,
       y: Math.round(y * 100) / 100,
       elevation: Math.round(elevation * 100) / 100,
       scale: Math.round(scale * 1000) / 1000,
-      rotationRad: Math.round(rng() * Math.PI * 2 * 1000) / 1000,
+      rotationRad: Math.round(rot * 1000) / 1000,
       tintVariant: Math.floor(rng() * 4),
     });
   };
@@ -496,6 +524,62 @@ export function buildAtlasSceneScatter(input: {
       if (isNearStroke(x, y, 4) || isNearWall(x, y, 4)) continue;
       const elev = Math.max(-0.4, elevationAt(x, y));
       pushInst(rng() < 0.55 ? 'barrel' : 'crate', x, y, elev, 0.24 + rng() * 0.12);
+    }
+  }
+
+  // ATL3-G01 (#1298): Roadside fence posts & milestones strictly OUTSIDE road surfaces, plus slope scree.
+  const roadsideReserve = presetId === 'high' ? 36 : presetId === 'balanced' ? 22 : 10;
+  const roadsideGoal = Math.min(maxBudget, instances.length + roadsideReserve);
+  const roadStrokes = doc.strokes.filter((s) => !isWaterMaterial(s.material) && s.points.length >= 2);
+  let roadIdx = 0;
+  for (const stroke of roadStrokes) {
+    if (instances.length >= roadsideGoal) break;
+    const roadEdgeOffset = Math.max(8, stroke.width * 0.65 + 7.5);
+    for (let i = 0; i + 1 < stroke.points.length && instances.length < roadsideGoal; i += 1) {
+      const a = stroke.points[i]!;
+      const b = stroke.points[i + 1]!;
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const segLen = Math.hypot(dx, dy);
+      if (segLen < 18) continue;
+      const nx = -dy / segLen;
+      const ny = dx / segLen;
+      const tangentRot = Math.atan2(dx, dy);
+      const t = 0.28 + rng() * 0.44;
+      const side = roadIdx % 2 === 0 ? 1 : -1;
+      const px = a[0] + dx * t + nx * side * roadEdgeOffset;
+      const py = a[1] + dy * t + ny * side * roadEdgeOffset;
+      roadIdx += 1;
+      if (waterPolys.some((wp) => pointInPolygon(px, py, wp))) continue;
+      if (pavedPolys.some((pp) => pointInPolygon(px, py, pp))) continue;
+      if (inExclusionRect(px, py, 6)) continue;
+      if (isNearStroke(px, py, 1.5) || isNearObject(px, py, 8) || isNearWall(px, py, 6)) continue;
+      const elev = elevationAt(px, py);
+      if (hf && elev < waterLevel + 0.5) continue;
+      const kind: AtlasScatterKind = roadIdx % 4 === 0 ? 'milestone' : 'fence';
+      pushInst(kind, px, py, Math.max(-0.4, elev), kind === 'milestone' ? 0.34 + rng() * 0.14 : 0.42 + rng() * 0.12, tangentRot);
+    }
+  }
+
+  if (hf || elevationSampler) {
+    const slopeReserve = presetId === 'high' ? 28 : presetId === 'balanced' ? 16 : 6;
+    const slopeGoal = Math.min(maxBudget, instances.length + slopeReserve);
+    let slopeAttempts = 0;
+    while (instances.length < slopeGoal && slopeAttempts < slopeReserve * 14) {
+      slopeAttempts += 1;
+      const x = boundsMinX + rng() * (boundsMaxX - boundsMinX);
+      const y = boundsMinY + rng() * (boundsMaxY - boundsMinY);
+      if (waterPolys.some((wp) => pointInPolygon(x, y, wp))) continue;
+      if (pavedPolys.some((pp) => pointInPolygon(x, y, pp))) continue;
+      if (inExclusionRect(x, y, 8)) continue;
+      if (isNearStroke(x, y, 6) || isNearObject(x, y, 10) || isNearWall(x, y, 8)) continue;
+      const elev = elevationAt(x, y);
+      if (hf && elev < waterLevel + 0.8) continue;
+      const slope =
+        Math.hypot(elevationAt(x + 8, y) - elevationAt(x - 8, y), elevationAt(x, y + 8) - elevationAt(x, y - 8)) /
+        16;
+      if (slope <= 0.22) continue;
+      pushInst('scree', x, y, elev - 0.6, 0.36 + rng() * 0.28);
     }
   }
 

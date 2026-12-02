@@ -14,10 +14,17 @@ import {
   ATLAS_HEIGHTFIELD_VERSION,
   buildAtlasProductGeometryPlan,
   buildAtlasSceneScatter,
+  computeSlopeFoundationDrop,
+  computeSlopeSink,
   floorElevationY,
   pointInPolygon,
+  resolveAtlasGeometryLodTier,
   resolveDocFloors,
+  resolveHouseArchitecturalVariant,
+  resolveRockFamily,
+  resolveVegetationFamily,
   sampleHeightfield,
+  type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasHeightfield,
   type AtlasMapScale,
@@ -195,6 +202,7 @@ function hashId(id: string): number {
 
 export type AtlasThreeScatterBatch = {
   readonly kind: AtlasScatterKind;
+  readonly minLodTier: AtlasGeometryLodTier;
   readonly matrices: readonly THREE.Matrix4[];
 };
 
@@ -213,6 +221,9 @@ export type AtlasThreeContentBounds = {
 
 export type AtlasThreeScenePlan = {
   readonly builders: Map<AtlasThreeSurfaceKey, AtlasThreeGeoBuilder>;
+  readonly midDetailBuilders: Map<AtlasThreeSurfaceKey, AtlasThreeGeoBuilder>;
+  readonly nearDetailBuilders: Map<AtlasThreeSurfaceKey, AtlasThreeGeoBuilder>;
+  readonly initialLodTier: AtlasGeometryLodTier;
   readonly water: AtlasThreeGeoBuilder;
   readonly terrain: THREE.BufferGeometry | null;
   readonly waterLevel: number;
@@ -658,6 +669,20 @@ function createGableRoofGeometry(w: number, h: number, d: number): THREE.BufferG
   return geo;
 }
 
+/** Build a classic gambrel / mansard timber barn roof profile. */
+function createGambrelRoofGeometry(w: number, h: number, d: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-w / 2, 0);
+  shape.lineTo(w / 2, 0);
+  shape.lineTo(w * 0.3, h * 0.62);
+  shape.lineTo(0, h);
+  shape.lineTo(-w * 0.3, h * 0.62);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, steps: 1 });
+  geo.translate(0, 0, -d / 2);
+  return geo;
+}
+
 type PropPrim = Extract<AtlasProductGeometryPrimitive, { kind: 'prop' | 'building_footprint' }>;
 
 /**
@@ -702,6 +727,8 @@ function emitMacroLandmarkMarker(
 
 function emitCanonicalProp(
   get: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
+  getMid: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
+  getNear: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
   p: PropPrim,
   angleDeg: number,
   torches: { id: string; position: THREE.Vector3; radius: number }[],
@@ -714,6 +741,7 @@ function emitCanonicalProp(
     readonly warmWindows: boolean;
     readonly groundElevation: number;
     readonly stairRiseTotal?: number;
+    readonly sampleGroundY: (x: number, z: number, fallback: number) => number;
   },
 ): void {
   const u = Math.min(40, Math.max(0.01, p.size || 1));
@@ -723,12 +751,17 @@ function emitCanonicalProp(
   const elev = Number.isFinite(p.elevation) && p.elevation !== 0 ? p.elevation : opts.groundElevation;
   const id = p.id;
   const rotY = (angleDeg * Math.PI) / 180;
+  const cosR = Math.cos(rotY);
+  const sinR = Math.sin(rotY);
+  const sampleAtLocal = (lx: number, lz: number): number =>
+    opts.sampleGroundY(x + lx * cosR + lz * sinR, z - lx * sinR + lz * cosR, elev);
   const rootM = new THREE.Matrix4().compose(
     new THREE.Vector3(x, elev, z),
     new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY),
     new THREE.Vector3(1, 1, 1),
   );
-  const localBox = (
+  const emitBoxTo = (
+    target: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
     k: AtlasThreeSurfaceKey,
     lx: number,
     ly: number,
@@ -739,9 +772,10 @@ function emitCanonicalProp(
     localRotY = 0,
   ): void => {
     const m = rootM.clone().multiply(composeMatrix(lx, ly, lz, sx, sy, sz, localRotY));
-    get(k).geometry(UNIT_BOX, m, id);
+    target(k).geometry(UNIT_BOX, m, id);
   };
-  const localGeo = (
+  const emitGeoTo = (
+    target: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
     k: AtlasThreeSurfaceKey,
     geo: THREE.BufferGeometry,
     lx: number,
@@ -753,9 +787,30 @@ function emitCanonicalProp(
     localRotY = 0,
   ): void => {
     const m = rootM.clone().multiply(composeMatrix(lx, ly, lz, sx, sy, sz, localRotY));
-    get(k).geometry(geo, m, id);
+    target(k).geometry(geo, m, id);
     geo.dispose();
   };
+  const localBox = (
+    k: AtlasThreeSurfaceKey,
+    lx: number,
+    ly: number,
+    lz: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    localRotY = 0,
+  ): void => emitBoxTo(get, k, lx, ly, lz, sx, sy, sz, localRotY);
+  const localGeo = (
+    k: AtlasThreeSurfaceKey,
+    geo: THREE.BufferGeometry,
+    lx: number,
+    ly: number,
+    lz: number,
+    sx = 1,
+    sy = 1,
+    sz = 1,
+    localRotY = 0,
+  ): void => emitGeoTo(get, k, geo, lx, ly, lz, sx, sy, sz, localRotY);
 
   const hHash = hashId(id);
 
@@ -765,56 +820,202 @@ function emitCanonicalProp(
       const s = p.stamp === 'tanne' ? 58 : 64;
       const jitter = 0.88 + ((hHash % 25) / 100);
       const sc = s * u * jitter;
-      const isBirch = p.stamp === 'baum' && hHash % 3 === 1;
+      const vegFamily = resolveVegetationFamily(p.stamp, id);
+      const sink = computeSlopeSink(elev, [
+        sampleAtLocal(-sc * 0.35, -sc * 0.35),
+        sampleAtLocal(sc * 0.35, -sc * 0.35),
+        sampleAtLocal(-sc * 0.35, sc * 0.35),
+        sampleAtLocal(sc * 0.35, sc * 0.35),
+      ]);
+      const baseOff = -sink;
+      const isBirch = vegFamily === 'deciduous-birch';
       localGeo(
         isBirch ? 'bark-birch' : 'wood-dark',
-        new THREE.CylinderGeometry(0.055 * sc, 0.11 * sc, 0.34 * sc, 6),
+        new THREE.CylinderGeometry(0.055 * sc, 0.12 * sc, 0.36 * sc + sink, 6),
         0,
-        0.17 * sc,
+        (0.17 * sc + baseOff * 0.5),
         0,
       );
-      if (p.stamp === 'tanne') {
-        localGeo('leaf-pine', new THREE.ConeGeometry(0.58 * sc, 0.88 * sc, 7), 0, 0.58 * sc, 0);
-        localGeo('leaf-pine', new THREE.ConeGeometry(0.46 * sc, 0.8 * sc, 7), 0, 0.94 * sc, 0);
-        localGeo('leaf-pine', new THREE.ConeGeometry(0.32 * sc, 0.66 * sc, 6), 0, 1.26 * sc, 0);
-        localGeo('leaf-sun', new THREE.ConeGeometry(0.18 * sc, 0.44 * sc, 5), 0, 1.54 * sc, 0);
+      if (vegFamily === 'conifer') {
+        localGeo('leaf-pine', new THREE.ConeGeometry(0.58 * sc, 0.88 * sc, 7), 0, baseOff + 0.58 * sc, 0);
+        localGeo('leaf-pine', new THREE.ConeGeometry(0.46 * sc, 0.8 * sc, 7), 0, baseOff + 0.94 * sc, 0);
+        emitGeoTo(getMid, 'leaf-pine', new THREE.ConeGeometry(0.32 * sc, 0.66 * sc, 6), 0, baseOff + 1.26 * sc, 0);
+        emitGeoTo(getNear, 'leaf-sun', new THREE.ConeGeometry(0.18 * sc, 0.44 * sc, 5), 0, baseOff + 1.54 * sc, 0);
+        emitGeoTo(
+          getNear,
+          'wood-dark',
+          new THREE.CylinderGeometry(0.13 * sc, 0.2 * sc, 0.1 * sc, 6),
+          0,
+          baseOff + 0.04 * sc,
+          0,
+        );
       } else {
         const leafKey: AtlasThreeSurfaceKey = isBirch ? 'leaf-birch' : 'leaf';
         const sunKey: AtlasThreeSurfaceKey = isBirch ? 'leaf-birch' : 'leaf-sun';
-        localGeo(leafKey, new THREE.DodecahedronGeometry(0.46 * sc, 1), 0, 0.68 * sc, 0);
-        localGeo(leafKey, new THREE.DodecahedronGeometry(0.34 * sc, 0), 0.25 * sc, 0.6 * sc, 0.18 * sc);
-        localGeo(leafKey, new THREE.DodecahedronGeometry(0.31 * sc, 0), -0.23 * sc, 0.64 * sc, -0.15 * sc);
-        localGeo(sunKey, new THREE.DodecahedronGeometry(0.3 * sc, 1), 0.08 * sc, 0.96 * sc, 0.04 * sc);
-        localGeo(sunKey, new THREE.DodecahedronGeometry(0.22 * sc, 0), -0.16 * sc, 0.88 * sc, 0.14 * sc);
+        localGeo(leafKey, new THREE.DodecahedronGeometry(0.46 * sc, 1), 0, baseOff + 0.68 * sc, 0);
+        emitGeoTo(
+          getMid,
+          leafKey,
+          new THREE.DodecahedronGeometry(0.34 * sc, 0),
+          0.25 * sc,
+          baseOff + 0.6 * sc,
+          0.18 * sc,
+        );
+        emitGeoTo(
+          getMid,
+          leafKey,
+          new THREE.DodecahedronGeometry(0.31 * sc, 0),
+          -0.23 * sc,
+          baseOff + 0.64 * sc,
+          -0.15 * sc,
+        );
+        emitGeoTo(
+          getNear,
+          sunKey,
+          new THREE.DodecahedronGeometry(0.3 * sc, 1),
+          0.08 * sc,
+          baseOff + 0.96 * sc,
+          0.04 * sc,
+        );
+        emitGeoTo(
+          getNear,
+          sunKey,
+          new THREE.DodecahedronGeometry(0.22 * sc, 0),
+          -0.16 * sc,
+          baseOff + 0.88 * sc,
+          0.14 * sc,
+        );
       }
-      aoDiscs.push({ x, y: elev + 0.16, z, radius: sc * 0.58 });
+      aoDiscs.push({ x, y: elev - sink * 0.25 + 0.16, z, radius: sc * 0.58 });
       break;
     }
     case 'fels': {
       const crag = 24 * u;
-      localGeo('rock', new THREE.ConeGeometry(crag * 0.92, crag * 1.15, 7), 0, crag * 0.54, 0, 1.18, 1.0, 1.04);
-      localGeo('rock', new THREE.ConeGeometry(crag * 0.64, crag * 0.85, 6), crag * 0.52, crag * 0.4, -crag * 0.24, 1.1, 1.0, 0.95);
-      localGeo('rock', new THREE.ConeGeometry(crag * 0.52, crag * 0.72, 6), -crag * 0.46, crag * 0.34, crag * 0.26, 1.0, 0.95, 1.1);
-      if (crag > 11) {
-        localGeo('snow', new THREE.ConeGeometry(crag * 0.3, crag * 0.44, 7), 0, crag * 0.94, 0, 1.08, 1.0, 0.96);
-        localGeo('snow', new THREE.ConeGeometry(crag * 0.2, crag * 0.3, 6), crag * 0.52, crag * 0.72, -crag * 0.24);
-        mistPoints.push({ position: new THREE.Vector3(x, elev + crag * 0.78, z), scale: crag * 2.2 });
+      const rockFamily = resolveRockFamily(id);
+      const sink = computeSlopeSink(elev, [
+        sampleAtLocal(-crag * 0.8, 0),
+        sampleAtLocal(crag * 0.8, 0),
+        sampleAtLocal(0, -crag * 0.8),
+        sampleAtLocal(0, crag * 0.8),
+      ]);
+      const offY = -sink;
+      if (rockFamily === 'stratified-boulder') {
+        localGeo(
+          'rock',
+          new THREE.DodecahedronGeometry(crag * 0.92, 0),
+          0,
+          offY + crag * 0.36,
+          0,
+          1.35,
+          0.62,
+          1.12,
+        );
+        emitGeoTo(
+          getMid,
+          'rock',
+          new THREE.DodecahedronGeometry(crag * 0.64, 0),
+          crag * 0.28,
+          offY + crag * 0.56,
+          -crag * 0.18,
+          1.22,
+          0.54,
+          0.95,
+        );
+        emitGeoTo(
+          getNear,
+          'floor-moss',
+          new THREE.DodecahedronGeometry(crag * 0.38, 0),
+          -crag * 0.14,
+          offY + crag * 0.68,
+          crag * 0.1,
+          1.45,
+          0.26,
+          1.15,
+        );
+        emitGeoTo(
+          getNear,
+          'rock',
+          new THREE.DodecahedronGeometry(crag * 0.3, 0),
+          -crag * 0.72,
+          offY + crag * 0.16,
+          crag * 0.42,
+        );
+      } else {
+        localGeo('rock', new THREE.ConeGeometry(crag * 0.92, crag * 1.15, 7), 0, offY + crag * 0.54, 0, 1.18, 1.0, 1.04);
+        emitGeoTo(
+          getMid,
+          'rock',
+          new THREE.ConeGeometry(crag * 0.64, crag * 0.85, 6),
+          crag * 0.52,
+          offY + crag * 0.4,
+          -crag * 0.24,
+          1.1,
+          1.0,
+          0.95,
+        );
+        emitGeoTo(
+          getNear,
+          'rock',
+          new THREE.ConeGeometry(crag * 0.52, crag * 0.72, 6),
+          -crag * 0.46,
+          offY + crag * 0.34,
+          crag * 0.26,
+          1.0,
+          0.95,
+          1.1,
+        );
+        if (crag > 11) {
+          emitGeoTo(
+            getMid,
+            'snow',
+            new THREE.ConeGeometry(crag * 0.3, crag * 0.44, 7),
+            0,
+            offY + crag * 0.94,
+            0,
+            1.08,
+            1.0,
+            0.96,
+          );
+          emitGeoTo(
+            getNear,
+            'snow',
+            new THREE.ConeGeometry(crag * 0.2, crag * 0.3, 6),
+            crag * 0.52,
+            offY + crag * 0.72,
+            -crag * 0.24,
+          );
+          mistPoints.push({ position: new THREE.Vector3(x, elev + offY + crag * 0.78, z), scale: crag * 2.2 });
+        }
       }
-      aoDiscs.push({ x, y: elev + 0.16, z, radius: crag * 1.15 });
+      aoDiscs.push({ x, y: elev - sink * 0.25 + 0.16, z, radius: crag * 1.15 });
       break;
     }
     case 'haus': {
-      const styleIdx = hHash % 3;
-      const wallKey: AtlasThreeSurfaceKey = styleIdx === 2 ? 'wall' : 'plaster';
+      const variant = resolveHouseArchitecturalVariant(id);
+      const wallKey: AtlasThreeSurfaceKey = variant === 'cross-gable-moss' ? 'wall' : 'plaster';
       const roofKey: AtlasThreeSurfaceKey =
-        styleIdx === 0 ? 'roof-tile' : styleIdx === 1 ? 'roof-slate' : 'roof-moss';
+        variant === 'gable-tile'
+          ? 'roof-tile'
+          : variant === 'hip-slate'
+            ? 'roof-slate'
+            : variant === 'cross-gable-moss'
+              ? 'roof-moss'
+              : 'wood-dark';
       // Tiny SWS worldScale (extent≪1000) needs a footprint boost so stamps read as town, not dots.
       const stampBoost = u < 0.55 ? 1.35 : 1;
       const bw = 82 * u * stampBoost;
       const bd = 62 * u * stampBoost;
       const bh = 56 * u * H * stampBoost;
-      // Raised cobblestone foundation plinth (V7/V8 Dornhain Fachwerk craft)
-      localBox('wall', 0, bh * 0.1, 0, bw * 1.08, bh * 0.2, bd * 1.08);
+      const foundationDrop = computeSlopeFoundationDrop(elev, [
+        sampleAtLocal(-bw * 0.5, -bd * 0.5),
+        sampleAtLocal(bw * 0.5, -bd * 0.5),
+        sampleAtLocal(-bw * 0.5, bd * 0.5),
+        sampleAtLocal(bw * 0.5, bd * 0.5),
+      ]);
+      const plinthTop = bh * 0.2;
+      const plinthH = plinthTop + foundationDrop;
+      // Slope-anchored cobblestone foundation plinth extending cleanly below the downhill corner
+      localBox('wall', 0, plinthTop - plinthH * 0.5, 0, bw * 1.08, plinthH, bd * 1.08);
       aoDiscs.push({ x, y: elev + 0.14, z, radius: Math.max(bw, bd) * 0.76 });
       if (opts.hideRoofs) {
         localBox('floor-wood', 0, 0.45, 0, bw * 0.96, 0.9, bd * 0.96);
@@ -825,48 +1026,62 @@ function emitCanonicalProp(
         localBox(wallKey, -bw / 2 + wt / 2, lowH / 2, 0, wt, lowH, bd);
         localBox(wallKey, bw / 2 - wt / 2, lowH / 2, 0, wt, lowH, bd);
       } else {
-        // Main plaster/stone body + subtle second-story timber overhang
+        // Main plaster/stone body
         localBox(wallKey, 0, bh * 0.56, 0, bw, bh * 0.86, bd);
-        // 3 distinct roof shapes + ridge beam + stone chimney with animated smoke!
-        if (styleIdx === 0) {
+        // 4 distinct architectural roof variants + Mid-LOD chimneys/ridges + Near-LOD filigree!
+        if (variant === 'gable-tile') {
           const gable = createGableRoofGeometry(bw * 1.22, bh * 0.74, bd * 1.18);
           localGeo(roofKey, gable, 0, bh * 0.98, 0);
-          localBox('wood-dark', 0, bh * 1.72, 0, bw * 0.07, bh * 0.07, bd * 1.22);
-          localBox('wall', bw * 0.28, bh * 1.38, -bd * 0.16, bw * 0.15, bh * 0.58, bd * 0.17);
-          localBox('wall', bw * 0.28, bh * 1.68, -bd * 0.16, bw * 0.19, bh * 0.06, bd * 0.21);
+          emitBoxTo(getMid, 'wood-dark', 0, bh * 1.72, 0, bw * 0.07, bh * 0.07, bd * 1.22);
+          emitBoxTo(getMid, 'wall', bw * 0.28, bh * 1.38, -bd * 0.16, bw * 0.15, bh * 0.58, bd * 0.17);
+          emitBoxTo(getNear, 'wall', bw * 0.28, bh * 1.68, -bd * 0.16, bw * 0.19, bh * 0.06, bd * 0.21);
           smokePoints.push(new THREE.Vector3(x + bw * 0.24, elev + bh * 1.78, z - bd * 0.12));
-        } else if (styleIdx === 1) {
+        } else if (variant === 'hip-slate') {
           const hip = new THREE.ConeGeometry(Math.SQRT1_2, bh * 0.72, 4);
           hip.rotateY(Math.PI / 4);
           localGeo(roofKey, hip, 0, bh * 0.98 + bh * 0.36, 0, bw * 1.22, 1, bd * 1.22);
-          localBox('wall', -bw * 0.22, bh * 1.34, -bd * 0.18, bw * 0.14, bh * 0.5, bd * 0.16);
+          emitBoxTo(getMid, 'wall', -bw * 0.22, bh * 1.34, -bd * 0.18, bw * 0.14, bh * 0.5, bd * 0.16);
+          emitBoxTo(getMid, 'wall', -bw * 0.49, bh * 0.56, -bd * 0.49, bw * 0.09, bh * 0.86, bd * 0.09);
+          emitBoxTo(getMid, 'wall', bw * 0.49, bh * 0.56, bd * 0.49, bw * 0.09, bh * 0.86, bd * 0.09);
           smokePoints.push(new THREE.Vector3(x - bw * 0.2, elev + bh * 1.66, z - bd * 0.15));
-        } else {
+        } else if (variant === 'cross-gable-moss') {
           const gable = createGableRoofGeometry(bd * 1.2, bh * 0.68, bw * 1.18);
           localGeo(roofKey, gable, 0, bh * 0.98, 0, 1, 1, 1, Math.PI / 2);
-          localBox('wood-dark', 0, bh * 1.66, 0, bw * 1.2, bh * 0.07, bd * 0.07);
-          localBox('wall', -bw * 0.26, bh * 1.32, bd * 0.14, bw * 0.15, bh * 0.52, bd * 0.17);
+          // Side annex wing + cross-ridge
+          localBox(wallKey, bw * 0.36, bh * 0.42, -bd * 0.44, bw * 0.42, bh * 0.58, bd * 0.36);
+          localGeo(roofKey, createGableRoofGeometry(bw * 0.46, bh * 0.34, bd * 0.4), bw * 0.36, bh * 0.7, -bd * 0.44);
+          emitBoxTo(getMid, 'wood-dark', 0, bh * 1.66, 0, bw * 1.2, bh * 0.07, bd * 0.07);
+          emitBoxTo(getMid, 'wall', -bw * 0.26, bh * 1.32, bd * 0.14, bw * 0.15, bh * 0.52, bd * 0.17);
           smokePoints.push(new THREE.Vector3(x - bw * 0.24, elev + bh * 1.64, z + bd * 0.12));
+        } else {
+          // gambrel-timber: two-slope timber barn/guildhall roof + upper loft dormer
+          const gambrel = createGambrelRoofGeometry(bw * 1.2, bh * 0.78, bd * 1.18);
+          localGeo('roof-tile', gambrel, 0, bh * 0.98, 0);
+          emitBoxTo(getMid, 'wood-dark', 0, bh * 1.76, 0, bw * 0.08, bh * 0.08, bd * 1.22);
+          emitBoxTo(getMid, 'plaster', 0, bh * 1.24, bd * 0.36, bw * 0.28, bh * 0.3, bd * 0.22);
+          emitGeoTo(getMid, 'roof-slate', createGableRoofGeometry(bw * 0.32, bh * 0.18, bd * 0.26), 0, bh * 1.38, bd * 0.36);
+          emitBoxTo(getNear, 'window-warm', 0, bh * 1.24, bd * 0.48, bw * 0.14, bh * 0.15, bd * 0.04);
+          emitBoxTo(getMid, 'wall', bw * 0.26, bh * 1.38, -bd * 0.18, bw * 0.14, bh * 0.52, bd * 0.16);
+          smokePoints.push(new THREE.Vector3(x + bw * 0.22, elev + bh * 1.72, z - bd * 0.15));
         }
-        // Recessed timber door + wooden awning
+        // Recessed timber door + Mid-LOD wooden awning
         localBox('wood-dark', 0, bh * 0.34, bd * 0.5 + 0.35, bw * 0.2, bh * 0.5, bd * 0.09);
-        localBox('roof-tile', 0, bh * 0.61, bd * 0.56, bw * 0.28, bh * 0.08, bd * 0.18);
-        // Warm glowing windows (golden-hour cozy glow like V7/V8 Dornhain!)
-        const winKey: AtlasThreeSurfaceKey = 'window-warm';
+        emitBoxTo(getMid, 'roof-tile', 0, bh * 0.61, bd * 0.56, bw * 0.28, bh * 0.08, bd * 0.18);
+        // Near-LOD architectural detail: glowing windows, timber shutters & Fachwerk bracing
+        const winKey: AtlasThreeSurfaceKey = opts.warmWindows ? 'window-warm' : 'window';
         if (opts.fullDetail) {
           const wy = bh * 0.56;
           const wh = bh * 0.2;
           const ww = bw * 0.14;
           for (const side of [1, -1]) {
-            localBox(winKey, -bw * 0.29, wy, side * (bd * 0.5 + 0.38), ww, wh, bd * 0.05);
-            localBox(winKey, bw * 0.29, wy, side * (bd * 0.5 + 0.38), ww, wh, bd * 0.05);
-            // Fachwerk beams & posts
-            localBox('wood-dark', 0, bh * 0.22, side * (bd * 0.5 + 0.22), bw * 1.03, bh * 0.055, bd * 0.045);
-            localBox('wood-dark', 0, bh * 0.52, side * (bd * 0.5 + 0.22), bw * 1.03, bh * 0.05, bd * 0.045);
-            localBox('wood-dark', 0, bh * 0.88, side * (bd * 0.5 + 0.22), bw * 1.03, bh * 0.055, bd * 0.045);
-            localBox('wood-dark', -bw * 0.48, bh * 0.55, side * (bd * 0.5 + 0.22), bw * 0.055, bh * 0.72, bd * 0.045);
-            localBox('wood-dark', bw * 0.48, bh * 0.55, side * (bd * 0.5 + 0.22), bw * 0.055, bh * 0.72, bd * 0.045);
-            localBox('wood-dark', 0, bh * 0.7, side * (bd * 0.5 + 0.22), bw * 0.05, bh * 0.38, bd * 0.045);
+            emitBoxTo(getNear, winKey, -bw * 0.29, wy, side * (bd * 0.5 + 0.38), ww, wh, bd * 0.05);
+            emitBoxTo(getNear, winKey, bw * 0.29, wy, side * (bd * 0.5 + 0.38), ww, wh, bd * 0.05);
+            emitBoxTo(getNear, 'wood-dark', 0, bh * 0.22, side * (bd * 0.5 + 0.22), bw * 1.03, bh * 0.055, bd * 0.045);
+            emitBoxTo(getNear, 'wood-dark', 0, bh * 0.52, side * (bd * 0.5 + 0.22), bw * 1.03, bh * 0.05, bd * 0.045);
+            emitBoxTo(getNear, 'wood-dark', 0, bh * 0.88, side * (bd * 0.5 + 0.22), bw * 1.03, bh * 0.055, bd * 0.045);
+            emitBoxTo(getNear, 'wood-dark', -bw * 0.48, bh * 0.55, side * (bd * 0.5 + 0.22), bw * 0.055, bh * 0.72, bd * 0.045);
+            emitBoxTo(getNear, 'wood-dark', bw * 0.48, bh * 0.55, side * (bd * 0.5 + 0.22), bw * 0.055, bh * 0.72, bd * 0.045);
+            emitBoxTo(getNear, 'wood-dark', 0, bh * 0.7, side * (bd * 0.5 + 0.22), bw * 0.05, bh * 0.38, bd * 0.045);
           }
           // Cozy porch lantern glow on larger houses / taverns
           if (u >= 0.48) {
@@ -888,19 +1103,30 @@ function emitCanonicalProp(
       const stampBoost = u < 0.55 ? 1.35 : 1;
       const bh = 104 * u * H * stampBoost;
       const bw = 44 * u * stampBoost;
+      const foundationDrop = computeSlopeFoundationDrop(elev, [
+        sampleAtLocal(-bw * 0.5, -bw * 0.5),
+        sampleAtLocal(bw * 0.5, -bw * 0.5),
+        sampleAtLocal(-bw * 0.5, bw * 0.5),
+        sampleAtLocal(bw * 0.5, bw * 0.5),
+      ]);
       aoDiscs.push({ x, y: elev + 0.14, z, radius: bw * 0.92 });
-      localGeo('wall', new THREE.CylinderGeometry(bw * 0.48, bw * 0.58, bh, 8), 0, bh * 0.5, 0);
+      localGeo(
+        'wall',
+        new THREE.CylinderGeometry(bw * 0.48, bw * 0.58, bh + foundationDrop, 8),
+        0,
+        bh * 0.5 - foundationDrop * 0.5,
+        0,
+      );
       if (!opts.hideRoofs) {
-        // Protruding timber/stone hoarding crown + tall slate spire + golden finial
-        localGeo('wood-dark', new THREE.CylinderGeometry(bw * 0.6, bw * 0.54, bh * 0.08, 8), 0, bh * 0.91, 0);
-        localGeo('wall', new THREE.CylinderGeometry(bw * 0.62, bw * 0.58, bh * 0.1, 8), 0, bh * 0.98, 0);
+        emitGeoTo(getMid, 'wood-dark', new THREE.CylinderGeometry(bw * 0.6, bw * 0.54, bh * 0.08, 8), 0, bh * 0.91, 0);
+        emitGeoTo(getMid, 'wall', new THREE.CylinderGeometry(bw * 0.62, bw * 0.58, bh * 0.1, 8), 0, bh * 0.98, 0);
         localGeo('roof-slate', new THREE.ConeGeometry(bw * 0.7, bh * 0.5, 8), 0, bh * 1.28, 0);
-        localGeo('gold-accent', new THREE.OctahedronGeometry(bw * 0.1, 0), 0, bh * 1.55, 0);
+        emitGeoTo(getNear, 'gold-accent', new THREE.OctahedronGeometry(bw * 0.1, 0), 0, bh * 1.55, 0);
       }
       localBox('wood-dark', 0, bh * 0.18, bw * 0.5, bw * 0.22, bh * 0.26, bw * 0.14);
       if (opts.fullDetail) {
-        localBox('window-warm', 0, bh * 0.56, bw * 0.5, bw * 0.14, bh * 0.12, bw * 0.1);
-        localBox('window-warm', 0, bh * 0.76, bw * 0.5, bw * 0.14, bh * 0.12, bw * 0.1);
+        emitBoxTo(getNear, 'window-warm', 0, bh * 0.56, bw * 0.5, bw * 0.14, bh * 0.12, bw * 0.1);
+        emitBoxTo(getNear, 'window-warm', 0, bh * 0.76, bw * 0.5, bw * 0.14, bh * 0.12, bw * 0.1);
         localBox('window-warm', bw * 0.5, bh * 0.66, 0, bw * 0.1, bh * 0.12, bw * 0.14);
       }
       break;
@@ -1065,14 +1291,25 @@ export function buildAtlasThreeScenePlan(
 ): AtlasThreeScenePlan {
   const plan = buildAtlasProductGeometryPlan(doc, { mapScale: opts.mapScale });
   const builders = new Map<AtlasThreeSurfaceKey, AtlasThreeGeoBuilder>();
-  const get = (k: AtlasThreeSurfaceKey): AtlasThreeGeoBuilder => {
-    let b = builders.get(k);
+  const midDetailBuilders = new Map<AtlasThreeSurfaceKey, AtlasThreeGeoBuilder>();
+  const nearDetailBuilders = new Map<AtlasThreeSurfaceKey, AtlasThreeGeoBuilder>();
+  const initialLodTier = resolveAtlasGeometryLodTier(opts.span, opts.mapScale, opts.presetId);
+  const ensureBuilder = (
+    map: Map<AtlasThreeSurfaceKey, AtlasThreeGeoBuilder>,
+    k: AtlasThreeSurfaceKey,
+  ): AtlasThreeGeoBuilder => {
+    let b = map.get(k);
     if (!b) {
       b = new AtlasThreeGeoBuilder(ATLAS_THREE_SURFACES[k].tile);
-      builders.set(k, b);
+      map.set(k, b);
     }
     return b;
   };
+  const get = (k: AtlasThreeSurfaceKey): AtlasThreeGeoBuilder => ensureBuilder(builders, k);
+  const getMid = (k: AtlasThreeSurfaceKey): AtlasThreeGeoBuilder =>
+    ensureBuilder(midDetailBuilders, k);
+  const getNear = (k: AtlasThreeSurfaceKey): AtlasThreeGeoBuilder =>
+    ensureBuilder(nearDetailBuilders, k);
   const water = new AtlasThreeGeoBuilder(56);
   const ids = new Set<string>();
   const torches: { id: string; position: THREE.Vector3; radius: number }[] = [];
@@ -1558,12 +1795,13 @@ export function buildAtlasThreeScenePlan(
             if (span > 1) stairRiseTotal = span;
           }
         }
-        emitCanonicalProp(get, q, objAngles.get(q.id) ?? 0, torches, aoDiscs, smokePoints, mistPoints, {
+        emitCanonicalProp(get, getMid, getNear, q, objAngles.get(q.id) ?? 0, torches, aoDiscs, smokePoints, mistPoints, {
           fullDetail,
           hideRoofs: Boolean(opts.hideRoofs),
           warmWindows: Boolean(opts.warmWindows),
           groundElevation,
           stairRiseTotal,
+          sampleGroundY,
         });
       }
     }
@@ -1589,10 +1827,20 @@ export function buildAtlasThreeScenePlan(
             sharedTerrain || activeTerrainHf ? (x, y) => sampleGroundY(x, y, 0) : undefined,
           exclusionRects: opts.exclusionRects,
         });
-  const scatterByKind = new Map<AtlasScatterKind, THREE.Matrix4[]>();
+  const scatterByGroup = new Map<string, {
+    readonly kind: AtlasScatterKind;
+    readonly minLodTier: AtlasGeometryLodTier;
+    readonly matrices: THREE.Matrix4[];
+  }>();
   for (const inst of scatter.instances) {
-    const list = scatterByKind.get(inst.kind) ?? [];
-    list.push(
+    const minLodTier = inst.minLodTier ?? 'far';
+    const groupKey = `${inst.kind}|${minLodTier}`;
+    let group = scatterByGroup.get(groupKey);
+    if (!group) {
+      group = { kind: inst.kind, minLodTier, matrices: [] };
+      scatterByGroup.set(groupKey, group);
+    }
+    group.matrices.push(
       composeMatrix(
         inst.x,
         inst.elevation,
@@ -1603,7 +1851,6 @@ export function buildAtlasThreeScenePlan(
         inst.rotationRad,
       ),
     );
-    scatterByKind.set(inst.kind, list);
     if (inst.kind === 'oak' || inst.kind === 'birch' || inst.kind === 'pine' || inst.kind === 'mountain') {
       aoDiscs.push({
         x: inst.x,
@@ -1620,8 +1867,8 @@ export function buildAtlasThreeScenePlan(
     }
   }
   const scatterBatches: AtlasThreeScatterBatch[] = [];
-  for (const [kind, matrices] of scatterByKind) {
-    if (matrices.length > 0) scatterBatches.push({ kind, matrices });
+  for (const group of scatterByGroup.values()) {
+    if (group.matrices.length > 0) scatterBatches.push(group);
   }
 
   // Compute exact content bounding box so every map (e.g. Taverne at 200..600) frames dead-center!
@@ -1671,6 +1918,9 @@ export function buildAtlasThreeScenePlan(
 
   return {
     builders,
+    midDetailBuilders,
+    nearDetailBuilders,
+    initialLodTier,
     water,
     terrain,
     waterLevel,
@@ -1687,78 +1937,91 @@ export function buildAtlasThreeScenePlan(
   };
 }
 
-/** Build shared rich multi-cluster geometry for instanced suggestive scatter kinds. */
-export function buildAtlasScatterGeometry(kind: AtlasScatterKind): {
+/** Build shared multi-cluster geometry for instanced suggestive scatter kinds across far/mid/near LOD tiers. */
+export function buildAtlasScatterGeometry(
+  kind: AtlasScatterKind,
+  lodTier: AtlasGeometryLodTier = 'near',
+): {
   readonly parts: readonly { readonly geo: THREE.BufferGeometry; readonly surface: AtlasThreeSurfaceKey }[];
 } {
   switch (kind) {
     case 'pine': {
+      const segs = lodTier === 'far' ? 5 : 8;
       const trunk = new THREE.CylinderGeometry(2.2, 4.6, 17, 6);
       trunk.translate(0, 8.5, 0);
-      const c1 = new THREE.ConeGeometry(23, 28, 8);
+      const c1 = new THREE.ConeGeometry(23, 28, segs);
       c1.scale(1.08, 1, 0.94);
       c1.translate(0, 22, 0);
-      const c2 = new THREE.ConeGeometry(18.5, 26, 8);
-      c2.rotateY(0.42);
-      c2.translate(0.8, 36, -0.6);
-      const c3 = new THREE.ConeGeometry(13.5, 22, 7);
-      c3.rotateY(0.85);
-      c3.translate(-0.6, 49, 0.5);
-      const c4 = new THREE.ConeGeometry(7.8, 16, 6);
-      c4.translate(0, 59, 0);
-      return {
-        parts: [
-          { geo: trunk, surface: 'wood-dark' },
-          { geo: c1, surface: 'leaf-pine' },
-          { geo: c2, surface: 'leaf-pine' },
-          { geo: c3, surface: 'leaf' },
-          { geo: c4, surface: 'leaf-sun' },
-        ],
-      };
+      const parts: Array<{ readonly geo: THREE.BufferGeometry; readonly surface: AtlasThreeSurfaceKey }> = [
+        { geo: trunk, surface: 'wood-dark' },
+        { geo: c1, surface: 'leaf-pine' },
+      ];
+      if (lodTier !== 'far') {
+        const c2 = new THREE.ConeGeometry(18.5, 26, segs);
+        c2.rotateY(0.42);
+        c2.translate(0.8, 36, -0.6);
+        parts.push({ geo: c2, surface: 'leaf-pine' });
+      }
+      if (lodTier === 'near') {
+        const c3 = new THREE.ConeGeometry(13.5, 22, 7);
+        c3.rotateY(0.85);
+        c3.translate(-0.6, 49, 0.5);
+        const c4 = new THREE.ConeGeometry(7.8, 16, 6);
+        c4.translate(0, 59, 0);
+        parts.push({ geo: c3, surface: 'leaf' }, { geo: c4, surface: 'leaf-sun' });
+      }
+      return { parts };
     }
     case 'birch': {
+      const detail = lodTier === 'far' ? 0 : 1;
       const trunk = new THREE.CylinderGeometry(2.0, 3.8, 21, 6);
       trunk.translate(0, 10.5, 0);
-      const c1 = new THREE.DodecahedronGeometry(16.5, 1);
+      const c1 = new THREE.DodecahedronGeometry(16.5, detail);
       c1.scale(1.12, 0.95, 1.04);
       c1.translate(0, 28, 0);
-      const c2 = new THREE.DodecahedronGeometry(13, 1);
-      c2.translate(8, 34, 4);
-      const c3 = new THREE.DodecahedronGeometry(11, 1);
-      c3.translate(-7, 35, -5);
-      return {
-        parts: [
-          { geo: trunk, surface: 'bark-birch' },
-          { geo: c1, surface: 'leaf-birch' },
-          { geo: c2, surface: 'leaf-sun' },
-          { geo: c3, surface: 'leaf-birch' },
-        ],
-      };
+      const parts: Array<{ readonly geo: THREE.BufferGeometry; readonly surface: AtlasThreeSurfaceKey }> = [
+        { geo: trunk, surface: 'bark-birch' },
+        { geo: c1, surface: 'leaf-birch' },
+      ];
+      if (lodTier !== 'far') {
+        const c2 = new THREE.DodecahedronGeometry(13, detail);
+        c2.translate(8, 34, 4);
+        parts.push({ geo: c2, surface: 'leaf-sun' });
+      }
+      if (lodTier === 'near') {
+        const c3 = new THREE.DodecahedronGeometry(11, 1);
+        c3.translate(-7, 35, -5);
+        parts.push({ geo: c3, surface: 'leaf-birch' });
+      }
+      return { parts };
     }
     case 'oak': {
+      const detail = lodTier === 'far' ? 0 : 1;
       const trunk = new THREE.CylinderGeometry(3.4, 5.8, 18, 7);
       trunk.translate(0, 9, 0);
-      const base = new THREE.DodecahedronGeometry(19, 1);
+      const base = new THREE.DodecahedronGeometry(19, detail);
       base.scale(1.16, 0.88, 1.08);
       base.translate(0, 27, 0);
-      const sideA = new THREE.DodecahedronGeometry(13.5, 1);
-      sideA.translate(-11, 29, 7);
-      const sideB = new THREE.DodecahedronGeometry(12.5, 1);
-      sideB.translate(10, 28, -8);
-      const top = new THREE.DodecahedronGeometry(14.5, 1);
-      top.translate(4, 37, -2);
-      return {
-        parts: [
-          { geo: trunk, surface: 'wood-dark' },
-          { geo: base, surface: 'leaf' },
-          { geo: sideA, surface: 'leaf' },
-          { geo: sideB, surface: 'leaf' },
-          { geo: top, surface: 'leaf-sun' },
-        ],
-      };
+      const parts: Array<{ readonly geo: THREE.BufferGeometry; readonly surface: AtlasThreeSurfaceKey }> = [
+        { geo: trunk, surface: 'wood-dark' },
+        { geo: base, surface: 'leaf' },
+      ];
+      if (lodTier !== 'far') {
+        const sideA = new THREE.DodecahedronGeometry(13.5, detail);
+        sideA.translate(-11, 29, 7);
+        const sideB = new THREE.DodecahedronGeometry(12.5, detail);
+        sideB.translate(10, 28, -8);
+        parts.push({ geo: sideA, surface: 'leaf' }, { geo: sideB, surface: 'leaf' });
+      }
+      if (lodTier === 'near') {
+        const top = new THREE.DodecahedronGeometry(14.5, 1);
+        top.translate(4, 37, -2);
+        parts.push({ geo: top, surface: 'leaf-sun' });
+      }
+      return { parts };
     }
     case 'bush': {
-      const g = new THREE.DodecahedronGeometry(11, 1);
+      const g = new THREE.DodecahedronGeometry(11, lodTier === 'near' ? 1 : 0);
       g.scale(1.28, 0.72, 1.12);
       g.translate(0, 6, 0);
       return { parts: [{ geo: g, surface: 'leaf-sun' }] };
@@ -1770,27 +2033,73 @@ export function buildAtlasScatterGeometry(kind: AtlasScatterKind): {
       return { parts: [{ geo: g, surface: 'flower' }] };
     }
     case 'mountain': {
-      const base = new THREE.ConeGeometry(46, 78, 7);
+      const segs = lodTier === 'far' ? 5 : 7;
+      const base = new THREE.ConeGeometry(46, 78, segs);
       base.scale(1.22, 1, 0.92);
       base.translate(0, 35, 0);
-      const shoulder = new THREE.ConeGeometry(31, 56, 6);
-      shoulder.rotateY(0.5);
-      shoulder.translate(23, 24, -14);
-      const ridge = new THREE.ConeGeometry(25, 44, 6);
-      ridge.rotateY(-0.4);
-      ridge.translate(-20, 19, 13);
-      const capMain = new THREE.ConeGeometry(16, 30, 7);
-      capMain.scale(1.18, 1, 0.9);
-      capMain.translate(0, 61, 0);
-      const capSub = new THREE.ConeGeometry(10.5, 19, 6);
-      capSub.translate(23, 44, -14);
+      const parts: Array<{ readonly geo: THREE.BufferGeometry; readonly surface: AtlasThreeSurfaceKey }> = [
+        { geo: base, surface: 'rock' },
+      ];
+      if (lodTier !== 'far') {
+        const shoulder = new THREE.ConeGeometry(31, 56, 6);
+        shoulder.rotateY(0.5);
+        shoulder.translate(23, 24, -14);
+        const capMain = new THREE.ConeGeometry(16, 30, segs);
+        capMain.scale(1.18, 1, 0.9);
+        capMain.translate(0, 61, 0);
+        parts.push({ geo: shoulder, surface: 'rock' }, { geo: capMain, surface: 'snow' });
+      }
+      if (lodTier === 'near') {
+        const ridge = new THREE.ConeGeometry(25, 44, 6);
+        ridge.rotateY(-0.4);
+        ridge.translate(-20, 19, 13);
+        const capSub = new THREE.ConeGeometry(10.5, 19, 6);
+        capSub.translate(23, 44, -14);
+        parts.push({ geo: ridge, surface: 'rock' }, { geo: capSub, surface: 'snow' });
+      }
+      return { parts };
+    }
+    case 'fence': {
+      const postL = new THREE.BoxGeometry(2.6, 13, 2.6);
+      postL.translate(-9, 6.5, 0);
+      const postR = new THREE.BoxGeometry(2.6, 13, 2.6);
+      postR.translate(9, 6.5, 0);
+      const railTop = new THREE.BoxGeometry(21, 2.2, 1.8);
+      railTop.translate(0, 10.5, 0);
+      const railLow = new THREE.BoxGeometry(21, 2.0, 1.8);
+      railLow.translate(0, 5.2, 0);
       return {
         parts: [
-          { geo: base, surface: 'rock' },
-          { geo: shoulder, surface: 'rock' },
-          { geo: ridge, surface: 'rock' },
-          { geo: capMain, surface: 'snow' },
-          { geo: capSub, surface: 'snow' },
+          { geo: postL, surface: 'wood-dark' },
+          { geo: postR, surface: 'wood-dark' },
+          { geo: railTop, surface: 'wood' },
+          { geo: railLow, surface: 'wood' },
+        ],
+      };
+    }
+    case 'milestone': {
+      const plinth = new THREE.BoxGeometry(9.5, 4, 7.5);
+      plinth.translate(0, 2, 0);
+      const stele = new THREE.CylinderGeometry(3.2, 4.2, 14, 6);
+      stele.translate(0, 10, 0);
+      return {
+        parts: [
+          { geo: plinth, surface: 'rock' },
+          { geo: stele, surface: 'wall' },
+        ],
+      };
+    }
+    case 'scree': {
+      const a = new THREE.DodecahedronGeometry(8.5, 0);
+      a.scale(1.4, 0.55, 1.1);
+      a.translate(-3, 3.2, 1.5);
+      const b = new THREE.DodecahedronGeometry(6.2, 0);
+      b.scale(1.25, 0.5, 1.15);
+      b.translate(5.5, 2.4, -2.5);
+      return {
+        parts: [
+          { geo: a, surface: 'rock' },
+          { geo: b, surface: 'rock' },
         ],
       };
     }
@@ -1812,7 +2121,7 @@ export function buildAtlasScatterGeometry(kind: AtlasScatterKind): {
     }
     case 'rock':
     default: {
-      const g = new THREE.DodecahedronGeometry(13, 0);
+      const g = new THREE.DodecahedronGeometry(13, lodTier === 'near' ? 1 : 0);
       g.scale(1.25, 0.75, 1.05);
       g.translate(0, 7, 0);
       return { parts: [{ geo: g, surface: 'rock' }] };

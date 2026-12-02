@@ -1023,5 +1023,24 @@ export {
   type AtlasWorldFocusTarget,
 } from './atlas-world-focus';
 
+export {
+  DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+  DEFAULT_ATLAS_3D_GRID_STEP,
+  atlasGeometryLodRank,
+  computeSlopeFoundationDrop,
+  computeSlopeSink,
+  hashAtlasFeatureSeed,
+  resolveAtlasGeometryLodTier,
+  resolveHouseArchitecturalVariant,
+  resolveRockFamily,
+  resolveVegetationFamily,
+  snapAtlasAngleDeg,
+  snapAtlasWorldPoint,
+  type AtlasGeometryLodTier,
+  type AtlasHouseArchitecturalVariant,
+  type AtlasRockFamily,
+  type AtlasVegetationFamily,
+} from './atlas-procedural-lod';
+
 
 
