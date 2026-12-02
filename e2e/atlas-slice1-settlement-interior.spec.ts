@@ -90,39 +90,62 @@ async function fetchMapSnapshot(page: Page, mapId: string): Promise<MapSnapshot>
 }
 
 async function restoreMapSnapshot(page: Page, snap: MapSnapshot): Promise<void> {
-  const origin = new URL(page.url()).origin;
-  const curRes = await page.request.get(`/api/v1/worlds/atlas/maps/${encodeURIComponent(snap.id)}`, {
-    headers: { Origin: origin },
-  });
-  if (!curRes.ok()) return;
-  const cur = (await curRes.json()) as MapSnapshot;
-  const putRes = await page.request.put(
-    `/api/v1/worlds/${encodeURIComponent(snap.worldProfileId)}/atlas/maps`,
-    {
-      headers: { Origin: origin, 'Content-Type': 'application/json' },
-      data: {
-        mapId: snap.id,
-        parentMapId: snap.parentMapId ?? null,
-        kind: snap.kind,
-        title: snap.title,
-        sortOrder: snap.sortOrder ?? 0,
-        bounds: snap.bounds,
-        layers: snap.layers,
-        basemapStoragePath: snap.basemapStoragePath ?? null,
-        azgaarMapStoragePath: snap.azgaarMapStoragePath ?? null,
-        generatorMeta: snap.generatorMeta ?? {},
-        expectedRevision: cur.revision,
+  const rawUrl = page.url();
+  const origin = rawUrl.startsWith('http') ? new URL(rawUrl).origin : '';
+  await page.goto('about:blank').catch(() => undefined);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const curRes = await page.request.get(
+      `${origin}/api/v1/worlds/atlas/maps/${encodeURIComponent(snap.id)}`,
+      origin ? { headers: { Origin: origin } } : undefined,
+    );
+    if (!curRes.ok()) return;
+    const cur = (await curRes.json()) as MapSnapshot;
+    const putRes = await page.request.put(
+      `${origin}/api/v1/worlds/${encodeURIComponent(snap.worldProfileId)}/atlas/maps`,
+      {
+        headers: {
+          ...(origin ? { Origin: origin } : {}),
+          'Content-Type': 'application/json',
+        },
+        data: {
+          mapId: snap.id,
+          parentMapId: snap.parentMapId ?? null,
+          kind: snap.kind,
+          title: snap.title,
+          sortOrder: snap.sortOrder ?? 0,
+          bounds: snap.bounds,
+          layers: snap.layers,
+          basemapStoragePath: snap.basemapStoragePath ?? null,
+          azgaarMapStoragePath: snap.azgaarMapStoragePath ?? null,
+          generatorMeta: snap.generatorMeta ?? {},
+          expectedRevision: cur.revision,
+        },
       },
-    },
-  );
-  expect(putRes.ok(), `restore PUT ${snap.id}: ${await putRes.text()}`).toBeTruthy();
+    );
+    if (putRes.ok()) return;
+    if (attempt === 2) {
+      expect(putRes.ok(), `restore PUT ${snap.id}: ${await putRes.text()}`).toBeTruthy();
+    }
+  }
 }
 
-async function saveExplicitChanges(page: Page): Promise<void> {
+async function saveExplicitChanges(
+  page: Page,
+  mapId: string,
+  initialRevision: number,
+): Promise<void> {
   const saveBtn = page.locator('[data-atlas-explicit-save]').first();
-  await expect(saveBtn).toBeVisible({ timeout: 10_000 });
-  await saveBtn.click();
-  await expect(page.locator('[data-atlas-explicit-save]')).toHaveCount(0, { timeout: 20_000 });
+  if (await saveBtn.isVisible().catch(() => false)) {
+    // Debounced auto-save can finish right as we click; catch detach cleanly then verify Host revision.
+    await saveBtn.click({ timeout: 5_000 }).catch(() => undefined);
+  }
+  await expect(page.locator('[data-atlas-explicit-save]')).toHaveCount(0, { timeout: 25_000 });
+  await expect
+    .poll(
+      async () => (await fetchMapSnapshot(page, mapId)).revision,
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(initialRevision);
 }
 
 test.describe.serial('Atlas Slice 1 — Settlements (#1314) & Multi-Floor Interiors (#1315)', () => {
@@ -256,7 +279,7 @@ test.describe.serial('Atlas Slice 1 — Settlements (#1314) & Multi-Floor Interi
         )
         .toBe(true);
 
-      await saveExplicitChanges(page);
+      await saveExplicitChanges(page, snapshot.id, snapshot.revision);
 
       // Reload & verify persistence from Host SQLite
       await page.reload();
@@ -419,7 +442,7 @@ test.describe.serial('Atlas Slice 1 — Settlements (#1314) & Multi-Floor Interi
         )
         .not.toBeNull();
 
-      await saveExplicitChanges(page);
+      await saveExplicitChanges(page, snapshot.id, snapshot.revision);
 
       // Reload & verify multi-floor persistence from Host SQLite
       await page.reload();

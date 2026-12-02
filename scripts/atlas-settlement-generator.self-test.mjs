@@ -202,6 +202,26 @@ const keptBldg = reforge.doc.objects.find((o) => o.id === 'settle-bldg-1');
 assert.ok(keptBldg && Math.abs(keptBldg.x - (genV1.objects.find((o) => o.id === 'settle-bldg-1').x + 42)) < 0.01);
 assert.ok(reforge.doc.objects.some((o) => o.id === 'manual-inn-sign'), 'user-authored feature preserved');
 
+// Deleting a generated building/parcel/street and reforging suppresses re-adding deleted IDs
+const docWithDeletions = {
+  ...commit1.doc,
+  objects: commit1.doc.objects.filter((o) => o.id !== 'settle-bldg-2'),
+  rooms: commit1.doc.rooms.filter((r) => r.id !== 'settle-parcel-2'),
+  strokes: commit1.doc.strokes.filter((s) => s.id !== 'settle-street-main'),
+};
+const deletionDetected = detectManuallyModifiedSettlementIds(docWithDeletions, genV1);
+assert.ok(deletionDetected.has('settle-bldg-2'), 'deleted generated building detected');
+assert.ok(deletionDetected.has('settle-parcel-2'), 'deleted generated parcel detected');
+assert.ok(deletionDetected.has('settle-street-main'), 'deleted generated street detected');
+const reforgeDeleted = commitSettlementToDoc(docWithDeletions, genV2, {
+  replaceGenerated: true,
+  baseline: genV1,
+});
+assert.ok(reforgeDeleted.preservedIds.includes('settle-bldg-2'), 'deleted building remains tombstoned');
+assert.ok(!reforgeDeleted.doc.objects.some((o) => o.id === 'settle-bldg-2'), 'deleted building not re-added');
+assert.ok(!reforgeDeleted.doc.rooms.some((r) => r.id === 'settle-parcel-2'), 'deleted parcel not re-added');
+assert.ok(!reforgeDeleted.doc.strokes.some((s) => s.id === 'settle-street-main'), 'deleted street not re-added');
+
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
   buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),

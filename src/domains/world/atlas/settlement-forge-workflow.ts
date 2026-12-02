@@ -165,21 +165,36 @@ export function detectManuallyModifiedSettlementIds(
   const modified = new Set<string>();
 
   const baseObjects = new Map(baseline.objects.map((o) => [o.id, o] as const));
+  const currentObjectIds = new Set<string>();
   for (const obj of currentDoc.objects) {
+    currentObjectIds.add(obj.id);
     const prev = baseObjects.get(obj.id);
     if (prev && objectDiffers(obj, prev)) modified.add(obj.id);
   }
+  for (const baseObj of baseline.objects) {
+    if (!currentObjectIds.has(baseObj.id)) modified.add(baseObj.id);
+  }
 
   const baseRooms = new Map(baseline.rooms.map((r) => [r.id, r] as const));
+  const currentRoomIds = new Set<string>();
   for (const room of currentDoc.rooms) {
+    currentRoomIds.add(room.id);
     const prev = baseRooms.get(room.id);
     if (prev && roomDiffers(room, prev)) modified.add(room.id);
   }
+  for (const baseRoom of baseline.rooms) {
+    if (!currentRoomIds.has(baseRoom.id)) modified.add(baseRoom.id);
+  }
 
   const baseStrokes = new Map(baseline.strokes.map((s) => [s.id, s] as const));
+  const currentStrokeIds = new Set<string>();
   for (const stroke of currentDoc.strokes) {
+    currentStrokeIds.add(stroke.id);
     const prev = baseStrokes.get(stroke.id);
     if (prev && strokeDiffers(stroke, prev)) modified.add(stroke.id);
+  }
+  for (const baseStroke of baseline.strokes) {
+    if (!currentStrokeIds.has(baseStroke.id)) modified.add(baseStroke.id);
   }
 
   return modified;
@@ -257,15 +272,15 @@ export function commitSettlementToDoc(
 
   const nextRooms = [
     ...base.rooms,
-    ...result.rooms.filter((r) => !existingRoomIds.has(r.id)),
+    ...result.rooms.filter((r) => !existingRoomIds.has(r.id) && !protectedSet.has(r.id)),
   ];
   const nextStrokes = [
     ...base.strokes,
-    ...result.strokes.filter((s) => !existingStrokeIds.has(s.id)),
+    ...result.strokes.filter((s) => !existingStrokeIds.has(s.id) && !protectedSet.has(s.id)),
   ];
   const nextObjects = [
     ...base.objects,
-    ...result.objects.filter((o) => !existingObjIds.has(o.id)),
+    ...result.objects.filter((o) => !existingObjIds.has(o.id) && !protectedSet.has(o.id)),
   ];
 
   const addedCount =

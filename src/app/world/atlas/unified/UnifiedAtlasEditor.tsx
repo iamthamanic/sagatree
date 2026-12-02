@@ -838,6 +838,15 @@ export function UnifiedAtlasEditor({
 
   const docFloors = useMemo(() => resolveDocFloors(workingDoc), [workingDoc]);
 
+  /** #1315 active-floor projection for 2D hit testing, snapping & marquee (mutations still write to `workingDoc`). */
+  const activeFloorWorkingDoc = useMemo(
+    () =>
+      activeFloorLevel !== null
+        ? filterDocForActiveFloor(workingDoc, activeFloorLevel, 'active-only')
+        : workingDoc,
+    [activeFloorLevel, workingDoc],
+  );
+
   /** Preview overlay — non-canonical until Bestätigen. */
   const forgeDisplayDoc = useMemo(() => {
     let next = workingDoc;
@@ -845,10 +854,12 @@ export function UnifiedAtlasEditor({
       next = mergeDungeonPreviewIntoDoc(next, dungeonPreview.payload);
     }
     if (settlementPreview) {
-      next = mergeSettlementPreviewIntoDoc(next, settlementPreview);
+      next = mergeSettlementPreviewIntoDoc(next, settlementPreview, {
+        protectedIds: new Set(settlementMeta?.lockedIds ?? []),
+      });
     }
     return next;
-  }, [workingDoc, dungeonPreview, settlementPreview]);
+  }, [workingDoc, dungeonPreview, settlementPreview, settlementMeta?.lockedIds]);
 
   /**
    * ATL2-E04: semantic LOD ∧ editor layers for both 2D paint and 3D controlledSeed
@@ -1812,7 +1823,7 @@ export function UnifiedAtlasEditor({
 
     if (tool === 'door') {
       if (!canEditFeatureKind(workingDoc, 'door')) return;
-      const wall = pickWallAt(workingDoc, p.x, p.y, 14 / camRef.current.pixelsPerUnit);
+      const wall = pickWallAt(activeFloorWorkingDoc, p.x, p.y, 14 / camRef.current.pixelsPerUnit);
       if (wall) {
         const t = wallParamAt(wall, p.x, p.y);
         commit(
@@ -1835,20 +1846,25 @@ export function UnifiedAtlasEditor({
     }
 
     if (tool === 'erase') {
-      const hit = pickObjectAt(workingDoc, p.x, p.y);
+      const hit = pickObjectAt(activeFloorWorkingDoc, p.x, p.y);
       if (hit) {
         if (!canEditFeatureKind(workingDoc, 'object')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_object', id: hit.id }), true);
         return;
       }
-      const doorHit = pickDoorAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const doorHit = pickDoorAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (doorHit) {
         if (!canEditFeatureKind(workingDoc, 'door')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_door', id: doorHit.id }), true);
         return;
       }
       const strokeHit = pickStrokeAt(
-        workingDoc,
+        activeFloorWorkingDoc,
         p.x,
         p.y,
         15 / camRef.current.pixelsPerUnit,
@@ -1858,13 +1874,18 @@ export function UnifiedAtlasEditor({
         commit(applyMapEdit(workingDoc, { op: 'remove_stroke', id: strokeHit.id }), true);
         return;
       }
-      const wallHit = pickWallAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const wallHit = pickWallAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (wallHit) {
         if (!canEditFeatureKind(workingDoc, 'wall')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_wall', id: wallHit.id }), true);
         return;
       }
-      const roomHit = pickRoomAt(workingDoc, p.x, p.y);
+      const roomHit = pickRoomAt(activeFloorWorkingDoc, p.x, p.y);
       if (roomHit && roomHit.id !== 'w.ocean') {
         if (!canEditFeatureKind(workingDoc, 'room')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_room', id: roomHit.id }), true);
@@ -1949,22 +1970,22 @@ export function UnifiedAtlasEditor({
     if (tool === 'select') {
       const additive = e.shiftKey;
       // Empty drag starts multi-select marquee (ATL2-C03).
-      // Hit probe must ignore hidden layers so marquee / under-hits stay reachable.
+      // Hit probe must ignore hidden layers and inactive floors so marquee / under-hits stay reachable.
       const thr = 12 / camRef.current.pixelsPerUnit;
       const layers = workingDoc.layers;
       const hitProbe =
-        (canHitFeature(layers, null, 'object') && pickObjectAt(workingDoc, p.x, p.y)) ||
-        (canHitFeature(layers, null, 'door') && pickDoorAt(workingDoc, p.x, p.y, thr)) ||
-        (canHitFeature(layers, null, 'wall') && pickWallAt(workingDoc, p.x, p.y, thr)) ||
-        (canHitFeature(layers, null, 'stroke') && pickStrokeAt(workingDoc, p.x, p.y, thr)) ||
-        (canHitFeature(layers, null, 'room') && pickRoomAt(workingDoc, p.x, p.y));
+        (canHitFeature(layers, null, 'object') && pickObjectAt(activeFloorWorkingDoc, p.x, p.y)) ||
+        (canHitFeature(layers, null, 'door') && pickDoorAt(activeFloorWorkingDoc, p.x, p.y, thr)) ||
+        (canHitFeature(layers, null, 'wall') && pickWallAt(activeFloorWorkingDoc, p.x, p.y, thr)) ||
+        (canHitFeature(layers, null, 'stroke') && pickStrokeAt(activeFloorWorkingDoc, p.x, p.y, thr)) ||
+        (canHitFeature(layers, null, 'room') && pickRoomAt(activeFloorWorkingDoc, p.x, p.y));
       if (!hitProbe && canEdit) {
         dragRef.current = { mode: 'marquee', start: { x: p.x, y: p.y } };
         setMarqueeLive({ x: p.x, y: p.y, w: 0, h: 0 });
         if (!additive) setSelectedIds([]);
         return;
       }
-      const hit = pickObjectAt(workingDoc, p.x, p.y);
+      const hit = pickObjectAt(activeFloorWorkingDoc, p.x, p.y);
       if (hit) {
         if (!canHitFeature(workingDoc.layers, workingDoc.layerLocks, 'object', { forEdit: true })) {
           return;
@@ -1985,8 +2006,8 @@ export function UnifiedAtlasEditor({
       }
       // Vertex first (explicit handle), then strokes over containing areas (Codex P1).
       const vtxThreshold = 14 / camRef.current.pixelsPerUnit;
-      for (let ri = workingDoc.rooms.length - 1; ri >= 0; ri -= 1) {
-        const room = workingDoc.rooms[ri];
+      for (let ri = activeFloorWorkingDoc.rooms.length - 1; ri >= 0; ri -= 1) {
+        const room = activeFloorWorkingDoc.rooms[ri];
         if (room.id === 'w.ocean' || !canEdit) continue;
         if (!canHitFeature(workingDoc.layers, workingDoc.layerLocks, 'room', { forEdit: true })) {
           break;
@@ -2002,7 +2023,7 @@ export function UnifiedAtlasEditor({
         }
       }
       const strokeHit = pickStrokeAt(
-        workingDoc,
+        activeFloorWorkingDoc,
         p.x,
         p.y,
         12 / camRef.current.pixelsPerUnit,
@@ -2032,7 +2053,12 @@ export function UnifiedAtlasEditor({
         }
         return;
       }
-      const doorHit = pickDoorAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const doorHit = pickDoorAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (
         doorHit &&
         canHitFeature(workingDoc.layers, workingDoc.layerLocks, 'door', { forEdit: true })
@@ -2040,7 +2066,12 @@ export function UnifiedAtlasEditor({
         selectFeature(doorHit.id, additive);
         return;
       }
-      const wallHit = pickWallAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const wallHit = pickWallAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (
         wallHit &&
         canEdit &&
@@ -2059,7 +2090,7 @@ export function UnifiedAtlasEditor({
         }
         return;
       }
-      const roomHit = pickRoomAt(workingDoc, p.x, p.y);
+      const roomHit = pickRoomAt(activeFloorWorkingDoc, p.x, p.y);
       if (
         roomHit &&
         roomHit.id !== 'w.ocean' &&
@@ -2130,7 +2161,7 @@ export function UnifiedAtlasEditor({
     if (tool === 'room' || tool === 'wall') {
       if (!canEditFeatureKind(workingDoc, tool === 'room' ? 'room' : 'wall')) return;
       const snapT = 12 / camRef.current.pixelsPerUnit;
-      const start = snapStructurePoint(workingDoc, [p.x, p.y], snapT);
+      const start = snapStructurePoint(activeFloorWorkingDoc, [p.x, p.y], snapT);
       dragRef.current = {
         mode: 'shape',
         start: { x: start[0], y: start[1] },
@@ -2196,10 +2227,10 @@ export function UnifiedAtlasEditor({
       return;
     }
     if (drag.mode === 'move_wall_endpoint') {
-      const wall = workingDoc.walls.find((w) => w.id === drag.id);
+      const wall = activeFloorWorkingDoc.walls.find((w) => w.id === drag.id);
       if (!wall) return;
       const snapped = snapStructurePoint(
-        workingDoc,
+        activeFloorWorkingDoc,
         [p.x, p.y],
         12 / camRef.current.pixelsPerUnit,
       );
@@ -2303,7 +2334,11 @@ export function UnifiedAtlasEditor({
       if (tool === 'select' && !marqueeArmedRef.current) {
         // Multi-select marquee (ATL2-C03) — not place-pin marquee.
         if (w > min && h > min) {
-          const hits = featuresInRect(workingDoc, { x, y, w, h }, workingDoc.layers);
+          const hits = featuresInRect(
+            activeFloorWorkingDoc,
+            { x, y, w, h },
+            activeFloorWorkingDoc.layers,
+          );
           setSelectedIds(hits.map((f) => f.id));
         }
         setMarqueeLive(null);
@@ -2368,8 +2403,8 @@ export function UnifiedAtlasEditor({
         }
       } else if (canEditFeatureKind(workingDoc, 'wall')) {
         if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > min) {
-          const a = snapStructurePoint(workingDoc, [drag.start.x, drag.start.y], snapT);
-          const b = snapStructurePoint(workingDoc, [p.x, p.y], snapT);
+          const a = snapStructurePoint(activeFloorWorkingDoc, [drag.start.x, drag.start.y], snapT);
+          const b = snapStructurePoint(activeFloorWorkingDoc, [p.x, p.y], snapT);
           commit(
             applyMapEdit(workingDoc, {
               op: 'add_wall',

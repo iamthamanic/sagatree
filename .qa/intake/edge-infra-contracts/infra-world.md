@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4ec37fba126775d668059fa25368ffec72af4cddee157f7f54409e4c03886c82`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1acdb6c6682b6cab90e5660f8ffa287b36cb1f262bbfaa2d01e9598219a65fde`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6913,8 +6913,8 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/index.ts` | `fcd1b9567d4da65d350672c0c226b3ec913d833b737945ee8a157ff37b9dd20f` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `3440965957e4212748d109f74ce202fa7a320840d5c9f1347b0457347c797b95` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `b7475ee15fa937def717132ebcf6ede24070677fb735369bbb17566027f93c61` |
-| `src/domains/world/atlas/settlement-forge-workflow.ts` | `91a52f9652860daed51ac3a7fdae788882ab631dad9bd469ee37fd4fc1467a7e` |
+| `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
+| `src/domains/world/atlas/settlement-forge-workflow.ts` | `a97ba9a5b2f51bd6f28cbe34faf96846939661c41d4002a88e43913757333465` |
 | `src/domains/world/atlas/settlement-generator.ts` | `1863c76e8fcf1a0b3274b91fd1fdb3b255cc38618e98d60e29b3161fd566f6e2` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `8a9be6a8078f9fdfb692546048848057c684f73fd05a985ddca6c0afa2a52c93` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |

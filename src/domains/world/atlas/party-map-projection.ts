@@ -78,10 +78,14 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     }
     filteredFloors = visibleFloors;
   }
-  const onSecretFloor = (row: Record<string, unknown>): boolean =>
-    typeof row.floorLevel === 'number' &&
-    Number.isFinite(row.floorLevel) &&
-    secretFloorLevels.has(Math.round(row.floorLevel));
+  const onSecretFloor = (row: Record<string, unknown>): boolean => {
+    if (secretFloorLevels.size === 0) return false;
+    const lvl =
+      typeof row.floorLevel === 'number' && Number.isFinite(row.floorLevel)
+        ? Math.round(row.floorLevel)
+        : 0;
+    return secretFloorLevels.has(lvl);
+  };
   const filterList = (key: string): unknown => {
     const list = doc[key];
     if (!Array.isArray(list)) return list;

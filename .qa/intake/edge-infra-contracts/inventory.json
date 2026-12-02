@@ -37864,11 +37864,11 @@
           },
           {
             "path": "src/domains/world/atlas/party-map-projection.ts",
-            "sha256": "b7475ee15fa937def717132ebcf6ede24070677fb735369bbb17566027f93c61"
+            "sha256": "8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3"
           },
           {
             "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
-            "sha256": "91a52f9652860daed51ac3a7fdae788882ab631dad9bd469ee37fd4fc1467a7e"
+            "sha256": "a97ba9a5b2f51bd6f28cbe34faf96846939661c41d4002a88e43913757333465"
           },
           {
             "path": "src/domains/world/atlas/settlement-generator.ts",
@@ -38128,7 +38128,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "4ec37fba126775d668059fa25368ffec72af4cddee157f7f54409e4c03886c82",
+      "sourceContractSha256": "1acdb6c6682b6cab90e5660f8ffa287b36cb1f262bbfaa2d01e9598219a65fde",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

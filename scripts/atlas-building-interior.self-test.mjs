@@ -137,6 +137,28 @@ const partyObjects = partyMetaServer.unifiedCanvas.objects;
 assert.ok(!partyRooms.some((r) => (r.floorLevel ?? 0) === -1), 'secret floor rooms stripped server-side');
 assert.ok(!partyObjects.some((o) => o.id === 'ug1-chest'), 'secret floor chest stripped server-side');
 
+// Secret ground floor (level 0) where entities omit `floorLevel` must strip EG entities too
+const secretGroundDoc = {
+  ...reparsed,
+  floors: (reparsed.floors ?? []).map((f) => (f.level === 0 ? { ...f, secret: true } : f)),
+  walls: [
+    { id: 'eg-wall-implicit', x1: 10, y1: 10, x2: 110, y2: 10, width: 6 },
+    ...reparsed.walls,
+  ],
+  doors: [
+    { id: 'eg-door-implicit', wallId: 'eg-wall-implicit', t: 0.5, width: 20 },
+    ...(reparsed.doors ?? []),
+  ],
+};
+const secretGroundMeta = atlas.mergeUnifiedCanvasIntoGeneratorMeta({}, secretGroundDoc);
+const partyGroundClient = atlas.redactPartyGeneratorMeta(secretGroundMeta);
+const partyGroundServer = serverProj.redactPartyGeneratorMeta(secretGroundMeta);
+assert.equal(partyGroundClient.unifiedCanvas.rooms.some((r) => (r.floorLevel ?? 0) === 0), false);
+assert.equal(partyGroundServer.unifiedCanvas.objects.some((o) => o.id === 'o.table'), false);
+assert.equal(partyGroundServer.unifiedCanvas.walls.some((w) => w.id === 'eg-wall-implicit'), false);
+assert.equal(partyGroundServer.unifiedCanvas.doors.some((d) => d.id === 'eg-door-implicit'), false);
+assert.equal(partyGroundServer.unifiedCanvas.objects.some((o) => o.id === 'og1-bed-west'), true);
+
 // 7) Static UI guard checks (#1314 & #1315)
 const editorSrc = readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8');
 const workstationSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8');
