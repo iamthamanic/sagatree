@@ -701,6 +701,7 @@ export function UnifiedAtlasEditor({
     [basemapTileLayer],
   );
   const basemapTileCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const basemapTileFailedAtRef = useRef<Map<string, number>>(new Map());
   const basemapTileInflightRef = useRef<Set<string>>(new Set());
   const [basemapTileEpoch, setBasemapTileEpoch] = useState(0);
   pinArmedRef.current = pinArmed;
@@ -739,6 +740,7 @@ export function UnifiedAtlasEditor({
 
   useEffect(() => {
     basemapTileCacheRef.current.clear();
+    basemapTileFailedAtRef.current.clear();
     basemapTileInflightRef.current.clear();
     setBasemapTileEpoch((n) => n + 1);
   }, [basemapTileSpec]);
@@ -1129,7 +1131,10 @@ export function UnifiedAtlasEditor({
           ? terraConaTileDrawOpacity(screenPx)
           : 0;
         const cache = basemapTileCacheRef.current;
+        const failedAtMap = basemapTileFailedAtRef.current;
         const inflight = basemapTileInflightRef.current;
+        const nowMs = Date.now();
+        const TERRA_CONA_TILE_RETRY_MS = 30_000;
         for (const tile of visible) {
           const ready = cache.get(tile.id);
           if (ready && ready.complete && ready.naturalWidth > 0) {
@@ -1141,6 +1146,11 @@ export function UnifiedAtlasEditor({
             }
             continue;
           }
+          const failedAt = failedAtMap.get(tile.id);
+          if (failedAt !== undefined) {
+            if (nowMs - failedAt < TERRA_CONA_TILE_RETRY_MS) continue;
+            failedAtMap.delete(tile.id);
+          }
           if (inflight.has(tile.id) || cache.has(tile.id)) continue;
           if (inflight.size >= TERRA_CONA_TILE_MAX_INFLIGHT) continue;
           inflight.add(tile.id);
@@ -1148,6 +1158,7 @@ export function UnifiedAtlasEditor({
           img.decoding = 'async';
           img.onload = () => {
             inflight.delete(tile.id);
+            failedAtMap.delete(tile.id);
             cache.set(tile.id, img);
             if (cache.size > TERRA_CONA_TILE_CACHE_MAX) {
               const drop = cache.keys().next().value;
@@ -1157,12 +1168,8 @@ export function UnifiedAtlasEditor({
           };
           img.onerror = () => {
             inflight.delete(tile.id);
-            // Negative-cache missing tiles so pan/zoom does not re-flood 404s, then pump queue.
-            cache.set(tile.id, img);
-            if (cache.size > TERRA_CONA_TILE_CACHE_MAX) {
-              const drop = cache.keys().next().value;
-              if (typeof drop === 'string') cache.delete(drop);
-            }
+            // TTL backoff on missing/transient tiles so later passes or newly linked packs retry.
+            failedAtMap.set(tile.id, Date.now());
             setBasemapTileEpoch((n) => n + 1);
           };
           img.src = tile.url;

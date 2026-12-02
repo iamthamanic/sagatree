@@ -293,10 +293,10 @@ function finalizeHeightfield(rawElev, riverStrokes, settlementCenters) {
           h = h * (1 - t * 0.55) + plateau * (t * 0.55);
         }
       }
-      // Kill square-world shelf: sink outer AABB rim under waterLevel for infinite ocean blend.
+      // Kill square-world shelf: sink only submerged outer AABB rim under waterLevel (preserve dry edge land).
       const edgeDist = Math.min(c, HF_COLS - 1 - c, r, HF_ROWS - 1 - r) * HF_CELL;
       const rim = 70;
-      if (edgeDist < rim) {
+      if (edgeDist < rim && h <= 0.05) {
         const et = Math.max(0, edgeDist / rim);
         const smoothEdge = et * et * (3 - 2 * et);
         h = -13 * (1 - smoothEdge) + h * smoothEdge;
@@ -447,7 +447,7 @@ for (const rt of routes) {
 }
 
 const provinces = data.pack.provinces || [];
-const CANVAS_REVISION = 10;
+const CANVAS_REVISION = 11;
 const TERRA_CONA_CANVAS = 'unified-canvas/terra-cona-world.json';
 const VLONVHEL_SETTLEMENT_CANVAS = 'unified-canvas/vlonvhel-settlement.json';
 const mapName = data.info.mapName || 'Terra Cona';

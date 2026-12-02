@@ -393,6 +393,61 @@ let passed = 0;
     'narrow single-cell island inside fine chunk prevents submersion culling',
   );
 
+  // Depth-2 continent sharing root heightfield at identity scale must NOT produce a duplicate overlay.
+  const dupGraph = new mm.AtlasThreeMultiMapGraph(
+    () => new THREE.MeshStandardMaterial({ color: 0x778866 }),
+    new THREE.ShaderMaterial({ uniforms: {} }),
+  );
+  const rootDocClone = {
+    ...bundle.rootDoc,
+    heightfield: rimHf,
+  };
+  const dupMaps = [
+    {
+      id: 'map:world',
+      parentAnchor: null,
+      status: 'ready',
+      isPortal: false,
+    },
+    {
+      id: 'map:continent',
+      parentAnchor: {
+        parentMapId: 'map:world',
+        centerX: 500,
+        centerY: 500,
+        extentX: 500,
+        extentY: 500,
+        rotationRad: 0,
+        metersPerUnit: 250,
+      },
+      status: 'ready',
+      isPortal: false,
+    },
+  ];
+  const dupSources = new Map([
+    ['map:world', { mapId: 'map:world', doc: rootDocClone, mapScale: 'world', look: 'outdoor', revisionKey: 'w1' }],
+    ['map:continent', { mapId: 'map:continent', doc: rootDocClone, mapScale: 'world', look: 'outdoor', revisionKey: 'c1' }],
+  ]);
+  const dupCam = atlas.createAtlasWorldCameraState({ focusWorld: { x: 500, y: 500, z: 0 }, span: 530 });
+  const dupPlan = atlas.buildAtlasWorldScenePlan({
+    maps: dupMaps,
+    camera: dupCam,
+    viewportPx: { width: 1280, height: 800 },
+  });
+  dupGraph.sync({
+    scenePlan: dupPlan,
+    sources: dupSources,
+    presetId: 'balanced',
+    hideRoofs: false,
+    viewSpan: 530,
+    camera: dupCam,
+    viewportPx: { width: 1280, height: 800 },
+  });
+  const dupSrc = dupGraph.worldTerrain.getSource();
+  assert.ok(dupSrc, 'dupGraph worldTerrain source exists');
+  assert.equal(dupSrc.overlays.length, 0, 'identity-scaled continent sharing root HF must not add duplicate overlay');
+  dupGraph.dispose();
+
   passed += 1;
 }
 

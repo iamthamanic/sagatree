@@ -474,6 +474,7 @@ export class AtlasThreeMultiMapGraph {
 
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
+    const rootHfKey = hfVersionKey(rootHf);
     /** Sibling regions: outdoor HFs whose origin sits outside the root AABB (synthetic / extra continents). */
     const siblingRegions: AtlasTerrainRegion[] = [];
     const siblingParts: string[] = [];
@@ -489,6 +490,15 @@ export class AtlasThreeMultiMapGraph {
       const src = sources.get(entry.mapId);
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
+      const hfKey = hfVersionKey(hf);
+      // Skip identity-scaled copies of the root world heightfield (e.g. map:continent sharing terra-cona-world).
+      if (
+        hfKey === rootHfKey &&
+        Math.abs(entry.worldTransform.scaleX - 1) < 1e-3 &&
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3
+      ) {
+        continue;
+      }
       const hfOutsideRoot =
         hf.originX > rootBounds.maxX + 1 ||
         hf.originZ > rootBounds.maxZ + 1 ||
@@ -498,10 +508,10 @@ export class AtlasThreeMultiMapGraph {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
           regionId,
-          revisionKey: hfVersionKey(hf),
+          revisionKey: hfKey,
           heightfield: hf,
         });
-        siblingParts.push(`${regionId}:${hfVersionKey(hf)}`);
+        siblingParts.push(`${regionId}:${hfKey}`);
         continue;
       }
       const verticalScale = Math.sqrt(

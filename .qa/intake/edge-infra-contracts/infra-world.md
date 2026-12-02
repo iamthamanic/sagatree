@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d0724e97911ed17e906092746c9558277454fd5bdd281cb55d55ccf5ea1920d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `dcad2ae8d0f6996ff1490385515558fb4a328d3434109a39c884e0031707365b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1762,6 +1762,7 @@ export class AtlasThreeMultiMapGraph {
 
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
+    const rootHfKey = hfVersionKey(rootHf);
     /** Sibling regions: outdoor HFs whose origin sits outside the root AABB (synthetic / extra continents). */
     const siblingRegions: AtlasTerrainRegion[] = [];
     const siblingParts: string[] = [];
@@ -1777,6 +1778,15 @@ export class AtlasThreeMultiMapGraph {
       const src = sources.get(entry.mapId);
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
+      const hfKey = hfVersionKey(hf);
+      // Skip identity-scaled copies of the root world heightfield (e.g. map:continent sharing terra-cona-world).
+      if (
+        hfKey === rootHfKey &&
+        Math.abs(entry.worldTransform.scaleX - 1) < 1e-3 &&
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3
+      ) {
+        continue;
+      }
       const hfOutsideRoot =
         hf.originX > rootBounds.maxX + 1 ||
         hf.originZ > rootBounds.maxZ + 1 ||
@@ -1786,10 +1796,10 @@ export class AtlasThreeMultiMapGraph {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
           regionId,
-          revisionKey: hfVersionKey(hf),
+          revisionKey: hfKey,
           heightfield: hf,
         });
-        siblingParts.push(`${regionId}:${hfVersionKey(hf)}`);
+        siblingParts.push(`${regionId}:${hfKey}`);
         continue;
       }
       const verticalScale = Math.sqrt(
@@ -6852,7 +6862,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `9e842c4680298fc1c6c6f51f37366a9050827d5143d4e24284072d46ac7fb8da` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `b189393106179118efe0ee01cc15866608b7998ec4e21979d8ae0926421b5b77` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `0cdacc431480b66e461499f918024e10f605b47105f85afd6d3b1bc45cf004e8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a68006408ac810e4d48f25236884fbd7c76fded7844e94a47ab267f6a7e16aa1` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |

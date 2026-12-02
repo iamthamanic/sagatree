@@ -7,7 +7,7 @@ export const AUENWELT_PACKAGE_ID = 'auenwelt.v1' as const;
 /** Package data version (crosswalk key). Do not bump solely for canvas art refreshes. */
 export const AUENWELT_DATA_VERSION = '1.0.0' as const;
 /** Bump when Terra Cona parent canvases / hierarchy must refresh existing installs. */
-export const AUENWELT_CANVAS_REVISION = 10 as const;
+export const AUENWELT_CANVAS_REVISION = 11 as const;
 /** Display world title — Terra Cona map (package id remains auenwelt.v1). */
 export const AUENWELT_WORLD_TITLE = 'Terra Cona' as const;
 export const AUENWELT_SAGA_TITLE = 'Terra Cona' as const;
