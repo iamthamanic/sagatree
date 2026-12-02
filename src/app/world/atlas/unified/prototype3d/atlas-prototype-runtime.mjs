@@ -1472,6 +1472,7 @@ varying vec3 vCol;varying vec2 vUV;varying float vFogDepth;varying vec3 vWorld;v
           break;
         }
         case'teppich':b.box(x,elev+u,z,80*u,2*u,48*u,'#854b42');break;
+        case'treppe':for(let s=0;s<6;s++){b.box(x,elev+(s*4.2+2.1)*u,z+(s-2.5)*9*u,34*u,4.2*u,10*u,'#a07c58');}break;
         default:b.box(x,elev+22*u,z,44*u,44*u,44*u,'#a07c58');
       }
     }

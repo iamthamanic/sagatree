@@ -131,6 +131,10 @@ export type AtlasNative3dEditorProps = {
   readonly toolsSlot?: ReactNode;
   /** Canonical UnifiedCanvasDoc driving the productive Three.js PBR Workstation (ADR-ST-11). */
   readonly doc?: UnifiedCanvasDoc | null;
+  readonly activeFloorLevel?: number | null;
+  readonly floors?: readonly { readonly level: number; readonly label: string }[];
+  readonly onChangeActiveFloorLevel?: (level: number | null) => void;
+  readonly onAddFloor?: () => void;
   readonly canUndo?: boolean;
   readonly canRedo?: boolean;
   readonly onUndo?: () => void;
@@ -428,6 +432,10 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onWebglMountError,
     toolsSlot = null,
     doc = null,
+    activeFloorLevel = null,
+    floors = [],
+    onChangeActiveFloorLevel,
+    onAddFloor,
     canUndo = false,
     canRedo = false,
     onUndo,
@@ -468,6 +476,10 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
       >
         <AtlasThreeWorkstation
           doc={doc}
+          activeFloorLevel={activeFloorLevel}
+          floors={floors}
+          onChangeActiveFloorLevel={onChangeActiveFloorLevel}
+          onAddFloor={onAddFloor}
           canEdit={canEdit}
           mapKey={mapKey}
           mapScale={mapScale}

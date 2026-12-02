@@ -10,6 +10,7 @@
 import {
   ATLAS_HEIGHTFIELD_FORMAT,
   ATLAS_HEIGHTFIELD_VERSION,
+  sampleHeightfield,
   type AtlasHeightfield,
 } from './atlas-heightfield';
 import {
@@ -32,7 +33,39 @@ export const VLONVHEL_SETTLEMENT_SEED_KEY = 'auenwelt.v1.place.burg.16' as const
 /** Indoor Herberge demo footprint — must stay fixed for building/room anchors. */
 export const VLONVHEL_HERBERGE_ANCHOR = { x: 328, y: 528 } as const;
 
-export type SettlementProfileId = 'vlonvhel';
+export type SettlementProfileId =
+  | 'vlonvhel'
+  | 'hamlet'
+  | 'village'
+  | 'town'
+  | 'city'
+  | 'port'
+  | 'fortress';
+
+export type SettlementBiomeKind =
+  | 'temperate'
+  | 'coastal'
+  | 'mountain'
+  | 'forest'
+  | 'arid'
+  | 'swamp';
+
+export type SettlementBounds = {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+};
+
+export const SETTLEMENT_PROFILE_IDS: readonly SettlementProfileId[] = [
+  'vlonvhel',
+  'hamlet',
+  'village',
+  'town',
+  'city',
+  'port',
+  'fortress',
+] as const;
 
 /**
  * Minimal prefab catalog (enabler lite for #1312): logical roles → existing stamp types.
@@ -93,7 +126,46 @@ export type SettlementGenerateParams = {
   /** When true (default for Vlonvhel), pin Herberge at VLONVHEL_HERBERGE_ANCHOR. */
   readonly preserveAnchors?: boolean;
   readonly includeHeightfield?: boolean;
+  /** Optional burg population tier driving parcel/building density (#1314). */
+  readonly population?: number;
+  /** Optional biome driving ground materials and vegetation (#1314). */
+  readonly biome?: SettlementBiomeKind;
+  /** Optional localized bounds inside 0..1000 map frame (defaults to town core). */
+  readonly bounds?: SettlementBounds;
+  /** Optional target heightfield used to avoid water/steep slopes during placement. */
+  readonly heightfield?: AtlasHeightfield | null;
 };
+
+export type SettlementInferInput = {
+  readonly seedKey?: string;
+  readonly population?: number;
+  readonly isPort?: boolean;
+  readonly isCapital?: boolean;
+  readonly isCitadel?: boolean;
+  readonly hasWalls?: boolean;
+};
+
+const ARCHETYPE_SET: ReadonlySet<string> = new Set(SETTLEMENT_PROFILE_IDS);
+const BIOME_SET: ReadonlySet<string> = new Set([
+  'temperate',
+  'coastal',
+  'mountain',
+  'forest',
+  'arid',
+  'swamp',
+]);
+
+/** Determine an appropriate settlement archetype from Azgaar / WorldNode attributes (#1314). */
+export function inferSettlementProfile(input: SettlementInferInput): SettlementProfileId {
+  if (input.seedKey === VLONVHEL_SETTLEMENT_SEED_KEY) return 'vlonvhel';
+  if (input.isCitadel || (input.hasWalls && (input.population ?? 0) < 2500)) return 'fortress';
+  if (input.isPort) return 'port';
+  const pop = Number.isFinite(input.population) ? Number(input.population) : 600;
+  if (input.isCapital || pop >= 6000) return 'city';
+  if (pop >= 1600) return 'town';
+  if (pop >= 250) return 'village';
+  return 'hamlet';
+}
 
 export type SettlementGenerateResult = {
   readonly valid: true;
@@ -154,12 +226,38 @@ export function normalizeSettlementGenerateParams(
 ): SettlementGenerateParams {
   const seedRaw = Number(params.seed);
   const seed = Number.isFinite(seedRaw) ? seedRaw >>> 0 : 0;
-  const profile: SettlementProfileId = params.profile === 'vlonvhel' ? 'vlonvhel' : 'vlonvhel';
+  const profile: SettlementProfileId = ARCHETYPE_SET.has(params.profile)
+    ? params.profile
+    : 'village';
+  const popRaw = Number(params.population);
+  const population =
+    Number.isFinite(popRaw) && popRaw > 0
+      ? Math.max(40, Math.min(80_000, Math.round(popRaw)))
+      : undefined;
+  const biome: SettlementBiomeKind =
+    params.biome && BIOME_SET.has(params.biome) ? params.biome : 'temperate';
+  const b = params.bounds;
+  const bounds: SettlementBounds | undefined =
+    b &&
+    [b.minX, b.minY, b.maxX, b.maxY].every(Number.isFinite) &&
+    b.maxX - b.minX >= 80 &&
+    b.maxY - b.minY >= 80
+      ? {
+          minX: round1(Math.max(40, Math.min(920, b.minX))),
+          minY: round1(Math.max(40, Math.min(920, b.minY))),
+          maxX: round1(Math.max(80, Math.min(960, b.maxX))),
+          maxY: round1(Math.max(80, Math.min(960, b.maxY))),
+        }
+      : undefined;
   return {
     seed,
     profile,
     preserveAnchors: params.preserveAnchors !== false,
     includeHeightfield: params.includeHeightfield !== false,
+    ...(population !== undefined ? { population } : {}),
+    biome,
+    ...(bounds ? { bounds } : {}),
+    ...(params.heightfield ? { heightfield: params.heightfield } : {}),
   };
 }
 
@@ -498,19 +596,290 @@ export function fingerprintSettlementLayout(result: {
 }
 
 /**
- * Generate a settlement exterior UnifiedCanvasDoc.
- * Currently only `profile: 'vlonvhel'` — other burgs stay empty stubs (UA-537 later).
+ * Procedural settlement archetype generator (#1314) for hamlet/village/town/city/port/fortress.
+ * Pipeline: Town Bounds -> Coherent Street Network -> Non-Overlapping Parcels -> Buildings -> Props/Veg.
+ */
+function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
+  rooms: UnifiedCanvasRoom[];
+  strokes: UnifiedCanvasStroke[];
+  objects: UnifiedCanvasObject[];
+  herbergeId: string | null;
+} {
+  const rng = mulberry32(params.seed ^ fnv1a(`archetype:${params.profile}`));
+  const bounds: SettlementBounds = params.bounds ?? { minX: 200, minY: 220, maxX: 780, maxY: 760 };
+  const cx = round1((bounds.minX + bounds.maxX) * 0.5);
+  const cy = round1((bounds.minY + bounds.maxY) * 0.5);
+  const halfW = Math.min(260, (bounds.maxX - bounds.minX) * 0.44);
+  const halfH = Math.min(240, (bounds.maxY - bounds.minY) * 0.44);
+  const biome = params.biome ?? 'temperate';
+  const hf = params.heightfield ?? null;
+
+  const isBuildablePoint = (x: number, y: number): boolean => {
+    if (!hf) return true;
+    const h = sampleHeightfield(hf, x, y);
+    if (h < hf.waterLevel + 0.15) return false;
+    const eps = Math.max(4, hf.cellSize * 0.5);
+    const slope =
+      Math.max(
+        Math.abs(sampleHeightfield(hf, x + eps, y) - sampleHeightfield(hf, x - eps, y)),
+        Math.abs(sampleHeightfield(hf, x, y + eps) - sampleHeightfield(hf, x, y - eps)),
+      ) /
+      (eps * 2);
+    return slope < 0.75;
+  };
+
+  const baseStreetMat: UnifiedCanvasMaterial =
+    params.profile === 'hamlet' || params.profile === 'village' ? 'erde' : 'pflaster';
+  const plazaMat: UnifiedCanvasMaterial =
+    params.profile === 'hamlet'
+      ? 'erde'
+      : params.profile === 'port'
+        ? 'holz'
+        : biome === 'arid'
+          ? 'sand'
+          : 'pflaster';
+
+  const bendA = round1((rng() - 0.5) * 28);
+  const bendB = round1((rng() - 0.5) * 24);
+  const strokes: UnifiedCanvasStroke[] = [
+    {
+      id: 'settle-street-main',
+      material: baseStreetMat,
+      width: params.profile === 'city' || params.profile === 'fortress' ? 14 : 10,
+      points: [
+        [round1(cx - halfW), round1(cy + bendA * 0.4)],
+        [round1(cx - halfW * 0.35), round1(cy - bendB * 0.3)],
+        [round1(cx + halfW * 0.35), round1(cy + bendB * 0.25)],
+        [round1(cx + halfW), round1(cy - bendA * 0.35)],
+      ],
+    },
+    {
+      id: 'settle-street-cross',
+      material: baseStreetMat,
+      width: params.profile === 'city' ? 10 : 7,
+      points: [
+        [round1(cx + bendB * 0.25), round1(cy - halfH)],
+        [cx, cy],
+        [round1(cx - bendA * 0.25), round1(cy + halfH)],
+      ],
+    },
+  ];
+
+  if (params.profile === 'city' || params.profile === 'town' || params.profile === 'fortress') {
+    const rX = round1(halfW * 0.72);
+    const rY = round1(halfH * 0.72);
+    strokes.push({
+      id: 'settle-street-ring',
+      material: params.profile === 'fortress' ? 'stein' : 'pflaster',
+      width: params.profile === 'fortress' ? 8 : 6,
+      points: [
+        [round1(cx - rX), round1(cy - rY * 0.45)],
+        [cx, round1(cy - rY)],
+        [round1(cx + rX), round1(cy - rY * 0.45)],
+        [round1(cx + rX), round1(cy + rY * 0.45)],
+        [cx, round1(cy + rY)],
+        [round1(cx - rX), round1(cy + rY * 0.45)],
+        [round1(cx - rX), round1(cy - rY * 0.45)],
+      ],
+    });
+  } else if (params.profile === 'port') {
+    const quayY = round1(cy + halfH * 0.78);
+    strokes.push({
+      id: 'settle-street-quay',
+      material: 'holz',
+      width: 12,
+      points: [
+        [round1(cx - halfW * 0.9), quayY],
+        [cx, round1(quayY - 4)],
+        [round1(cx + halfW * 0.9), quayY],
+      ],
+    });
+    strokes.push({
+      id: 'settle-water-harbor',
+      material: 'wasser',
+      width: 24,
+      points: [
+        [round1(cx - halfW), round1(quayY + 26)],
+        [cx, round1(quayY + 28)],
+        [round1(cx + halfW), round1(quayY + 24)],
+      ],
+    });
+  }
+
+  const targetBuildingCount =
+    params.profile === 'city'
+      ? 18
+      : params.profile === 'town'
+        ? 13
+        : params.profile === 'port'
+          ? 11
+          : params.profile === 'fortress'
+            ? 10
+            : params.profile === 'village'
+              ? 8
+              : 4;
+
+  const rooms: UnifiedCanvasRoom[] = [
+    {
+      id: 'settle-parcel-plaza',
+      material: plazaMat,
+      x: round1(cx - 58),
+      y: round1(cy - 44),
+      w: 116,
+      h: 88,
+    },
+  ];
+
+  const civicRoles: readonly SettlementPrefabId[] =
+    params.profile === 'fortress'
+      ? ['building.watch', 'building.hall', 'building.smith', 'building.watch', 'building.inn']
+      : params.profile === 'port'
+        ? ['building.market', 'building.inn', 'building.mill', 'building.watch', 'building.hall']
+        : params.profile === 'city'
+          ? ['building.hall', 'building.inn', 'building.market', 'building.chapel', 'building.smith', 'building.watch']
+          : ['building.inn', 'building.market', 'building.smith', 'building.chapel'];
+
+  const objects: UnifiedCanvasObject[] = [];
+  const placedBuildings: { x: number; y: number; r: number }[] = [];
+  let herbergeId: string | null = null;
+  const minBuildingClearance = 34;
+
+  // Candidate parcel slots arranged neatly along main + cross + ring axes
+  const slots: Array<{ dx: number; dy: number; mat: UnifiedCanvasMaterial }> = [];
+  const ringOffsets = [72, 132, 188];
+  for (const dist of ringOffsets) {
+    const step = Math.min(dist, Math.max(halfW, halfH) * 0.85);
+    const lanePairs: Array<[number, number, UnifiedCanvasMaterial]> = [
+      [-step, -48, 'gras'],
+      [step, -48, biome === 'arid' ? 'sand' : 'erde'],
+      [-step, 48, 'holz'],
+      [step, 48, 'gras'],
+      [-48, -step * 0.85, 'stein'],
+      [48, -step * 0.85, 'pflaster'],
+      [-48, step * 0.85, 'erde'],
+      [48, step * 0.85, 'gras'],
+    ];
+    for (const [dx, dy, mat] of lanePairs) {
+      slots.push({ dx, dy, mat });
+    }
+  }
+
+  let placedIdx = 0;
+  for (let i = 0; i < slots.length && placedIdx < targetBuildingCount; i += 1) {
+    const slot = slots[i]!;
+    const px = round1(cx + slot.dx + (rng() - 0.5) * 14);
+    const py = round1(cy + slot.dy + (rng() - 0.5) * 12);
+    if (
+      px < bounds.minX + 20 ||
+      px > bounds.maxX - 20 ||
+      py < bounds.minY + 20 ||
+      py > bounds.maxY - 20
+    ) {
+      continue;
+    }
+    if (!isBuildablePoint(px, py)) continue;
+    if (placedBuildings.some((b) => Math.hypot(b.x - px, b.y - py) < minBuildingClearance)) {
+      continue;
+    }
+
+    const prefabId: SettlementPrefabId =
+      placedIdx < civicRoles.length ? civicRoles[placedIdx]! : 'building.cottage';
+    const bldgId = `settle-bldg-${placedIdx + 1}`;
+    const obj = placePrefab(bldgId, prefabId, px, py, round2(0.92 + rng() * 0.16));
+    if (!obj) continue;
+    const rotatedObj: UnifiedCanvasObject = {
+      ...obj,
+      angle: round2((rng() - 0.5) * 0.45),
+    };
+    objects.push(rotatedObj);
+    placedBuildings.push({ x: px, y: py, r: minBuildingClearance });
+    if (prefabId === 'building.inn' && !herbergeId) {
+      herbergeId = bldgId;
+    }
+
+    if (placedIdx < 10) {
+      const pw = 56;
+      const ph = 46;
+      rooms.push({
+        id: `settle-parcel-${placedIdx + 1}`,
+        material: slot.mat,
+        x: round1(px - pw * 0.5),
+        y: round1(py - ph * 0.5),
+        w: pw,
+        h: ph,
+      });
+    }
+    placedIdx += 1;
+  }
+
+  // Roadside street lanterns & market props
+  const lampOffsets: Array<[number, number]> = [
+    [cx - 38, cy - 18],
+    [cx + 38, cy + 18],
+    [cx - 88, cy + 16],
+    [cx + 88, cy - 16],
+  ];
+  lampOffsets.forEach(([lx, ly], idx) => {
+    if (!isBuildablePoint(lx, ly)) return;
+    const lamp = placePrefab(`settle-prop-lamp-${idx + 1}`, 'prop.lamp', lx, ly, 1);
+    if (lamp) objects.push(lamp);
+  });
+
+  // Biome-sensitive exterior vegetation around perimeter
+  const vegPrefab: SettlementPrefabId =
+    biome === 'mountain'
+      ? 'veg.rock'
+      : biome === 'forest'
+        ? rng() > 0.35
+          ? 'veg.pine'
+          : 'veg.oak'
+        : biome === 'arid'
+          ? 'veg.rock'
+          : rng() > 0.5
+            ? 'veg.oak'
+            : 'veg.pine';
+  const vegTarget = params.profile === 'hamlet' ? 6 : 10;
+  let vegPlaced = 0;
+  for (let attempt = 0; attempt < 28 && vegPlaced < vegTarget; attempt += 1) {
+    const theta = (attempt / 28) * Math.PI * 2 + rng() * 0.25;
+    const dist = Math.min(halfW, halfH) * (0.76 + rng() * 0.28);
+    const vx = round1(cx + Math.cos(theta) * dist);
+    const vy = round1(cy + Math.sin(theta) * dist);
+    if (!isBuildablePoint(vx, vy)) continue;
+    if (placedBuildings.some((b) => Math.hypot(b.x - vx, b.y - vy) < 28)) continue;
+    const tree = placePrefab(
+      `settle-veg-${vegPlaced + 1}`,
+      attempt % 4 === 3 ? 'veg.rock' : vegPrefab,
+      vx,
+      vy,
+      round2(0.88 + rng() * 0.24),
+    );
+    if (tree) {
+      objects.push(tree);
+      vegPlaced += 1;
+    }
+  }
+
+  return { rooms, strokes, objects, herbergeId };
+}
+
+/**
+ * Generate a settlement exterior UnifiedCanvasDoc (#1314).
+ * Keeps Vlonvhel deterministic with exact canonical baseline (`c57cf580`),
+ * and generates archetype layouts for hamlet/village/town/city/port/fortress.
  */
 export function generateSettlementExterior(
   params: SettlementGenerateParams,
 ): SettlementGenerateResult {
   const norm = normalizeSettlementGenerateParams(params);
-  if (norm.profile !== 'vlonvhel') {
-    throw new Error(`settlement-generator: profile "${String(params.profile)}" not enabled`);
-  }
-
-  const layout = generateVlonvhelLayout(norm.seed, norm.preserveAnchors !== false);
-  const heightfield = norm.includeHeightfield !== false ? buildVlonvhelHeightfield() : null;
+  const layout =
+    norm.profile === 'vlonvhel'
+      ? generateVlonvhelLayout(norm.seed, norm.preserveAnchors !== false)
+      : generateArchetypeSettlementLayout(norm);
+  const heightfield =
+    norm.includeHeightfield === false
+      ? null
+      : norm.heightfield ?? (norm.profile === 'vlonvhel' ? buildVlonvhelHeightfield() : null);
   const fingerprint = fingerprintSettlementLayout({
     seed: norm.seed,
     profile: norm.profile,
@@ -533,7 +902,9 @@ export function generateSettlementExterior(
   };
 
   const buildingCount = layout.objects.filter((o) => o.type === 'haus' || o.type === 'turm').length;
-  const streetCount = layout.strokes.filter((s) => s.material === 'pflaster').length;
+  const streetCount = layout.strokes.filter(
+    (s) => s.material === 'pflaster' || s.material === 'erde' || s.material === 'holz' || s.material === 'stein',
+  ).length;
 
   return {
     valid: true,
@@ -547,8 +918,10 @@ export function generateSettlementExterior(
     fingerprint,
     doc,
     meta: {
-      // Keep `terra-cona-vlonvhel-settlement-v*` prefix — host provision gate matches it.
-      sourceTag: `terra-cona-vlonvhel-settlement-v3-${SETTLEMENT_GENERATOR_VERSION}`,
+      sourceTag:
+        norm.profile === 'vlonvhel'
+          ? `terra-cona-vlonvhel-settlement-v3-${SETTLEMENT_GENERATOR_VERSION}`
+          : `sagatree-settlement-${norm.profile}-${SETTLEMENT_GENERATOR_VERSION}`,
       buildingCount,
       parcelCount: layout.rooms.length,
       streetCount,

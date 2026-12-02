@@ -21,8 +21,11 @@ import {
   PaintBrush,
   Mountains,
   Path,
+  Plus,
   Polygon,
   Square,
+  Stack,
+  Stairs,
   Stamp,
   Wrench,
   type IconProps
@@ -97,7 +100,22 @@ import {
   wallPointAt,
   syncCanvasDocIntoWebglRuntime,
   syncWebglPropsIntoCanvasDoc,
+  addFloorToDoc,
+  buildHerbergeMultiFloorTemplate,
+  buildSettlementGeneratorMeta,
+  commitSettlementToDoc,
+  filterDocForActiveFloor,
+  generateSettlementExterior,
+  mergeSettlementPreviewIntoDoc,
+  resolveDocFloors,
+  settlementNeedsReforgeConfirm,
+  SETTLEMENT_PROFILE_IDS,
   type DungeonGeneratorMeta,
+  type SettlementBiomeKind,
+  type SettlementGenerateResult,
+  type SettlementGeneratorMeta,
+  type SettlementProfileId,
+  type UnifiedCanvasFloorDef,
   type UnifiedCanvasDoc,
   type UnifiedCanvasLayerId,
   type UnifiedCanvasMaterial,
@@ -201,6 +219,9 @@ export type UnifiedAtlasEditorProps = {
   /** Persisted generator_meta.dungeon for reforge guard. */
   readonly dungeonMeta?: DungeonGeneratorMeta | null;
   readonly onDungeonMetaChange?: (next: DungeonGeneratorMeta | null) => void;
+  /** Persisted generator_meta.settlement for #1314 selective reforge & seed defaults. */
+  readonly settlementMeta?: SettlementGeneratorMeta | null;
+  readonly onSettlementMetaChange?: (next: SettlementGeneratorMeta | null) => void;
   /**
    * Persist a world_place then return; editor adds the canvas stamp after success.
    * Omit for read-only / library preview without place API.
@@ -504,6 +525,22 @@ function drawStamp(
   } else if (type === 'teppich') {
     c.fillStyle = '#854b42';
     c.fillRect(-40, -24, 80, 48);
+  } else if (type === 'treppe') {
+    c.fillStyle = '#5c3c24';
+    c.fillRect(-24, -36, 48, 72);
+    c.fillStyle = '#b48356';
+    for (let i = 0; i < 6; i += 1) {
+      c.fillRect(-19, -31 + i * 11, 38, 7);
+    }
+    c.strokeStyle = '#fef3c7';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(0, 26);
+    c.lineTo(0, -24);
+    c.lineTo(-8, -14);
+    c.moveTo(0, -24);
+    c.lineTo(8, -14);
+    c.stroke();
   } else {
     c.fillStyle = '#77827f';
     c.beginPath();
@@ -525,6 +562,8 @@ export function UnifiedAtlasEditor({
   onDocChange: onDocChangeProp,
   dungeonMeta = null,
   onDungeonMetaChange,
+  settlementMeta = null,
+  onSettlementMetaChange,
   onCreatePlace,
   placeNav = [],
   webglNavTree = null,
@@ -664,6 +703,35 @@ export function UnifiedAtlasEditor({
   const dungeonPreviewRef = useRef(dungeonPreview);
   dungeonPreviewRef.current = dungeonPreview;
   const [dungeonError, setDungeonError] = useState<string | null>(null);
+  const [activeFloorLevel, setActiveFloorLevel] = useState<number | null>(null);
+  const [settlementProfile, setSettlementProfile] = useState<SettlementProfileId>(
+    () => settlementMeta?.profile ?? 'village',
+  );
+  const [settlementSeed, setSettlementSeed] = useState(() =>
+    String(settlementMeta?.seed ?? 1604),
+  );
+  const [settlementBiome, setSettlementBiome] = useState<SettlementBiomeKind>(
+    () => settlementMeta?.biome ?? 'temperate',
+  );
+  const [settlementPreview, setSettlementPreview] = useState<SettlementGenerateResult | null>(null);
+  const settlementPreviewRef = useRef(settlementPreview);
+  settlementPreviewRef.current = settlementPreview;
+  const [settlementError, setSettlementError] = useState<string | null>(null);
+  const [settlementSummaryDe, setSettlementSummaryDe] = useState<string | null>(null);
+  const [settlementSectionOpen, setSettlementSectionOpen] = useState(false);
+  useEffect(() => {
+    setActiveFloorLevel(null);
+    setSettlementPreview(null);
+    setSettlementError(null);
+    setSettlementSummaryDe(null);
+  }, [mapKey]);
+  useEffect(() => {
+    if (settlementMeta) {
+      setSettlementProfile(settlementMeta.profile);
+      setSettlementSeed(String(settlementMeta.seed));
+      if (settlementMeta.biome) setSettlementBiome(settlementMeta.biome);
+    }
+  }, [settlementMeta]);
   const [placeBusy, setPlaceBusy] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [toolsExpanded, setToolsExpanded] = useState(false);
@@ -768,11 +836,19 @@ export function UnifiedAtlasEditor({
     return { ...doc, objects: demoSeedObjects() };
   }, [doc]);
 
+  const docFloors = useMemo(() => resolveDocFloors(workingDoc), [workingDoc]);
+
   /** Preview overlay — non-canonical until Bestätigen. */
   const forgeDisplayDoc = useMemo(() => {
-    if (!dungeonPreview?.payload) return workingDoc;
-    return mergeDungeonPreviewIntoDoc(workingDoc, dungeonPreview.payload);
-  }, [workingDoc, dungeonPreview]);
+    let next = workingDoc;
+    if (dungeonPreview?.payload) {
+      next = mergeDungeonPreviewIntoDoc(next, dungeonPreview.payload);
+    }
+    if (settlementPreview) {
+      next = mergeSettlementPreviewIntoDoc(next, settlementPreview);
+    }
+    return next;
+  }, [workingDoc, dungeonPreview, settlementPreview]);
 
   /**
    * ATL2-E04: semantic LOD ∧ editor layers for both 2D paint and 3D controlledSeed
@@ -1025,7 +1101,10 @@ export function UnifiedAtlasEditor({
 
     const cam = camRef.current;
     const scale = cam.pixelsPerUnit;
-    const renderDoc = lodAwareDisplayDoc;
+    const renderDoc =
+      activeFloorLevel !== null
+        ? filterDocForActiveFloor(lodAwareDisplayDoc, activeFloorLevel, 'active-only')
+        : lodAwareDisplayDoc;
     const layers = renderDoc.layers;
     const isDemo = renderDoc.demoSeed !== false;
     // Touch tile epoch so loaded hi-res tiles re-paint after async Image.onload.
@@ -1713,7 +1792,17 @@ export function UnifiedAtlasEditor({
       commit(
         applyMapEdit(workingDoc, {
           op: 'add_object',
-          object: { id: uid(), type: stamp, x: p.x, y: p.y, size: stampSizeNow(), angle: 0 },
+          object: {
+            id: uid(),
+            type: stamp,
+            x: p.x,
+            y: p.y,
+            size: stampSizeNow(),
+            angle: 0,
+            ...(activeFloorLevel !== null && activeFloorLevel !== 0
+              ? { floorLevel: activeFloorLevel }
+              : {}),
+          },
         }),
         true,
       );
@@ -1734,6 +1823,9 @@ export function UnifiedAtlasEditor({
               wallId: wall.id,
               t,
               width: Math.max(brushWidth() * 0.35, 0.6),
+              ...(activeFloorLevel !== null && activeFloorLevel !== 0
+                ? { floorLevel: activeFloorLevel }
+                : {}),
             },
           }),
           true,
@@ -1825,7 +1917,11 @@ export function UnifiedAtlasEditor({
                 : 'Fläche ungültig — mindestens 3 Punkte mit Fläche nötig.',
             );
           } else {
-            commit(applyMapEdit(workingDoc, { op: 'add_room', room: built.room }), true);
+            const roomNext =
+              activeFloorLevel !== null && activeFloorLevel !== 0
+                ? { ...built.room, floorLevel: activeFloorLevel }
+                : built.room;
+            commit(applyMapEdit(workingDoc, { op: 'add_room', room: roomNext }), true);
             setAreaDraft([]);
             setAreaHint(null);
           }
@@ -2254,7 +2350,17 @@ export function UnifiedAtlasEditor({
             commit(
               applyMapEdit(workingDoc, {
                 op: 'add_room',
-                room: { id: uid(), x, y, w, h, material },
+                room: {
+                  id: uid(),
+                  x,
+                  y,
+                  w,
+                  h,
+                  material,
+                  ...(activeFloorLevel !== null && activeFloorLevel !== 0
+                    ? { floorLevel: activeFloorLevel }
+                    : {}),
+                },
               }),
               true,
             );
@@ -2274,6 +2380,9 @@ export function UnifiedAtlasEditor({
                 x2: b[0],
                 y2: b[1],
                 width: brushWidth() * 0.18,
+                ...(activeFloorLevel !== null && activeFloorLevel !== 0
+                  ? { floorLevel: activeFloorLevel }
+                  : {}),
               },
             }),
             true,
@@ -2400,7 +2509,11 @@ export function UnifiedAtlasEditor({
           );
           return;
         }
-        commit(applyMapEdit(docRef.current, { op: 'add_room', room: built.room }), true);
+        const roomNext =
+          activeFloorLevel !== null && activeFloorLevel !== 0
+            ? { ...built.room, floorLevel: activeFloorLevel }
+            : built.room;
+        commit(applyMapEdit(docRef.current, { op: 'add_room', room: roomNext }), true);
         setAreaDraft([]);
         setAreaHint(null);
         return;
@@ -2711,6 +2824,267 @@ export function UnifiedAtlasEditor({
       </div>
     ) : null;
 
+  const handleAddNextFloor = useCallback(() => {
+    if (!canEdit) return;
+    const current = workingDoc;
+    const levels = resolveDocFloors(current).map((f) => f.level);
+    const maxLevel = levels.length > 0 ? Math.max(...levels) : 0;
+    const nextLevel = maxLevel + 1;
+    const next =
+      nextLevel === 1 && mapScale === 'interior' && !current.rooms.some((r) => (r.floorLevel ?? 0) === 1)
+        ? buildHerbergeMultiFloorTemplate(current)
+        : addFloorToDoc(current, {
+            level: nextLevel,
+            clonePerimeterFromLevel: Math.max(0, maxLevel),
+            addStairFromLevel: Math.max(0, maxLevel),
+          });
+    commit(next, true);
+    setActiveFloorLevel(nextLevel);
+  }, [canEdit, commit, mapScale, workingDoc]);
+
+  const floorSwitcherPanel =
+    mapScale === 'interior' || docFloors.length > 1 ? (
+      <div className="space-y-2 rounded-md border border-border p-2" data-atlas-floor-switcher>
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-semibold">
+            <Stack className="size-3.5 text-primary" aria-hidden />
+            Stockwerke ({docFloors.length})
+          </span>
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 gap-1 px-2.5 text-xs hover:border-accent hover:text-accent"
+              data-atlas-floor-add
+              onClick={handleAddNextFloor}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Stockwerk
+            </Button>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Stockwerk wählen">
+          <button
+            type="button"
+            data-atlas-floor-btn="all"
+            aria-pressed={activeFloorLevel === null}
+            className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === null
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+              }`}
+            onClick={() => setActiveFloorLevel(null)}
+          >
+            Alle
+          </button>
+          {docFloors.map((fl) => (
+            <button
+              key={fl.level}
+              type="button"
+              data-atlas-floor-btn={String(fl.level)}
+              aria-pressed={activeFloorLevel === fl.level}
+              className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === fl.level
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                }`}
+              onClick={() => setActiveFloorLevel(fl.level)}
+            >
+              {fl.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : null;
+
+  const SETTLEMENT_PROFILE_LABELS: Readonly<Record<SettlementProfileId, string>> = {
+    vlonvhel: 'Vlonvhel (Hauptstadt)',
+    hamlet: 'Weiler (Hamlet)',
+    village: 'Dorf (Village)',
+    town: 'Kleinstadt (Town)',
+    city: 'Stadt (City)',
+    port: 'Hafenstadt (Port)',
+    fortress: 'Festung (Fortress)',
+  };
+
+  const SETTLEMENT_BIOME_LABELS: Readonly<Record<SettlementBiomeKind, string>> = {
+    temperate: 'Gemäßigt',
+    coastal: 'Küste',
+    mountain: 'Gebirge',
+    forest: 'Wald',
+    arid: 'Trocken / Steppe',
+    swamp: 'Moor / Sumpf',
+  };
+
+  const runSettlementPreview = useCallback(() => {
+    setSettlementError(null);
+    setSettlementSummaryDe(null);
+    const seedRaw = settlementSeed.trim();
+    if (!/^\d+$/.test(seedRaw)) {
+      setSettlementPreview(null);
+      setSettlementError('Ungültiger Seed — bitte nur Ziffern eingeben.');
+      return;
+    }
+    const seedNum = Number.parseInt(seedRaw, 10);
+    if (!Number.isFinite(seedNum)) {
+      setSettlementPreview(null);
+      setSettlementError('Ungültiger Seed.');
+      return;
+    }
+    const result = generateSettlementExterior({
+      seed: seedNum,
+      profile: settlementProfile,
+      biome: settlementBiome,
+      heightfield: workingDoc.heightfield ?? null,
+    });
+    setSettlementPreview(result);
+  }, [settlementBiome, settlementProfile, settlementSeed, workingDoc.heightfield]);
+
+  const cancelSettlementPreview = useCallback(() => {
+    setSettlementPreview(null);
+    setSettlementError(null);
+  }, []);
+
+  const commitSettlementPreview = useCallback(() => {
+    if (!settlementPreview) return;
+    const baseline =
+      settlementMeta
+        ? generateSettlementExterior({
+            seed: settlementMeta.seed,
+            profile: settlementMeta.profile,
+            biome: settlementMeta.biome ?? 'temperate',
+            includeHeightfield: false,
+          })
+        : null;
+    const outcome = commitSettlementToDoc(workingDoc, settlementPreview, {
+      replaceGenerated: true,
+      baseline,
+      protectedIds: new Set(settlementMeta?.lockedIds ?? []),
+    });
+    const nextMeta = buildSettlementGeneratorMeta(settlementPreview, true, {
+      biome: settlementBiome,
+      manualDirty: outcome.preservedIds.length > 0,
+      lockedIds: outcome.preservedIds,
+    });
+    onSettlementMetaChange?.(nextMeta);
+    pushHistory(docRef.current);
+    onDocChange(outcome.doc);
+    setSettlementPreview(null);
+    setSettlementError(null);
+    setSettlementSummaryDe(
+      outcome.preservedIds.length > 0
+        ? `Übernommen (${outcome.addedCount} neu, ${outcome.preservedIds.length} manuelle Edits geschützt).`
+        : `Siedlung übernommen (${settlementPreview.meta.buildingCount} Gebäude).`,
+    );
+  }, [
+    onDocChange,
+    onSettlementMetaChange,
+    pushHistory,
+    settlementBiome,
+    settlementMeta,
+    settlementPreview,
+    workingDoc,
+  ]);
+
+  const settlementForgePanel =
+    canEdit && mapScale === 'settlement' ? (
+      <div className="space-y-2 rounded-md border border-border p-2" data-atlas-settlement-forge>
+        <p className="flex items-center gap-1.5 text-xs font-semibold">
+          <Stairs className="size-3.5 text-primary" aria-hidden />
+          Siedlungs-Generator
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          Straßen → Parzellen → Gebäude (deterministisch; manuelle Edits bleiben beim Reforge erhalten).
+        </p>
+        <Label htmlFor="atlas-settlement-profile">Siedlungstyp</Label>
+        <select
+          id="atlas-settlement-profile"
+          data-atlas-settlement-profile
+          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm"
+          value={settlementProfile}
+          onChange={(e) => setSettlementProfile(e.target.value as SettlementProfileId)}
+        >
+          {SETTLEMENT_PROFILE_IDS.map((id) => (
+            <option key={id} value={id}>
+              {SETTLEMENT_PROFILE_LABELS[id]}
+            </option>
+          ))}
+        </select>
+        <Label htmlFor="atlas-settlement-biome">Biom</Label>
+        <select
+          id="atlas-settlement-biome"
+          data-atlas-settlement-biome
+          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm"
+          value={settlementBiome}
+          onChange={(e) => setSettlementBiome(e.target.value as SettlementBiomeKind)}
+        >
+          {(Object.keys(SETTLEMENT_BIOME_LABELS) as SettlementBiomeKind[]).map((key) => (
+            <option key={key} value={key}>
+              {SETTLEMENT_BIOME_LABELS[key]}
+            </option>
+          ))}
+        </select>
+        <Label htmlFor="atlas-settlement-seed">Seed</Label>
+        <Input
+          id="atlas-settlement-seed"
+          data-atlas-settlement-seed
+          className="min-h-11"
+          value={settlementSeed}
+          onChange={(e) => setSettlementSeed(e.target.value)}
+        />
+        {settlementNeedsReforgeConfirm(settlementMeta) ? (
+          <p className="text-[11px] text-amber-600 dark:text-amber-400" data-atlas-settlement-dirty>
+            Generierte Siedlung aktiv — Reforge schützt manuell verschobene/eigene Objekte.
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full hover:border-accent hover:text-accent"
+          data-atlas-settlement-generate
+          onClick={runSettlementPreview}
+        >
+          Vorschau erzeugen
+        </Button>
+        {settlementError ? (
+          <p className="text-xs text-destructive" role="alert" data-atlas-settlement-error>
+            {settlementError}
+          </p>
+        ) : null}
+        {settlementSummaryDe ? (
+          <p className="text-xs text-primary" role="status" data-atlas-settlement-summary>
+            {settlementSummaryDe}
+          </p>
+        ) : null}
+        {settlementPreview ? (
+          <>
+            <p className="text-xs text-muted-foreground" data-atlas-settlement-preview-stats>
+              Vorschau · {settlementPreview.meta.buildingCount} Gebäude ·{' '}
+              {settlementPreview.meta.streetCount} Straßen · FP {settlementPreview.fingerprint}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                className="min-h-11 w-full"
+                data-atlas-settlement-commit
+                onClick={commitSettlementPreview}
+              >
+                Übernehmen / Reforge
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 w-full"
+                data-atlas-settlement-cancel
+                onClick={cancelSettlementPreview}
+              >
+                Abbrechen
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </div>
+    ) : null;
+
   /** Always re-project from display doc so 2D deletes + forge preview survive 3D remount. */
   const controlledSeed = useMemo(
     () =>
@@ -2723,15 +3097,18 @@ export function UnifiedAtlasEditor({
 
   /** Remount 3D when preview appears/clears so seedState (forge overlay) is applied. */
   const forge3dMapKey = useMemo(() => {
+    if (settlementPreview) {
+      return `${mapKey}:settle-preview:${settlementPreview.fingerprint}`;
+    }
     if (!dungeonPreview?.payload) return mapKey;
     const gen = dungeonPreview.generate;
     return `${mapKey}:forge-preview:${gen.seed}:${dungeonPreview.payload.rooms.length}:${dungeonPreview.raster.doorwayCount}`;
-  }, [mapKey, dungeonPreview]);
+  }, [mapKey, dungeonPreview, settlementPreview]);
 
   const handleWebglPersist = useCallback(
     (state: WebglRuntimeState) => {
       // Preview is non-canonical — never persist forge overlay into the map SoT.
-      if (dungeonPreviewRef.current?.payload) return;
+      if (dungeonPreviewRef.current?.payload || settlementPreviewRef.current) return;
       const parsed = parseWebglRuntimeState(state);
       if (!parsed) return;
       webglRuntimeRef.current = parsed;
@@ -2855,13 +3232,15 @@ export function UnifiedAtlasEditor({
             </div>
           </div>
         ) : null}
-        {dungeonPreview?.payload ? (
+        {dungeonPreview?.payload || settlementPreview ? (
           <p
             className="pointer-events-none absolute left-1/2 top-16 z-[3] -translate-x-1/2 rounded-md border border-primary/50 bg-card/95 px-3 py-1 text-xs font-semibold text-primary shadow"
             data-atlas-dungeon-preview-badge
             role="status"
           >
-            Dungeon-Vorschau (nicht gespeichert)
+            {settlementPreview
+              ? `Siedlungs-Vorschau · ${settlementPreview.meta.buildingCount} Gebäude (nicht gespeichert)`
+              : 'Dungeon-Vorschau (nicht gespeichert)'}
           </p>
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
@@ -2889,8 +3268,16 @@ export function UnifiedAtlasEditor({
               mapKey={forge3dMapKey}
               controlled
               seedState={controlledSeed}
-              onPersist={canEdit && !dungeonPreview?.payload ? handleWebglPersist : undefined}
+              onPersist={
+                canEdit && !dungeonPreview?.payload && !settlementPreview
+                  ? handleWebglPersist
+                  : undefined
+              }
               doc={lodAwareDisplayDoc}
+              activeFloorLevel={activeFloorLevel}
+              floors={docFloors}
+              onChangeActiveFloorLevel={setActiveFloorLevel}
+              onAddFloor={canEdit ? handleAddNextFloor : undefined}
               canUndo={canAtlasUndo(editHistory)}
               canRedo={canAtlasRedo(editHistory)}
               onUndo={undo}
@@ -2936,7 +3323,23 @@ export function UnifiedAtlasEditor({
               onNavReparent={canEdit ? onWebglNavReparent : undefined}
               onWebglMountError={onWebglMountError}
               toolsSlot={canEdit ? (
-                <div className="mt-3 border-t border-border pt-3" data-atlas-dungeon-forge-3d>
+                <div className="mt-3 space-y-3 border-t border-border pt-3" data-atlas-dungeon-forge-3d>
+                  {settlementForgePanel ? (
+                    <details
+                      className="group"
+                      open={settlementSectionOpen || Boolean(settlementPreview)}
+                      onToggle={(e) => setSettlementSectionOpen(e.currentTarget.open)}
+                    >
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md px-2 text-xs font-semibold text-foreground hover:bg-muted">
+                        <span>Siedlungs-Generator</span>
+                        <CaretDown
+                          className="size-3.5 text-muted-foreground transition-transform group-open:rotate-180"
+                          aria-hidden
+                        />
+                      </summary>
+                      <div className="pt-2">{settlementForgePanel}</div>
+                    </details>
+                  ) : null}
                   <details
                     className="group"
                     open={mapScale === 'interior' || Boolean(dungeonPreview)}
@@ -3631,6 +4034,8 @@ export function UnifiedAtlasEditor({
               </Button>
             ) : null}
           </div>
+          {floorSwitcherPanel}
+          {settlementForgePanel}
           {dungeonForgePanel}
           <p className="text-xs font-semibold">Textur</p>
           <div className="grid grid-cols-3 gap-1">

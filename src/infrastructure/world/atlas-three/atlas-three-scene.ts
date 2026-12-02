@@ -964,6 +964,25 @@ function emitCanonicalProp(
     case 'teppich':
       localBox('fabric-crimson', 0, 0.9 * u, 0, 84 * u, 1.6 * u, 52 * u);
       break;
+    case 'treppe': {
+      // Multi-floor wooden staircase with stepped treads, stringer rails & top landing (#1315)
+      const steps = 8;
+      const stairW = 36 * u;
+      const runLen = 68 * u;
+      const riseTotal = 32 * u;
+      const treadH = riseTotal / steps;
+      const treadD = runLen / steps;
+      for (let si = 0; si < steps; si += 1) {
+        const sy = (si + 0.5) * treadH;
+        const sz = -runLen * 0.5 + (si + 0.5) * treadD;
+        localBox('wood', 0, sy, sz, stairW, treadH * 0.95, treadD * 1.06);
+      }
+      for (const side of [-1, 1]) {
+        localBox('wood-dark', side * (stairW * 0.5 + 1.5 * u), riseTotal * 0.5, 0, 3 * u, riseTotal * 0.35, runLen * 1.04);
+      }
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: 40 * u });
+      break;
+    }
     case 'lampe': {
       localBox('wood-dark', 0, 20 * u, 0, 6 * u, 40 * u, 6 * u);
       localGeo('flame', new THREE.OctahedronGeometry(5 * u, 0), 0, 44 * u, 0);
@@ -1001,6 +1020,8 @@ export type BuildAtlasThreeSceneOptions = {
   /** Play / explore mode: hide path/border wire ribbons (keep water). */
   readonly hideRoads?: boolean;
   readonly warmWindows?: boolean;
+  /** Active cutaway story ceiling (#1315): null = show all stories; integer = cut above level. */
+  readonly activeFloorLevel?: number | null;
   /**
    * Phase 1.3: When present (Multi-Map outdoor maps), this map renders ONLY overlays
    * (borders, roads, rivers, plazas, buildings, props) sampled onto the single shared
@@ -1078,9 +1099,15 @@ export function buildAtlasThreeScenePlan(
   // by AtlasThreeRuntime (camera-following 28k×28k plane + sky dome + FogExp2) so zero
   // rectangular edges ever appear when zooming out!
 
+  const maxFloorLevel =
+    typeof opts.activeFloorLevel === 'number' && Number.isFinite(opts.activeFloorLevel)
+      ? Math.round(opts.activeFloorLevel)
+      : null;
+  const floorVisible = (lvl: number): boolean => maxFloorLevel === null || lvl <= maxFloorLevel;
+
   const rooms = plan.primitives.filter(
     (q): q is Extract<AtlasProductGeometryPrimitive, { kind: 'area' | 'room' }> =>
-      q.kind === 'area' || q.kind === 'room',
+      (q.kind === 'area' || q.kind === 'room') && floorVisible(q.floorLevel),
   );
   const dyR = Math.min(0.075, 0.3 / Math.max(1, rooms.length));
   const roomMaterial = new Map(doc.rooms.map((r) => [r.id, r.material] as const));
@@ -1104,13 +1131,14 @@ export function buildAtlasThreeScenePlan(
     }
     const cx = rm.points.reduce((a, p) => a + p[0], 0) / Math.max(1, rm.points.length);
     const cz = rm.points.reduce((a, p) => a + p[1], 0) / Math.max(1, rm.points.length);
-    const y =
+    const baseY =
       terrainDrivenElevation && keepOverlaySurface
         ? sampleGroundY(cx, cz, 4.5) +
         (sharedTerrain
           ? (0.04 + i * 0.004) / Math.max(1e-4, sharedTerrain.verticalScale)
           : 0.38 + i * dyR)
         : -0.45 + i * dyR;
+    const y = baseY + rm.floorElevationY;
     const surface: AtlasThreeSurfaceKey | 'water' = atlasThreeFloorSurface(matName, opts.mapScale);
     const b = surface === 'water' ? water : get(surface);
     for (const [ia, ib, ic] of rm.triangles) {
@@ -1124,6 +1152,15 @@ export function buildAtlasThreeScenePlan(
       const n = new THREE.Vector3().subVectors(vb, va).cross(new THREE.Vector3().subVectors(vc, va));
       if (n.y >= 0) b.tri(va, vb, vc, rm.id, up);
       else b.tri(va, vc, vb, rm.id, up);
+      if (rm.floorLevel > 0 && surface !== 'water') {
+        const slabY = y - 1.4;
+        const ua = new THREE.Vector3(a[0], slabY, a[1]);
+        const ub = new THREE.Vector3(c[0], slabY, c[1]);
+        const uc = new THREE.Vector3(d[0], slabY, d[1]);
+        const down = new THREE.Vector3(0, -1, 0);
+        if (n.y >= 0) get('wood-dark').tri(ua, uc, ub, rm.id, down);
+        else get('wood-dark').tri(ua, ub, uc, rm.id, down);
+      }
     }
 
     // V7/V8 Dornhain touch: stone village fountain, glowing corner lanterns, striped market stall & fences on plazas!
@@ -1182,8 +1219,8 @@ export function buildAtlasThreeScenePlan(
       }
     }
 
-    // Dungeon-Alchemist Interior Dressing: transform bare wooden/stone rooms into rich cozy taverns!
-    if (opts.mapScale === 'interior' && opts.presetId !== 'lite') {
+    // Dungeon-Alchemist Interior Dressing: transform bare wooden/stone ground-floor rooms into rich cozy taverns!
+    if (opts.mapScale === 'interior' && opts.presetId !== 'lite' && rm.floorLevel === 0) {
       const minX = Math.min(...rm.points.map((p) => p[0]));
       const maxX = Math.max(...rm.points.map((p) => p[0]));
       const minZ = Math.min(...rm.points.map((p) => p[1]));
@@ -1378,18 +1415,20 @@ export function buildAtlasThreeScenePlan(
     });
   }
 
-  const wallH = opts.mapScale === 'interior' ? 24 : opts.mapScale === 'settlement' ? 9 : 4;
+  const defaultWallH = opts.mapScale === 'interior' ? 24 : opts.mapScale === 'settlement' ? 9 : 4;
   const doorsByWall = new Map<string, Extract<AtlasProductGeometryPrimitive, { kind: 'door' }>[]>();
   for (const q of plan.primitives) {
-    if (q.kind !== 'door') continue;
+    if (q.kind !== 'door' || !floorVisible(q.floorLevel)) continue;
     const list = doorsByWall.get(q.wallId) ?? [];
     list.push(q);
     doorsByWall.set(q.wallId, list);
   }
   const wallKey: AtlasThreeSurfaceKey = opts.look === 'indoor' ? 'wall-indoor' : 'wall';
   for (const q of plan.primitives) {
-    if (q.kind !== 'wall') continue;
+    if (q.kind !== 'wall' || !floorVisible(q.floorLevel)) continue;
     ids.add(q.id);
+    const wallH = typeof q.height === 'number' && q.height > 0 ? q.height : defaultWallH;
+    const wallBaseY = -0.42 + q.floorElevationY;
     const dx = q.end[0] - q.start[0];
     const dz = q.end[1] - q.start[1];
     const length = Math.hypot(dx, dz);
@@ -1406,39 +1445,66 @@ export function buildAtlasThreeScenePlan(
       const half = Math.min(0.45, Math.max(0.2, dr.width) / (2 * length));
       const a = Math.max(cursor, dr.t - half);
       const b = Math.min(1, dr.t + half);
-      if (a - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(a), thick, -0.42, wallH, q.id);
-      const doorH = wallH * 0.72;
-      const lintelH = wallH - doorH;
-      if (lintelH > 0.2) wallBox(get(wallKey), pt(a), pt(b), thick, -0.42 + doorH, lintelH, q.id);
+      if (a - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(a), thick, wallBaseY, wallH, q.id);
       const rot = Math.atan2(-dz, dx);
       const jambW = Math.max(0.25, thick * 0.45);
-      for (const endT of [a, b]) {
-        const [jx, jz] = pt(endT);
+      const [mx, mz] = pt((a + b) / 2);
+      const spanW = Math.max(0.2, (b - a) * length);
+
+      if (dr.openingKind === 'window') {
+        const sillH = wallH * 0.34;
+        const winTop = wallH * 0.78;
+        const lintelH = wallH - winTop;
+        wallBox(get(wallKey), pt(a), pt(b), thick, wallBaseY, sillH, q.id);
+        if (lintelH > 0.2) wallBox(get(wallKey), pt(a), pt(b), thick, wallBaseY + winTop, lintelH, q.id);
+        const winH = winTop - sillH;
+        const winCenterY = wallBaseY + sillH + winH * 0.5;
+        get(opts.warmWindows ? 'window-warm' : 'window').geometry(
+          UNIT_BOX,
+          composeMatrix(mx, winCenterY, mz, spanW, winH * 0.88, Math.max(0.2, thick * 0.28), rot),
+          dr.id,
+        );
+        get('wood-dark').geometry(
+          UNIT_BOX,
+          composeMatrix(mx, winCenterY, mz, jambW, winH, thick * 1.15, rot),
+          dr.id,
+        );
+        get('wood-dark').geometry(
+          UNIT_BOX,
+          composeMatrix(mx, wallBaseY + sillH, mz, spanW + jambW, jambW, thick * 1.24, rot),
+          dr.id,
+        );
+      } else {
+        const doorH = dr.openingKind === 'arch' ? wallH * 0.84 : wallH * 0.72;
+        const lintelH = wallH - doorH;
+        if (lintelH > 0.2) wallBox(get(wallKey), pt(a), pt(b), thick, wallBaseY + doorH, lintelH, q.id);
+        for (const endT of [a, b]) {
+          const [jx, jz] = pt(endT);
+          doorInstances.matrices.push(
+            composeMatrix(jx, wallBaseY + doorH / 2, jz, jambW, doorH, thick * 1.18, rot),
+          );
+          doorInstances.ids.push(dr.id);
+        }
         doorInstances.matrices.push(
-          composeMatrix(jx, -0.42 + doorH / 2, jz, jambW, doorH, thick * 1.18, rot),
+          composeMatrix(mx, wallBaseY + doorH, mz, spanW, jambW, thick * 1.2, rot),
         );
         doorInstances.ids.push(dr.id);
       }
-      const [mx, mz] = pt((a + b) / 2);
-      doorInstances.matrices.push(
-        composeMatrix(mx, -0.42 + doorH, mz, Math.max(0.2, (b - a) * length), jambW, thick * 1.2, rot),
-      );
-      doorInstances.ids.push(dr.id);
       cursor = Math.max(cursor, b);
     }
-    if (1 - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(1), thick, -0.42, wallH, q.id);
+    if (1 - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(1), thick, wallBaseY, wallH, q.id);
 
     // Architectural interior detailing: oak wainscoting baseboard, beveled capstone & corner timber pilasters!
     if (opts.mapScale === 'interior' && opts.presetId !== 'lite') {
       const capKey: AtlasThreeSurfaceKey = doc.rooms.some((r) => r.material === 'holz') ? 'wood-dark' : 'rock';
-      wallBox(get(capKey), q.start, q.end, thick * 1.24, -0.42 + wallH, 1.8, '__wall-cap');
-      wallBox(get(capKey), q.start, q.end, thick * 1.22, -0.42, 4.2, '__wall-base');
+      wallBox(get(capKey), q.start, q.end, thick * 1.24, wallBaseY + wallH, 1.8, '__wall-cap');
+      wallBox(get(capKey), q.start, q.end, thick * 1.22, wallBaseY, 4.2, '__wall-base');
       const postCount = Math.max(2, Math.round(length / 95) + 1);
       for (let pi = 0; pi < postCount; pi += 1) {
         const [px, pz] = pt(pi / Math.max(1, postCount - 1));
         get(capKey).geometry(
           UNIT_BOX,
-          composeMatrix(px, -0.42 + wallH * 0.5, pz, thick * 1.45, wallH + 2.4, thick * 1.45),
+          composeMatrix(px, wallBaseY + wallH * 0.5, pz, thick * 1.45, wallH + 2.4, thick * 1.45),
           '__wall-pilaster',
         );
       }
@@ -1454,6 +1520,7 @@ export function buildAtlasThreeScenePlan(
   if (showCanonicalObjects) {
     for (const q of plan.primitives) {
       if (q.kind !== 'prop' && q.kind !== 'building_footprint') continue;
+      if (!floorVisible(q.floorLevel)) continue;
       if (sharedTerrain && opts.mapScale === 'world') {
         const [wx, wz] = sharedTerrain.mapToWorld(q.x, q.y);
         const worldElev = sharedTerrain.sampleElevationWorld(wx, wz);
@@ -1461,7 +1528,7 @@ export function buildAtlasThreeScenePlan(
         if (worldElev < sharedTerrain.waterLevel - 0.6) continue;
       }
       ids.add(q.id);
-      const groundElevation = sampleGroundY(q.x, q.y, -0.35);
+      const groundElevation = sampleGroundY(q.x, q.y, -0.35) + q.floorElevationY;
       if (sharedTerrain && opts.mapScale === 'world') {
         emitMacroLandmarkMarker(get, q, { groundElevation });
       } else {

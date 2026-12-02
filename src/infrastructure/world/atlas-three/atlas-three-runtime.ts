@@ -510,6 +510,7 @@ export class AtlasThreeRuntime {
   private seed = 'dornhain.unified.v4';
   private hideRoofs = false;
   private hideRoads = false;
+  private activeFloorLevel: number | null = null;
   private lightingMode: AtlasThreeLightingMode = 'day';
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
@@ -844,6 +845,7 @@ export class AtlasThreeRuntime {
     readonly pins: readonly AtlasMapPin[];
     readonly selectedId: string | null;
     readonly gizmoVisible: boolean;
+    readonly activeFloorLevel?: number | null;
   }): void {
     const docChanged = this.doc !== input.doc;
     const scaleChanged = this.mapScale !== input.mapScale;
@@ -852,6 +854,8 @@ export class AtlasThreeRuntime {
     const roofChanged = this.hideRoofs !== input.hideRoofs;
     const nextHideRoads = Boolean(input.hideRoads);
     const roadsChanged = this.hideRoads !== nextHideRoads;
+    const nextFloorLevel = input.activeFloorLevel === undefined ? this.activeFloorLevel : input.activeFloorLevel;
+    const floorChanged = this.activeFloorLevel !== nextFloorLevel;
     const lightChanged = this.lightingMode !== input.lightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
@@ -861,6 +865,7 @@ export class AtlasThreeRuntime {
     this.seed = input.seed;
     this.hideRoofs = input.hideRoofs;
     this.hideRoads = nextHideRoads;
+    this.activeFloorLevel = nextFloorLevel;
     this.lightingMode = input.lightingMode;
     this.styleMode = nextStyle;
     this.showGrid = Boolean(input.showGrid);
@@ -882,12 +887,22 @@ export class AtlasThreeRuntime {
       seedChanged ||
       roofChanged ||
       roadsChanged ||
+      floorChanged ||
       lightChanged
     ) {
       this.docRevision += 1;
       this.sceneKey = '';
     }
     this.updateSelectionGizmo();
+  }
+
+  setActiveFloorLevel(level: number | null): void {
+    const normalized = level === null ? null : Math.round(level);
+    if (this.activeFloorLevel === normalized) return;
+    this.activeFloorLevel = normalized;
+    this.docRevision += 1;
+    this.sceneKey = '';
+    this.renderDirty = true;
   }
 
   private applyStyleToMaterials(): void {
@@ -1636,6 +1651,7 @@ export class AtlasThreeRuntime {
         dtSec,
         // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).
         suspendWorldTerrain: indoorFocus,
+        activeFloorLevel: this.activeFloorLevel,
       });
       this.applyStyleToMaterials();
       this.updateSelectionGizmo();
@@ -1654,7 +1670,7 @@ export class AtlasThreeRuntime {
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
     const effectiveHideRoofs = this.hideRoofs || autoCutaway;
     // SWS-04 (D2): do NOT key on zoom lodBucket — zooming never triggers clearRoot()!
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}`;
+    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}`;
     if (key === this.sceneKey && this.plan) return;
 
     this.clearRoot();
@@ -1668,6 +1684,7 @@ export class AtlasThreeRuntime {
       hideRoofs: effectiveHideRoofs,
       hideRoads: this.hideRoads,
       warmWindows,
+      activeFloorLevel: this.mapScale === 'interior' ? this.activeFloorLevel : null,
     });
 
     for (const [surfaceKey, builder] of plan.builders) {

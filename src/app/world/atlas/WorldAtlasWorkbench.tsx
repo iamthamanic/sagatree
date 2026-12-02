@@ -1994,6 +1994,8 @@ export function WorldAtlasWorkbench({
               }}
               dungeonMeta={editor.dungeonMeta}
               onDungeonMetaChange={editor.updateDungeonMeta}
+              settlementMeta={editor.settlementMeta}
+              onSettlementMetaChange={editor.updateSettlementMeta}
               locateSession={
                 locateSession
                   ? { childTitle: locateSession.childTitle }

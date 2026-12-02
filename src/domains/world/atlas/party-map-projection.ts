@@ -61,21 +61,61 @@ export function filterPartyLayers(layers: Record<string, unknown>): Record<strin
 export function redactUnifiedCanvasForParty(raw: unknown): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
   const doc = raw as Record<string, unknown>;
+  const secretFloorLevels = new Set<number>();
+  let filteredFloors: unknown = doc.floors;
+  if (Array.isArray(doc.floors)) {
+    const visibleFloors: unknown[] = [];
+    for (const floor of doc.floors) {
+      if (!floor || typeof floor !== 'object' || Array.isArray(floor)) continue;
+      const f = floor as Record<string, unknown>;
+      if (coercePgBoolean(f.secret, false) === true) {
+        if (typeof f.level === 'number' && Number.isFinite(f.level)) {
+          secretFloorLevels.add(Math.round(f.level));
+        }
+        continue;
+      }
+      visibleFloors.push(floor);
+    }
+    filteredFloors = visibleFloors;
+  }
+  const onSecretFloor = (row: Record<string, unknown>): boolean =>
+    typeof row.floorLevel === 'number' &&
+    Number.isFinite(row.floorLevel) &&
+    secretFloorLevels.has(Math.round(row.floorLevel));
   const filterList = (key: string): unknown => {
     const list = doc[key];
     if (!Array.isArray(list)) return list;
     return list.filter((item) => {
       if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
-      return !entityIsSecret(item as Record<string, unknown>);
+      const row = item as Record<string, unknown>;
+      return !entityIsSecret(row) && !onSecretFloor(row);
     });
   };
+  const visibleWalls = filterList('walls');
+  const visibleWallIds = new Set(
+    Array.isArray(visibleWalls)
+      ? visibleWalls
+          .filter((w): w is Record<string, unknown> => Boolean(w && typeof w === 'object'))
+          .map((w) => w.id)
+          .filter((id): id is string => typeof id === 'string')
+      : [],
+  );
+  const rawDoors = filterList('doors');
+  const visibleDoors = Array.isArray(rawDoors)
+    ? rawDoors.filter((door) => {
+        if (!door || typeof door !== 'object' || Array.isArray(door)) return false;
+        const wallId = (door as Record<string, unknown>).wallId;
+        return typeof wallId !== 'string' || visibleWallIds.has(wallId);
+      })
+    : rawDoors;
   return {
     ...doc,
+    ...(doc.floors !== undefined ? { floors: filteredFloors } : {}),
     objects: filterList('objects'),
     rooms: filterList('rooms'),
     strokes: filterList('strokes'),
-    walls: filterList('walls'),
-    doors: filterList('doors'),
+    walls: visibleWalls,
+    doors: visibleDoors,
   };
 }
 
@@ -134,8 +174,17 @@ export function partyPayloadLeaksSecrets(payload: {
   const meta = payload.generatorMeta;
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return false;
   const m = meta as Record<string, unknown>;
+  if (m.settlement !== undefined) return true;
   const canvas = m.unifiedCanvas;
   if (canvas && typeof canvas === 'object' && !Array.isArray(canvas)) {
+    const rawFloors = (canvas as Record<string, unknown>).floors;
+    if (Array.isArray(rawFloors)) {
+      for (const fl of rawFloors) {
+        if (fl && typeof fl === 'object' && !Array.isArray(fl)) {
+          if (coercePgBoolean((fl as Record<string, unknown>).secret, false) === true) return true;
+        }
+      }
+    }
     for (const key of ['objects', 'rooms', 'strokes', 'walls', 'doors'] as const) {
       const list = (canvas as Record<string, unknown>)[key];
       if (!Array.isArray(list)) continue;

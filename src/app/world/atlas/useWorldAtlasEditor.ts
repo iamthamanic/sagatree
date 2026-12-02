@@ -15,6 +15,7 @@ import {
   extractWebglRuntimeFromGeneratorMeta,
   type WebglRuntimeState,
   extractDungeonMetaFromGeneratorMeta,
+  extractSettlementGeneratorMeta,
   extractUnifiedCanvasFromGeneratorMeta,
   hydrateCanvasFromLegacyWebgl,
   independentPrimaryBounds,
@@ -26,6 +27,7 @@ import {
   mergeCanonicalAtlasGeometryForPersist,
   mergeDungeonMetaIntoGeneratorMeta,
   mergeMapFrameIntoGeneratorMeta,
+  mergeSettlementMetaIntoGeneratorMeta,
   mergeUnifiedCanvasIntoGeneratorMeta,
   normalizeDornhainWorldLayerTitle,
   planDornhainGoldenReset,
@@ -53,6 +55,7 @@ import {
   type DungeonGeneratorMeta,
   type MapFrameMeta,
   type PrefetchChildDecision,
+  type SettlementGeneratorMeta,
   type UnifiedCanvasDoc,
   type WorldAtlasFeatureCollection,
   type WorldAtlasMapKind,
@@ -101,6 +104,7 @@ export function useWorldAtlasEditor({
   const [webglRuntime, setWebglRuntime] = useState<WebglRuntimeState | null>(null);
   const [dirtyCanvas, setDirtyCanvas] = useState(false);
   const [dungeonMeta, setDungeonMeta] = useState<DungeonGeneratorMeta | null>(null);
+  const [settlementMeta, setSettlementMeta] = useState<SettlementGeneratorMeta | null>(null);
   /**
    * Bumps only when map content is replaced from outside the editor (load, reload, reset,
    * import). Own autosaves keep it stable so editors are not remounted mid-session.
@@ -124,6 +128,8 @@ export function useWorldAtlasEditor({
   webglRuntimeRef.current = webglRuntime;
   const dungeonMetaRef = useRef(dungeonMeta);
   dungeonMetaRef.current = dungeonMeta;
+  const settlementMetaRef = useRef(settlementMeta);
+  settlementMetaRef.current = settlementMeta;
   const lodSessionRef = useRef(lodSession);
   lodSessionRef.current = lodSession;
   const mapCacheRef = useRef(mapCache);
@@ -255,6 +261,7 @@ export function useWorldAtlasEditor({
     }
     setDirtyLayers(null);
     setDungeonMeta(extractDungeonMetaFromGeneratorMeta(vm.generatorMeta));
+    setSettlementMeta(extractSettlementGeneratorMeta(vm.generatorMeta));
     setMapCache((prev) =>
       putAtlasMapCacheEntry(prev, {
         mapId: vm.id,
@@ -275,6 +282,7 @@ export function useWorldAtlasEditor({
       setWebglRuntime(null);
       setDirtyCanvas(false);
       setDungeonMeta(null);
+      setSettlementMeta(null);
       setLodSession((prev) => cancelAtlasMapLoad(prev));
       return;
     }
@@ -475,6 +483,15 @@ export function useWorldAtlasEditor({
     [noteLocalEdit],
   );
 
+  const updateSettlementMeta = useCallback(
+    (next: SettlementGeneratorMeta | null) => {
+      setSettlementMeta(next);
+      setDirtyCanvas(true);
+      noteLocalEdit();
+    },
+    [noteLocalEdit],
+  );
+
   const updateWebglRuntime = useCallback(
     (next: WebglRuntimeState | null) => {
       setWebglRuntime(next);
@@ -496,6 +513,7 @@ export function useWorldAtlasEditor({
       setCanvasDoc(hydrated.canvas);
       setWebglRuntime(hydrated.runtime);
       setDungeonMeta(extractDungeonMetaFromGeneratorMeta(next.generatorMeta));
+      setSettlementMeta(extractSettlementGeneratorMeta(next.generatorMeta));
       setDirtyCanvas(hydrated.migrated);
       setDirtyLayers(null);
       bumpContentEpoch();
@@ -519,6 +537,7 @@ export function useWorldAtlasEditor({
       const sentDoc = canvasDocRef.current;
       const sentRuntime = webglRuntimeRef.current;
       const dungeonMeta = dungeonMetaRef.current;
+      const settlementMeta = settlementMetaRef.current;
       const sentLayers = dirtyLayersRef.current;
       try {
         // ATL2-B04: persist geometry only via unifiedCanvas; strip webglRuntimeV3 geometry shadow.
@@ -529,6 +548,9 @@ export function useWorldAtlasEditor({
         );
         if (dungeonMeta) {
           generatorMeta = mergeDungeonMetaIntoGeneratorMeta(generatorMeta, dungeonMeta);
+        }
+        if (settlementMeta) {
+          generatorMeta = mergeSettlementMetaIntoGeneratorMeta(generatorMeta, settlementMeta);
         }
         const next = await worldAtlasService.upsertMap({
           worldProfileId: currentMap.worldProfileId,
@@ -550,7 +572,8 @@ export function useWorldAtlasEditor({
         const editedDuringSave =
           canvasDocRef.current !== sentDoc ||
           webglRuntimeRef.current !== sentRuntime ||
-          dungeonMetaRef.current !== dungeonMeta;
+          dungeonMetaRef.current !== dungeonMeta ||
+          settlementMetaRef.current !== settlementMeta;
         if (!editedDuringSave) {
           const parsed = extractUnifiedCanvasFromGeneratorMeta(next.generatorMeta);
           const resolvedDoc = parsed ?? sentDoc;
@@ -558,6 +581,7 @@ export function useWorldAtlasEditor({
           setCanvasDoc(resolvedDoc);
           setWebglRuntime(extractWebglRuntimeFromGeneratorMeta(next.generatorMeta));
           setDungeonMeta(extractDungeonMetaFromGeneratorMeta(next.generatorMeta));
+          setSettlementMeta(extractSettlementGeneratorMeta(next.generatorMeta));
           dirtyCanvasRef.current = false;
           setDirtyCanvas(false);
         }
@@ -1128,6 +1152,8 @@ export function useWorldAtlasEditor({
     dirtyCanvas,
     dungeonMeta,
     updateDungeonMeta,
+    settlementMeta,
+    updateSettlementMeta,
     saveCanvas,
     autosaveCanvas,
     saveLayers,

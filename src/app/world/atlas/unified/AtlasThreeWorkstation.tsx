@@ -149,6 +149,7 @@ const STAMP_OPTIONS: readonly StampOption[] = [
   { id: 'fass', label: 'Fass', defaultSize: 0.4 },
   { id: 'lampe', label: 'Fackel', defaultSize: 0.45 },
   { id: 'kiste', label: 'Truhe', defaultSize: 0.4 },
+  { id: 'treppe', label: 'Treppe', defaultSize: 0.9 },
 ];
 
 const LAYER_ROWS: readonly { readonly id: UnifiedCanvasLayerId; readonly label: string }[] = [
@@ -182,6 +183,10 @@ function defaultSpanForScale(scale: AtlasMapScale): number {
 
 export type AtlasThreeWorkstationProps = {
   readonly doc: UnifiedCanvasDoc;
+  readonly activeFloorLevel?: number | null;
+  readonly floors?: readonly { readonly level: number; readonly label: string }[];
+  readonly onChangeActiveFloorLevel?: (level: number | null) => void;
+  readonly onAddFloor?: () => void;
   readonly canEdit: boolean;
   readonly mapKey: string;
   readonly mapScale: AtlasMapScale;
@@ -328,6 +333,10 @@ type DragSession =
 
 export function AtlasThreeWorkstation({
   doc,
+  activeFloorLevel = null,
+  floors = [],
+  onChangeActiveFloorLevel,
+  onAddFloor,
   canEdit,
   mapKey,
   mapScale,
@@ -430,6 +439,10 @@ export function AtlasThreeWorkstation({
   canUndoRef.current = canUndo;
   const canRedoRef = useRef(canRedo);
   canRedoRef.current = canRedo;
+  const activeFloorLevelRef = useRef(activeFloorLevel);
+  activeFloorLevelRef.current = activeFloorLevel;
+  const floorsRef = useRef(floors);
+  floorsRef.current = floors;
 
   // SCM-04: Persistent spatial edit confirmation preferences (`spatialEdit.confirmGrow/Cascade`)
   const {
@@ -956,6 +969,8 @@ export function AtlasThreeWorkstation({
             multiMap: AtlasThreeMultiMapStats;
             terrain: AtlasThreeWorldTerrainStats;
             portalTransitionVisible: boolean;
+            activeFloorLevel: number | null;
+            floorLevels: readonly number[];
             canUndo: boolean;
             canRedo: boolean;
             layersOpen: boolean;
@@ -1121,6 +1136,8 @@ export function AtlasThreeWorkstation({
             multiMap,
             terrain: multiMap.terrain,
             portalTransitionVisible: Boolean(portalTransitionRef.current),
+            activeFloorLevel: activeFloorLevelRef.current,
+            floorLevels: floorsRef.current.map((f) => f.level),
             canUndo: canUndoRef.current,
             canRedo: canRedoRef.current,
             layersOpen: layersOpenRef.current,
@@ -1304,6 +1321,7 @@ export function AtlasThreeWorkstation({
       look,
       seed: mapKey,
       hideRoofs,
+      activeFloorLevel,
       // Hand tool = play/explore: hide path/border wire clutter.
       hideRoads: activeTool === 'hand' || !canEdit,
       lightingMode,
@@ -1322,6 +1340,7 @@ export function AtlasThreeWorkstation({
     look,
     mapKey,
     hideRoofs,
+    activeFloorLevel,
     lightingMode,
     styleMode,
     showGrid,
@@ -1593,6 +1612,9 @@ export function AtlasThreeWorkstation({
             y: Math.round(ground.z * 10) / 10,
             size: stampSize,
             angle: 0,
+            ...(activeFloorLevelRef.current !== null && activeFloorLevelRef.current !== 0
+              ? { floorLevel: activeFloorLevelRef.current }
+              : {}),
           },
         });
         onCommitDocRef.current(next, true);
@@ -3183,6 +3205,60 @@ export function AtlasThreeWorkstation({
                   <span>{hideRoofs ? 'Innenräume sichtbar (Dächer aus)' : 'Dächer ausblenden / Innenräume'}</span>
                 </button>
               </div>
+
+              {/* #1315 Multi-Floor Switcher & Floor Creator */}
+              {(mapScale === 'interior' || floors.length > 1) && onChangeActiveFloorLevel ? (
+                <div className="space-y-2 border-t border-border/80 pt-3" data-atlas-floor-switcher>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold">
+                      <Stack className="size-3.5 text-primary" aria-hidden />
+                      Stockwerke ({floors.length})
+                    </span>
+                    {canEdit && onAddFloor ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 gap-1 px-2.5 text-xs hover:border-accent hover:text-accent"
+                        data-atlas-floor-add
+                        onClick={onAddFloor}
+                      >
+                        <Plus className="size-3.5" aria-hidden />
+                        Stockwerk
+                      </Button>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="Stockwerk wählen">
+                    <button
+                      type="button"
+                      data-atlas-floor-btn="all"
+                      aria-pressed={activeFloorLevel === null}
+                      className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === null
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                        }`}
+                      onClick={() => onChangeActiveFloorLevel(null)}
+                    >
+                      Alle
+                    </button>
+                    {floors.map((fl) => (
+                      <button
+                        key={fl.level}
+                        type="button"
+                        data-atlas-floor-btn={String(fl.level)}
+                        aria-pressed={activeFloorLevel === fl.level}
+                        className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === fl.level
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                          }`}
+                        onClick={() => onChangeActiveFloorLevel(fl.level)}
+                      >
+                        {fl.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               {/* SCM-04: Persistent Werkzeug-Einstellungen for Auto-Grow & Soft-Cascade prompts */}
               <SpatialEditPreferencesSection

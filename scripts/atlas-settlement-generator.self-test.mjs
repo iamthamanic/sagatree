@@ -21,17 +21,26 @@ assert.ok(!genSrc.includes('@ts-expect-error'));
 assert.ok(genSrc.includes('SETTLEMENT_PREFAB_CATALOG'));
 assert.ok(genSrc.includes('VLONVHEL_HERBERGE_ANCHOR'));
 
-const mod = jiti(join(root, 'src/domains/world/atlas/settlement-generator.ts'));
+const mod = jiti(join(root, 'src/domains/world/atlas/index.ts'));
 const {
   SETTLEMENT_GENERATOR_VERSION,
   SETTLEMENT_PREFAB_CATALOG,
+  SETTLEMENT_PROFILE_IDS,
   VLONVHEL_HERBERGE_ANCHOR,
   VLONVHEL_SETTLEMENT_SEED,
   VLONVHEL_SETTLEMENT_SEED_KEY,
+  buildSettlementGeneratorMeta,
   buildVlonvhelSettlementCanvasDoc,
+  commitSettlementToDoc,
+  detectManuallyModifiedSettlementIds,
   fingerprintSettlementLayout,
   generateSettlementExterior,
+  inferSettlementProfile,
+  mergeSettlementMetaIntoGeneratorMeta,
+  mergeSettlementPreviewIntoDoc,
   normalizeSettlementGenerateParams,
+  partyPayloadLeaksSecrets,
+  redactPartyGeneratorMeta,
   settlementPrefabById,
   settlementSeedFromKey,
 } = mod;
@@ -115,6 +124,91 @@ assert.ok(
 );
 assert.ok(fixture.rooms.length >= 6, 'fixture has parcels');
 assert.ok(fixture.strokes.some((s) => s.material === 'pflaster'), 'fixture has streets');
+
+// #1314 Expanded profiles, profile inference, terrain avoidance, preview & selective reforge
+assert.ok(SETTLEMENT_PROFILE_IDS.length >= 7, '7 settlement profiles registered');
+assert.equal(inferSettlementProfile({ seedKey: VLONVHEL_SETTLEMENT_SEED_KEY }), 'vlonvhel');
+assert.equal(inferSettlementProfile({ isPort: true, population: 1200 }), 'port');
+assert.equal(inferSettlementProfile({ isCitadel: true }), 'fortress');
+assert.equal(inferSettlementProfile({ isCapital: true, population: 8000 }), 'city');
+assert.equal(inferSettlementProfile({ population: 2400 }), 'town');
+assert.equal(inferSettlementProfile({ population: 480 }), 'village');
+assert.equal(inferSettlementProfile({ population: 90 }), 'hamlet');
+
+for (const profile of ['hamlet', 'village', 'town', 'city', 'port', 'fortress']) {
+  const res1 = generateSettlementExterior({ seed: 7331, profile, biome: 'forest' });
+  const res2 = generateSettlementExterior({ seed: 7331, profile, biome: 'forest' });
+  assert.equal(res1.fingerprint, res2.fingerprint, `${profile}: deterministic fingerprint`);
+  assert.ok(res1.meta.streetCount >= 2, `${profile}: has street network`);
+  assert.ok(res1.meta.buildingCount >= 4, `${profile}: has buildings (${res1.meta.buildingCount})`);
+  const bldgs = res1.objects.filter((o) => o.type === 'haus' || o.type === 'turm');
+  for (let i = 0; i < bldgs.length; i += 1) {
+    for (let j = i + 1; j < bldgs.length; j += 1) {
+      const dist = Math.hypot(bldgs[i].x - bldgs[j].x, bldgs[i].y - bldgs[j].y);
+      assert.ok(dist >= 30, `${profile}: buildings ${bldgs[i].id}/${bldgs[j].id} spaced (${dist})`);
+    }
+  }
+}
+
+// Water avoidance check when heightfield marks western half submerged
+const westOceanHf = {
+  format: 'atl2-heightfield-v1',
+  version: 1,
+  assetRef: { kind: 'inline', version: 1 },
+  originX: 0,
+  originZ: 0,
+  cellSize: 100,
+  cols: 11,
+  rows: 11,
+  heights: Array.from({ length: 121 }, (_, idx) => (idx % 11 < 5 ? -5 : 4)),
+  waterLevel: 0,
+};
+const coastalTown = generateSettlementExterior({
+  seed: 9001,
+  profile: 'town',
+  biome: 'coastal',
+  heightfield: westOceanHf,
+});
+for (const b of coastalTown.objects.filter((o) => o.type === 'haus' || o.type === 'turm')) {
+  assert.ok(b.x >= 480, `building ${b.id} avoids submerged west half (x=${b.x})`);
+}
+
+// Preview + Commit + Manual Edit Detection + Selective Reforge + Redaction
+const genV1 = generateSettlementExterior({ seed: 1234, profile: 'village', biome: 'temperate' });
+const baseEmpty = mod.emptyUnifiedCanvasDoc(false);
+const previewDoc = mergeSettlementPreviewIntoDoc(baseEmpty, genV1);
+assert.ok(previewDoc.objects.some((o) => o.id === 'settle-bldg-1'), 'preview populates objects');
+assert.equal(baseEmpty.objects.length, 0, 'preview leaves canonical doc untouched');
+
+const commit1 = commitSettlementToDoc(baseEmpty, genV1, { replaceGenerated: true });
+assert.ok(commit1.addedCount > 0);
+const userHandObject = { id: 'manual-inn-sign', type: 'lampe', x: 512, y: 512, size: 0.6, angle: 0 };
+const movedDoc = {
+  ...commit1.doc,
+  objects: [
+    ...commit1.doc.objects.map((o) =>
+      o.id === 'settle-bldg-1' ? { ...o, x: o.x + 42, y: o.y - 18, secret: true } : o,
+    ),
+    userHandObject,
+  ],
+};
+const detected = detectManuallyModifiedSettlementIds(movedDoc, genV1);
+assert.ok(detected.has('settle-bldg-1'), 'manual move of generated building detected');
+
+const genV2 = generateSettlementExterior({ seed: 5678, profile: 'town', biome: 'temperate' });
+const reforge = commitSettlementToDoc(movedDoc, genV2, { replaceGenerated: true, baseline: genV1 });
+assert.ok(reforge.preservedIds.includes('settle-bldg-1'), 'reforge protects manually modified building');
+const keptBldg = reforge.doc.objects.find((o) => o.id === 'settle-bldg-1');
+assert.ok(keptBldg && Math.abs(keptBldg.x - (genV1.objects.find((o) => o.id === 'settle-bldg-1').x + 42)) < 0.01);
+assert.ok(reforge.doc.objects.some((o) => o.id === 'manual-inn-sign'), 'user-authored feature preserved');
+
+const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
+  mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
+  buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),
+);
+const partyMeta = redactPartyGeneratorMeta(gmMeta);
+assert.equal(partyPayloadLeaksSecrets({ generatorMeta: partyMeta }), false, 'party projection strips settlement + secret items');
+assert.ok(!partyMeta.settlement, 'GM settlement seed/fingerprint stripped from party payload');
 
 console.log(
   `atlas-settlement-generator self-test: PASS (fingerprint=${a.fingerprint}, buildings=${a.meta.buildingCount})`,

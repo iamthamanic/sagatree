@@ -68,6 +68,7 @@ export const STAMP_TO_PROP: Readonly<Record<UnifiedCanvasStampType, string>> = {
   fass: 'crate',
   bett: 'table',
   teppich: 'crate',
+  treppe: 'crate',
 };
 
 const MATERIAL_TO_WEBGL: Readonly<Record<UnifiedCanvasMaterial, string>> = {

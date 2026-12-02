@@ -70,6 +70,7 @@ export const STAMP_CATALOG: readonly {
   { id: 'kiste', label: 'Kiste', icon: '▥' },
   { id: 'lampe', label: 'Licht', icon: '✧' },
   { id: 'teppich', label: 'Teppich', icon: '▦' },
+  { id: 'treppe', label: 'Treppe', icon: '▤' },
 ];
 
 export const LAYER_LABELS: readonly { readonly id: string; readonly label: string }[] = [

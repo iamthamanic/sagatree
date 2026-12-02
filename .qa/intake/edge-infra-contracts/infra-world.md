@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `31319b5866d698b46c9fa95437211661fae1303fd2911a7ec12979915fb17a90`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4ec37fba126775d668059fa25368ffec72af4cddee157f7f54409e4c03886c82`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -787,7 +787,7 @@ export function r01bTerrainStride(span: number, cols: number, rows: number): num
 }
 ```
 
-### src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts:374
+### src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts:382
 
 ```ts
 export type R01bSceneOptions = {
@@ -799,7 +799,7 @@ export type R01bSceneOptions = {
 };
 ```
 
-### src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts:383
+### src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts:391
 
 ```ts
 export function buildR01bScenePlan(doc: UnifiedCanvasDoc, opts: R01bSceneOptions): R01bScenePlan {
@@ -1897,6 +1897,8 @@ export class AtlasThreeMultiMapGraph {
     readonly dtSec?: number;
     /** When true (deep indoor focus), hide + skip Visumaxx chunk rebuilds for fill-rate. */
     readonly suspendWorldTerrain?: boolean;
+    /** Active cutaway ceiling level (#1315) for interior maps. */
+    readonly activeFloorLevel?: number | null;
   }): void {
     this.incrementalSyncCount += 1;
     this.activeEditorMapId = input.scenePlan.activeEditorMapId;
@@ -1980,7 +1982,11 @@ export class AtlasThreeMultiMapGraph {
       const effectiveHideRoofs =
         input.hideRoofs || Boolean(hasIndoorChildByParent.get(entry.mapId));
       const hideRoads = Boolean(input.hideRoads);
-      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|${cSig}|${terrainSig}`;
+      const activeFloorSig =
+        source.mapScale === 'interior' && input.activeFloorLevel != null
+          ? String(Math.round(input.activeFloorLevel))
+          : 'all';
+      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|f${activeFloorSig}|${cSig}|${terrainSig}`;
 
       const childWeight = maxChildWeightByParent.get(entry.mapId) ?? 0;
       // Scale-aware 2-channel handover:
@@ -2148,6 +2154,7 @@ export class AtlasThreeMultiMapGraph {
         warmWindows: true,
         sharedWorldTerrain,
         exclusionRects: entry.cutoutRectsLocal,
+        activeFloorLevel: source.mapScale === 'interior' ? input.activeFloorLevel : null,
       });
 
       const pivot = new THREE.Group();
@@ -2618,6 +2625,7 @@ export class AtlasThreeRuntime {
   private seed = 'dornhain.unified.v4';
   private hideRoofs = false;
   private hideRoads = false;
+  private activeFloorLevel: number | null = null;
   private lightingMode: AtlasThreeLightingMode = 'day';
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
@@ -2952,6 +2960,7 @@ export class AtlasThreeRuntime {
     readonly pins: readonly AtlasMapPin[];
     readonly selectedId: string | null;
     readonly gizmoVisible: boolean;
+    readonly activeFloorLevel?: number | null;
   }): void {
     const docChanged = this.doc !== input.doc;
     const scaleChanged = this.mapScale !== input.mapScale;
@@ -2960,6 +2969,8 @@ export class AtlasThreeRuntime {
     const roofChanged = this.hideRoofs !== input.hideRoofs;
     const nextHideRoads = Boolean(input.hideRoads);
     const roadsChanged = this.hideRoads !== nextHideRoads;
+    const nextFloorLevel = input.activeFloorLevel === undefined ? this.activeFloorLevel : input.activeFloorLevel;
+    const floorChanged = this.activeFloorLevel !== nextFloorLevel;
     const lightChanged = this.lightingMode !== input.lightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
@@ -2969,6 +2980,7 @@ export class AtlasThreeRuntime {
     this.seed = input.seed;
     this.hideRoofs = input.hideRoofs;
     this.hideRoads = nextHideRoads;
+    this.activeFloorLevel = nextFloorLevel;
     this.lightingMode = input.lightingMode;
     this.styleMode = nextStyle;
     this.showGrid = Boolean(input.showGrid);
@@ -2990,12 +3002,22 @@ export class AtlasThreeRuntime {
       seedChanged ||
       roofChanged ||
       roadsChanged ||
+      floorChanged ||
       lightChanged
     ) {
       this.docRevision += 1;
       this.sceneKey = '';
     }
     this.updateSelectionGizmo();
+  }
+
+  setActiveFloorLevel(level: number | null): void {
+    const normalized = level === null ? null : Math.round(level);
+    if (this.activeFloorLevel === normalized) return;
+    this.activeFloorLevel = normalized;
+    this.docRevision += 1;
+    this.sceneKey = '';
+    this.renderDirty = true;
   }
 
   private applyStyleToMaterials(): void {
@@ -3744,6 +3766,7 @@ export class AtlasThreeRuntime {
         dtSec,
         // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).
         suspendWorldTerrain: indoorFocus,
+        activeFloorLevel: this.activeFloorLevel,
       });
       this.applyStyleToMaterials();
       this.updateSelectionGizmo();
@@ -3762,7 +3785,7 @@ export class AtlasThreeRuntime {
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
     const effectiveHideRoofs = this.hideRoofs || autoCutaway;
     // SWS-04 (D2): do NOT key on zoom lodBucket — zooming never triggers clearRoot()!
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}`;
+    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}`;
     if (key === this.sceneKey && this.plan) return;
 
     this.clearRoot();
@@ -3776,6 +3799,7 @@ export class AtlasThreeRuntime {
       hideRoofs: effectiveHideRoofs,
       hideRoads: this.hideRoads,
       warmWindows,
+      activeFloorLevel: this.mapScale === 'interior' ? this.activeFloorLevel : null,
     });
 
     for (const [surfaceKey, builder] of plan.builders) {
@@ -4564,7 +4588,7 @@ export function terrainColorAt(height: number, waterLevel: number, slope: number
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:983
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1002
 
 ```ts
 export type SharedWorldTerrainBinding = {
@@ -4579,7 +4603,7 @@ export type SharedWorldTerrainBinding = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:994
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1013
 
 ```ts
 export type BuildAtlasThreeSceneOptions = {
@@ -4592,6 +4616,8 @@ export type BuildAtlasThreeSceneOptions = {
   /** Play / explore mode: hide path/border wire ribbons (keep water). */
   readonly hideRoads?: boolean;
   readonly warmWindows?: boolean;
+  /** Active cutaway story ceiling (#1315): null = show all stories; integer = cut above level. */
+  readonly activeFloorLevel?: number | null;
   /**
    * Phase 1.3: When present (Multi-Map outdoor maps), this map renders ONLY overlays
    * (borders, roads, rivers, plazas, buildings, props) sampled onto the single shared
@@ -4615,7 +4641,7 @@ export type BuildAtlasThreeSceneOptions = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1026
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1047
 
 ```ts
 export function buildAtlasThreeScenePlan(
@@ -4673,9 +4699,15 @@ export function buildAtlasThreeScenePlan(
   // by AtlasThreeRuntime (camera-following 28k×28k plane + sky dome + FogExp2) so zero
   // rectangular edges ever appear when zooming out!
 
+  const maxFloorLevel =
+    typeof opts.activeFloorLevel === 'number' && Number.isFinite(opts.activeFloorLevel)
+      ? Math.round(opts.activeFloorLevel)
+      : null;
+  const floorVisible = (lvl: number): boolean => maxFloorLevel === null || lvl <= maxFloorLevel;
+
   const rooms = plan.primitives.filter(
     (q): q is Extract<AtlasProductGeometryPrimitive, { kind: 'area' | 'room' }> =>
-      q.kind === 'area' || q.kind === 'room',
+      (q.kind === 'area' || q.kind === 'room') && floorVisible(q.floorLevel),
   );
   const dyR = Math.min(0.075, 0.3 / Math.max(1, rooms.length));
   const roomMaterial = new Map(doc.rooms.map((r) => [r.id, r.material] as const));
@@ -4699,13 +4731,14 @@ export function buildAtlasThreeScenePlan(
     }
     const cx = rm.points.reduce((a, p) => a + p[0], 0) / Math.max(1, rm.points.length);
     const cz = rm.points.reduce((a, p) => a + p[1], 0) / Math.max(1, rm.points.length);
-    const y =
+    const baseY =
       terrainDrivenElevation && keepOverlaySurface
         ? sampleGroundY(cx, cz, 4.5) +
         (sharedTerrain
           ? (0.04 + i * 0.004) / Math.max(1e-4, sharedTerrain.verticalScale)
           : 0.38 + i * dyR)
         : -0.45 + i * dyR;
+    const y = baseY + rm.floorElevationY;
     const surface: AtlasThreeSurfaceKey | 'water' = atlasThreeFloorSurface(matName, opts.mapScale);
     const b = surface === 'water' ? water : get(surface);
     for (const [ia, ib, ic] of rm.triangles) {
@@ -4719,6 +4752,15 @@ export function buildAtlasThreeScenePlan(
       const n = new THREE.Vector3().subVectors(vb, va).cross(new THREE.Vector3().subVectors(vc, va));
       if (n.y >= 0) b.tri(va, vb, vc, rm.id, up);
       else b.tri(va, vc, vb, rm.id, up);
+      if (rm.floorLevel > 0 && surface !== 'water') {
+        const slabY = y - 1.4;
+        const ua = new THREE.Vector3(a[0], slabY, a[1]);
+        const ub = new THREE.Vector3(c[0], slabY, c[1]);
+        const uc = new THREE.Vector3(d[0], slabY, d[1]);
+        const down = new THREE.Vector3(0, -1, 0);
+        if (n.y >= 0) get('wood-dark').tri(ua, uc, ub, rm.id, down);
+        else get('wood-dark').tri(ua, ub, uc, rm.id, down);
+      }
     }
 
     // V7/V8 Dornhain touch: stone village fountain, glowing corner lanterns, striped market stall & fences on plazas!
@@ -4777,8 +4819,8 @@ export function buildAtlasThreeScenePlan(
       }
     }
 
-    // Dungeon-Alchemist Interior Dressing: transform bare wooden/stone rooms into rich cozy taverns!
-    if (opts.mapScale === 'interior' && opts.presetId !== 'lite') {
+    // Dungeon-Alchemist Interior Dressing: transform bare wooden/stone ground-floor rooms into rich cozy taverns!
+    if (opts.mapScale === 'interior' && opts.presetId !== 'lite' && rm.floorLevel === 0) {
       const minX = Math.min(...rm.points.map((p) => p[0]));
       const maxX = Math.max(...rm.points.map((p) => p[0]));
       const minZ = Math.min(...rm.points.map((p) => p[1]));
@@ -4973,18 +5015,20 @@ export function buildAtlasThreeScenePlan(
     });
   }
 
-  const wallH = opts.mapScale === 'interior' ? 24 : opts.mapScale === 'settlement' ? 9 : 4;
+  const defaultWallH = opts.mapScale === 'interior' ? 24 : opts.mapScale === 'settlement' ? 9 : 4;
   const doorsByWall = new Map<string, Extract<AtlasProductGeometryPrimitive, { kind: 'door' }>[]>();
   for (const q of plan.primitives) {
-    if (q.kind !== 'door') continue;
+    if (q.kind !== 'door' || !floorVisible(q.floorLevel)) continue;
     const list = doorsByWall.get(q.wallId) ?? [];
     list.push(q);
     doorsByWall.set(q.wallId, list);
   }
   const wallKey: AtlasThreeSurfaceKey = opts.look === 'indoor' ? 'wall-indoor' : 'wall';
   for (const q of plan.primitives) {
-    if (q.kind !== 'wall') continue;
+    if (q.kind !== 'wall' || !floorVisible(q.floorLevel)) continue;
     ids.add(q.id);
+    const wallH = typeof q.height === 'number' && q.height > 0 ? q.height : defaultWallH;
+    const wallBaseY = -0.42 + q.floorElevationY;
     const dx = q.end[0] - q.start[0];
     const dz = q.end[1] - q.start[1];
     const length = Math.hypot(dx, dz);
@@ -5001,39 +5045,66 @@ export function buildAtlasThreeScenePlan(
       const half = Math.min(0.45, Math.max(0.2, dr.width) / (2 * length));
       const a = Math.max(cursor, dr.t - half);
       const b = Math.min(1, dr.t + half);
-      if (a - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(a), thick, -0.42, wallH, q.id);
-      const doorH = wallH * 0.72;
-      const lintelH = wallH - doorH;
-      if (lintelH > 0.2) wallBox(get(wallKey), pt(a), pt(b), thick, -0.42 + doorH, lintelH, q.id);
+      if (a - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(a), thick, wallBaseY, wallH, q.id);
       const rot = Math.atan2(-dz, dx);
       const jambW = Math.max(0.25, thick * 0.45);
-      for (const endT of [a, b]) {
-        const [jx, jz] = pt(endT);
+      const [mx, mz] = pt((a + b) / 2);
+      const spanW = Math.max(0.2, (b - a) * length);
+
+      if (dr.openingKind === 'window') {
+        const sillH = wallH * 0.34;
+        const winTop = wallH * 0.78;
+        const lintelH = wallH - winTop;
+        wallBox(get(wallKey), pt(a), pt(b), thick, wallBaseY, sillH, q.id);
+        if (lintelH > 0.2) wallBox(get(wallKey), pt(a), pt(b), thick, wallBaseY + winTop, lintelH, q.id);
+        const winH = winTop - sillH;
+        const winCenterY = wallBaseY + sillH + winH * 0.5;
+        get(opts.warmWindows ? 'window-warm' : 'window').geometry(
+          UNIT_BOX,
+          composeMatrix(mx, winCenterY, mz, spanW, winH * 0.88, Math.max(0.2, thick * 0.28), rot),
+          dr.id,
+        );
+        get('wood-dark').geometry(
+          UNIT_BOX,
+          composeMatrix(mx, winCenterY, mz, jambW, winH, thick * 1.15, rot),
+          dr.id,
+        );
+        get('wood-dark').geometry(
+          UNIT_BOX,
+          composeMatrix(mx, wallBaseY + sillH, mz, spanW + jambW, jambW, thick * 1.24, rot),
+          dr.id,
+        );
+      } else {
+        const doorH = dr.openingKind === 'arch' ? wallH * 0.84 : wallH * 0.72;
+        const lintelH = wallH - doorH;
+        if (lintelH > 0.2) wallBox(get(wallKey), pt(a), pt(b), thick, wallBaseY + doorH, lintelH, q.id);
+        for (const endT of [a, b]) {
+          const [jx, jz] = pt(endT);
+          doorInstances.matrices.push(
+            composeMatrix(jx, wallBaseY + doorH / 2, jz, jambW, doorH, thick * 1.18, rot),
+          );
+          doorInstances.ids.push(dr.id);
+        }
         doorInstances.matrices.push(
-          composeMatrix(jx, -0.42 + doorH / 2, jz, jambW, doorH, thick * 1.18, rot),
+          composeMatrix(mx, wallBaseY + doorH, mz, spanW, jambW, thick * 1.2, rot),
         );
         doorInstances.ids.push(dr.id);
       }
-      const [mx, mz] = pt((a + b) / 2);
-      doorInstances.matrices.push(
-        composeMatrix(mx, -0.42 + doorH, mz, Math.max(0.2, (b - a) * length), jambW, thick * 1.2, rot),
-      );
-      doorInstances.ids.push(dr.id);
       cursor = Math.max(cursor, b);
     }
-    if (1 - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(1), thick, -0.42, wallH, q.id);
+    if (1 - cursor > 1e-3) wallBox(get(wallKey), pt(cursor), pt(1), thick, wallBaseY, wallH, q.id);
 
     // Architectural interior detailing: oak wainscoting baseboard, beveled capstone & corner timber pilasters!
     if (opts.mapScale === 'interior' && opts.presetId !== 'lite') {
       const capKey: AtlasThreeSurfaceKey = doc.rooms.some((r) => r.material === 'holz') ? 'wood-dark' : 'rock';
-      wallBox(get(capKey), q.start, q.end, thick * 1.24, -0.42 + wallH, 1.8, '__wall-cap');
-      wallBox(get(capKey), q.start, q.end, thick * 1.22, -0.42, 4.2, '__wall-base');
+      wallBox(get(capKey), q.start, q.end, thick * 1.24, wallBaseY + wallH, 1.8, '__wall-cap');
+      wallBox(get(capKey), q.start, q.end, thick * 1.22, wallBaseY, 4.2, '__wall-base');
       const postCount = Math.max(2, Math.round(length / 95) + 1);
       for (let pi = 0; pi < postCount; pi += 1) {
         const [px, pz] = pt(pi / Math.max(1, postCount - 1));
         get(capKey).geometry(
           UNIT_BOX,
-          composeMatrix(px, -0.42 + wallH * 0.5, pz, thick * 1.45, wallH + 2.4, thick * 1.45),
+          composeMatrix(px, wallBaseY + wallH * 0.5, pz, thick * 1.45, wallH + 2.4, thick * 1.45),
           '__wall-pilaster',
         );
       }
@@ -5049,6 +5120,7 @@ export function buildAtlasThreeScenePlan(
   if (showCanonicalObjects) {
     for (const q of plan.primitives) {
       if (q.kind !== 'prop' && q.kind !== 'building_footprint') continue;
+      if (!floorVisible(q.floorLevel)) continue;
       if (sharedTerrain && opts.mapScale === 'world') {
         const [wx, wz] = sharedTerrain.mapToWorld(q.x, q.y);
         const worldElev = sharedTerrain.sampleElevationWorld(wx, wz);
@@ -5056,7 +5128,7 @@ export function buildAtlasThreeScenePlan(
         if (worldElev < sharedTerrain.waterLevel - 0.6) continue;
       }
       ids.add(q.id);
-      const groundElevation = sampleGroundY(q.x, q.y, -0.35);
+      const groundElevation = sampleGroundY(q.x, q.y, -0.35) + q.floorElevationY;
       if (sharedTerrain && opts.mapScale === 'world') {
         emitMacroLandmarkMarker(get, q, { groundElevation });
       } else {
@@ -5189,7 +5261,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1597
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1664
 
 ```ts
 export function buildAtlasScatterGeometry(kind: AtlasScatterKind): {
@@ -6791,6 +6863,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rules/sagatree/npc-creature-power/profiles.ts` | `aa3d450842ddce7548f6e8e826225cdbdeae6de7660e09798fe43663dc9ce1fa` |
 | `src/domains/rules/sagatree/npc-creature-power/types.ts` | `de25ba46549bab20e0e55a513fb0745e722449d8f1b61bb51887d986653c4eab` |
 | `src/domains/world/atlas/atlas-biome-brush.ts` | `4ccfcc1605b213b904137ab1e62661a249dc5804c4246152a03741e4825ea7e9` |
+| `src/domains/world/atlas/atlas-building-interior.ts` | `2af8f3489b802eef51ff12d8643dc9a3a2c6f5b2f41f42423ae9392ead3902cc` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
 | `src/domains/world/atlas/atlas-continuous-zoom.ts` | `e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0` |
 | `src/domains/world/atlas/atlas-default-world.ts` | `27f6110a18963e8d5ba9865b0d285df8e7873132dc89dbecdf4ce7dcda915b3e` |
@@ -6808,7 +6881,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-perf-budgets.ts` | `3a74334bd3b91af40731ea970d9a79cd189ca672b830e40025adfc71dbe4cf33` |
 | `src/domains/world/atlas/atlas-persist-state.ts` | `84ab0edbd0b525c95b5db85afeb683d335351884ba6c612e94f327719a6b60ca` |
 | `src/domains/world/atlas/atlas-product-camera.ts` | `6d65226fe7e6594079b61df81ec39a226d5b79788327ef95609dc70f9980d179` |
-| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `de94ca0b6c23374ae5aed057fa756539285295574df9925598a0ed029a2a3ce9` |
+| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `dc5d097d82faf7917c01dbe4f5093c6fc40c377586cfbab9cbf6e6f6f800c1da` |
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
@@ -6837,14 +6910,15 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `7616dee8bc91ad7ef301f5a2bed02dc968463515649cd9b9eb34009856fe3da6` |
+| `src/domains/world/atlas/index.ts` | `fcd1b9567d4da65d350672c0c226b3ec913d833b737945ee8a157ff37b9dd20f` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `3440965957e4212748d109f74ce202fa7a320840d5c9f1347b0457347c797b95` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `eeb742f12fa5e35e03a2a2c57f2c92f8ddb9d996562c88d6de96169d61b82fc9` |
-| `src/domains/world/atlas/settlement-generator.ts` | `54158e47bd81a051d323c4d36d93d74f1538745a5ef0ff9a4b4e68c478472342` |
-| `src/domains/world/atlas/unified-canvas-doc.ts` | `59fa68591c71d2f0bba3185fffb4adecf8d325464df4701309af76a2a99fbd82` |
+| `src/domains/world/atlas/party-map-projection.ts` | `b7475ee15fa937def717132ebcf6ede24070677fb735369bbb17566027f93c61` |
+| `src/domains/world/atlas/settlement-forge-workflow.ts` | `91a52f9652860daed51ac3a7fdae788882ab631dad9bd469ee37fd4fc1467a7e` |
+| `src/domains/world/atlas/settlement-generator.ts` | `1863c76e8fcf1a0b3274b91fd1fdb3b255cc38618e98d60e29b3161fd566f6e2` |
+| `src/domains/world/atlas/unified-canvas-doc.ts` | `8a9be6a8078f9fdfb692546048848057c684f73fd05a985ddca6c0afa2a52c93` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
-| `src/domains/world/atlas/webgl-runtime-bridge.ts` | `4d7acacb2a3ded8df55b0d333bb35d51d2b291f8e3849b24577a44f87785434d` |
+| `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/contracts/world.types.ts` | `ad676f8bf83b6d55627a568c28d5221bd8f4f616e33eae31fab502223c74f6fb` |
 | `src/domains/world/hierarchy/create-plan.ts` | `6fefab23a8f62fb9a6ebe716c3f44704fa7ab5466b8d5fe0de904920f5aee38e` |
@@ -6887,11 +6961,11 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts` | `dd6241e785bdbde6276b261fef7c56eaef13500075f413169a8fadd767ae7cc3` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-harness.ts` | `7cb604c899852fcf48364b031180e8c2c4acae92f779e68cc2416e58686e536a` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
-| `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
+| `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `975ca3e5e4425b5a39da07fef111695624bc5e75d3b945cfd1159a6cbccb7586` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `ca328841d1ded1bbb9aebe8cfe61119b09e60d0f0d6e6980201773038d28edeb` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a68006408ac810e4d48f25236884fbd7c76fded7844e94a47ab267f6a7e16aa1` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `1d0c0f0a255b04dfdd0519c255d986d5f3a9b42db47022e8392915a2c21dae97` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `cb11d03afe3e3a1676c19fce72337cd7a75fc02486ef8cecfe94f46bc106c730` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `e3d5c1a08817a48f07e735c1b0ed8e4e7d3229bc3971fbf285aa0457baadfeff` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `41080205df69bc1f433e5dd7928411b4e245ac0ecb730b109881cb681e46bca7` |

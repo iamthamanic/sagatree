@@ -610,6 +610,8 @@ export class AtlasThreeMultiMapGraph {
     readonly dtSec?: number;
     /** When true (deep indoor focus), hide + skip Visumaxx chunk rebuilds for fill-rate. */
     readonly suspendWorldTerrain?: boolean;
+    /** Active cutaway ceiling level (#1315) for interior maps. */
+    readonly activeFloorLevel?: number | null;
   }): void {
     this.incrementalSyncCount += 1;
     this.activeEditorMapId = input.scenePlan.activeEditorMapId;
@@ -693,7 +695,11 @@ export class AtlasThreeMultiMapGraph {
       const effectiveHideRoofs =
         input.hideRoofs || Boolean(hasIndoorChildByParent.get(entry.mapId));
       const hideRoads = Boolean(input.hideRoads);
-      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|${cSig}|${terrainSig}`;
+      const activeFloorSig =
+        source.mapScale === 'interior' && input.activeFloorLevel != null
+          ? String(Math.round(input.activeFloorLevel))
+          : 'all';
+      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|f${activeFloorSig}|${cSig}|${terrainSig}`;
 
       const childWeight = maxChildWeightByParent.get(entry.mapId) ?? 0;
       // Scale-aware 2-channel handover:
@@ -861,6 +867,7 @@ export class AtlasThreeMultiMapGraph {
         warmWindows: true,
         sharedWorldTerrain,
         exclusionRects: entry.cutoutRectsLocal,
+        activeFloorLevel: source.mapScale === 'interior' ? input.activeFloorLevel : null,
       });
 
       const pivot = new THREE.Group();
