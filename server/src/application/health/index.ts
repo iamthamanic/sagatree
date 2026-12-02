@@ -8,6 +8,7 @@ export type HealthResult = {
   readonly ready: boolean;
   readonly mode: 'solo';
   readonly dataDirFingerprint: string;
+  readonly auth: 'better-auth' | 'off';
 };
 
 export function createHealthUseCase(ops: OpsPorts) {
@@ -18,6 +19,7 @@ export function createHealthUseCase(ops: OpsPorts) {
         ready: health.ready,
         mode: health.mode,
         dataDirFingerprint: health.dataDirFingerprint,
+        auth: health.auth,
       };
     },
   };

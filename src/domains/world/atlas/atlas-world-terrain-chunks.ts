@@ -5,12 +5,14 @@
  * Pure domain — NO React, NO Three.js, NO DOM, NO Host SDK (BR-005).
  *
  * Implements the Google-Maps / GTA / RDR2 "ONE World, ONE Ground" architecture:
- *  - A single authoritative World Heightfield owned by the world root covers the entire
- *    world coordinate space `[0..1000] × [0..1000]` (continents above `waterLevel`,
- *    ocean floor below `waterLevel` — one continuous physical coastline).
+ *  - Each terrain *region* owns an authoritative heightfield over its own world AABB
+ *    (not a hard-coded `[0..1000]` plate). Continents rise above `waterLevel`; ocean floor
+ *    sits below — one continuous physical coastline per region.
+ *  - Multi-region composition lives in `atlas-world-terrain-regions.ts` (Option A) and
+ *    calls this planner per active region.
  *  - Subdivided lazily via a camera-driven quadtree into fixed-resolution chunks
- *    (`L<lod>:<gx>:<gz>`), so only frustum-relevant chunks exist in RAM/GPU and
- *    coarse base chunks remain present (keep-coarse — never replaced by bare ocean + pins).
+ *    (`L<lod>:<gx>:<gz>`, optionally prefixed `R<regionId>:`), so only frustum-relevant
+ *    chunks exist in RAM/GPU and coarse base chunks remain present (keep-coarse).
  *  - Localized fine relief overlays (e.g. Dornhain canonical hills) blend seamlessly into
  *    the same continuous height sampler rather than spawning separate floating island meshes.
  *  - Exposes a clean, renderer-independent `AtlasTerrainChunkDescriptor` contract so
@@ -63,7 +65,7 @@ export type AtlasWorldHeightfieldOverlay = {
   };
 };
 
-/** Single authoritative heightfield source for the entire world. */
+/** Single authoritative heightfield source for one terrain region (or legacy world root). */
 export type AtlasWorldHeightfieldSource = {
   readonly format: typeof ATLAS_WORLD_TERRAIN_CHUNK_FORMAT;
   readonly revisionKey: string;
@@ -72,6 +74,8 @@ export type AtlasWorldHeightfieldSource = {
   readonly waterLevel: number;
   readonly detailSeed: number;
   readonly overlays: readonly AtlasWorldHeightfieldOverlay[];
+  /** Optional region identity when composed via Option A multi-region catalog. */
+  readonly regionId?: string;
 };
 
 /**
@@ -95,6 +99,8 @@ export type AtlasTerrainChunkDescriptor = {
   readonly isCoarseBase: boolean;
   readonly distanceToFocus: number;
   readonly screenSizePx: number;
+  /** Set when planned via multi-region Option A (`R<regionId>:L…` chunkId). */
+  readonly regionId?: string;
 };
 
 export type AtlasWorldTerrainChunkPlanConfig = {
@@ -172,6 +178,7 @@ export function createAtlasWorldHeightfieldSource(input: {
   readonly revisionKey?: string;
   readonly detailSeed?: number;
   readonly overlays?: readonly AtlasWorldHeightfieldOverlay[];
+  readonly regionId?: string;
 }): AtlasWorldHeightfieldSource {
   const hf = input.rootHeightfield;
   const worldBounds: AtlasWorldTerrainBounds = {
@@ -188,7 +195,65 @@ export function createAtlasWorldHeightfieldSource(input: {
     waterLevel: hf.waterLevel,
     detailSeed: input.detailSeed ?? 1337,
     overlays: input.overlays ?? [],
+    ...(input.regionId ? { regionId: input.regionId } : {}),
   };
+}
+
+/**
+ * Soft ocean-rim width so the heightfield AABB never reads as a diorama plate.
+ * Outer cells sink under `waterLevel` and blend into the infinite ocean plane.
+ * Wide enough that diorama pitch no longer shows a hard rectangular shelf.
+ */
+export function worldHeightfieldOceanRimWidth(bounds: AtlasWorldTerrainBounds): number {
+  const spanX = Math.max(1, bounds.maxX - bounds.minX);
+  const spanZ = Math.max(1, bounds.maxZ - bounds.minZ);
+  // Wide rim: HF AABB edge must stay under opaque ocean at OUT diorama pitch.
+  return Math.min(180, Math.max(72, Math.min(spanX, spanZ) * 0.15));
+}
+
+/**
+ * True when a chunk is pure seabed (no land silhouette). Fine LOD chunks may be skipped
+ * so submerged square AABBs never mount as readable plates; keep-coarse L0 stays.
+ */
+export function terrainChunkIsFullySubmerged(
+  source: AtlasWorldHeightfieldSource,
+  chunk: Pick<AtlasTerrainChunkDescriptor, 'boundsWorld' | 'lodLevel' | 'isCoarseBase'>,
+): boolean {
+  if (chunk.isCoarseBase || chunk.lodLevel === 0) return false;
+  const b = chunk.boundsWorld;
+  const landThreshold = source.waterLevel + 0.15;
+
+  // Scan every rootHeightfield grid cell overlapping this chunk so narrow islands/ridges
+  // between sparse probe points are never discarded.
+  const hf = source.rootHeightfield;
+  const c0 = Math.max(0, Math.floor((b.minX - hf.originX) / hf.cellSize));
+  const c1 = Math.min(hf.cols - 1, Math.ceil((b.maxX - hf.originX) / hf.cellSize));
+  const r0 = Math.max(0, Math.floor((b.minZ - hf.originZ) / hf.cellSize));
+  const r1 = Math.min(hf.rows - 1, Math.ceil((b.maxZ - hf.originZ) / hf.cellSize));
+  for (let r = r0; r <= r1; r += 1) {
+    const wz = hf.originZ + r * hf.cellSize;
+    if (wz < b.minZ - hf.cellSize || wz > b.maxZ + hf.cellSize) continue;
+    for (let c = c0; c <= c1; c += 1) {
+      const wx = hf.originX + c * hf.cellSize;
+      if (wx < b.minX - hf.cellSize || wx > b.maxX + hf.cellSize) continue;
+      if ((hf.heights[r * hf.cols + c] ?? -Infinity) >= landThreshold) {
+        return false;
+      }
+    }
+  }
+
+  // Dense bilinear + overlay probe across the chunk footprint as well.
+  const gridSteps = 4;
+  for (let iz = 0; iz <= gridSteps; iz += 1) {
+    const z = b.minZ + ((b.maxZ - b.minZ) * iz) / gridSteps;
+    for (let ix = 0; ix <= gridSteps; ix += 1) {
+      const x = b.minX + ((b.maxX - b.minX) * ix) / gridSteps;
+      if (sampleWorldHeight(source, x, z, { includeMicroDetail: false }) >= landThreshold) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 /**
@@ -198,6 +263,7 @@ export function createAtlasWorldHeightfieldSource(input: {
  * - Inside root bounds: bilinearly samples `rootHeightfield`, adds subtle deterministic
  *   micro-relief strictly above `waterLevel` (preserving the exact physical coastline at
  *   `h = waterLevel`), and smoothly feathers any localized fine overlays (e.g. Dornhain hills).
+ * - Outer AABB rim sinks underwater so HF bounds never form a rectangular shelf.
  */
 export function sampleWorldHeight(
   source: AtlasWorldHeightfieldSource,
@@ -215,6 +281,22 @@ export function sampleWorldHeight(
   const cx = Math.min(wb.maxX - eps, Math.max(wb.minX, worldX));
   const cz = Math.min(wb.maxZ - eps, Math.max(wb.minZ, worldZ));
   let h = sampleHeightfield(source.rootHeightfield, cx, cz);
+
+  // Kill square-world shelf: long smooth taper into deep bathymetry under the infinite ocean.
+  // World/continent keep the wide rim; small settlement HFs cap to ~5% so parcels stay dry.
+  const spanMin = Math.min(wb.maxX - wb.minX, wb.maxZ - wb.minZ);
+  const rim =
+    spanMin >= 400
+      ? worldHeightfieldOceanRimWidth(wb)
+      : Math.min(worldHeightfieldOceanRimWidth(wb), spanMin * 0.05);
+  const edgeDist = Math.min(cx - wb.minX, wb.maxX - cx, cz - wb.minZ, wb.maxZ - cz);
+  if (edgeDist < rim && h <= source.waterLevel + 0.05) {
+    const et = Math.max(0, edgeDist / rim);
+    // Quintic ease — sink only submerged ocean rim to deep seabed without submerging imported land.
+    const smoothEdge = et * et * et * (et * (et * 6 - 15) + 10);
+    const deep = source.waterLevel - 16;
+    h = deep * (1 - smoothEdge) + h * smoothEdge;
+  }
 
   // Subtle multi-octave relief strictly inland above shoreline (never shifts physical coastline!)
   if (options?.includeMicroDetail !== false && h > source.waterLevel + 0.6) {
@@ -454,7 +536,7 @@ export function planWorldTerrainChunks(input: {
     return a.node.gridX - b.node.gridX;
   });
 
-  const chunks: AtlasTerrainChunkDescriptor[] = finalNodes.slice(0, cfg.maxChunks).map(({ node, isCoarseBase }) => {
+  const rawChunks: AtlasTerrainChunkDescriptor[] = finalNodes.slice(0, cfg.maxChunks).map(({ node, isCoarseBase }) => {
     const centerH = sampleWorldHeight(input.source, node.centerX, node.centerZ, {
       includeMicroDetail: false,
     });
@@ -477,8 +559,12 @@ export function planWorldTerrainChunks(input: {
       isCoarseBase,
       distanceToFocus: Math.round(node.distanceToFocus * 100) / 100,
       screenSizePx: Math.round(node.screenSizePx * 100) / 100,
+      ...(input.source.regionId ? { regionId: input.source.regionId } : {}),
     };
   });
+
+  // Structural plate kill: do not mount fine submerged AABB tiles as readable shelves.
+  const chunks = rawChunks.filter((ch) => !terrainChunkIsFullySubmerged(input.source, ch));
 
   let maxActiveLod = 0;
   let coarseBaseCount = 0;

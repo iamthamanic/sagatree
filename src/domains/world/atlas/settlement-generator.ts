@@ -1,0 +1,574 @@
+/**
+ * settlement-generator — UA-SETTLE-GEN deterministic settlement exteriors.
+ * Location: src/domains/world/atlas/settlement-generator.ts
+ *
+ * Layout → parcels → buildings from seed. Emits UnifiedCanvasDoc stamps/strokes/rooms
+ * for existing Three/SWS (no second renderer, no ATL4-P01 UI, no 537 rollout).
+ * First profile: Vlonvhel only. Pure domain — no React / Host / Three.
+ */
+
+import {
+  ATLAS_HEIGHTFIELD_FORMAT,
+  ATLAS_HEIGHTFIELD_VERSION,
+  type AtlasHeightfield,
+} from './atlas-heightfield';
+import {
+  UNIFIED_CANVAS_FORMAT,
+  defaultUnifiedCanvasLayers,
+  type UnifiedCanvasDoc,
+  type UnifiedCanvasMaterial,
+  type UnifiedCanvasObject,
+  type UnifiedCanvasRoom,
+  type UnifiedCanvasStampType,
+  type UnifiedCanvasStroke,
+} from './unified-canvas-doc';
+
+/** Bumped when seeded layout semantics change. */
+export const SETTLEMENT_GENERATOR_VERSION = 'sagatree-settle-gen-v1' as const;
+
+/** Canonical Vlonvhel seed (matches AUENWELT place seedKey hash path). */
+export const VLONVHEL_SETTLEMENT_SEED_KEY = 'auenwelt.v1.place.burg.16' as const;
+
+/** Indoor Herberge demo footprint — must stay fixed for building/room anchors. */
+export const VLONVHEL_HERBERGE_ANCHOR = { x: 328, y: 528 } as const;
+
+export type SettlementProfileId = 'vlonvhel';
+
+/**
+ * Minimal prefab catalog (enabler lite for #1312): logical roles → existing stamp types.
+ * Not a marketplace / GLTF pack — reuse haus/turm/props already rendered by Three/SWS.
+ */
+export type SettlementPrefabId =
+  | 'building.inn'
+  | 'building.hall'
+  | 'building.market'
+  | 'building.watch'
+  | 'building.smith'
+  | 'building.chapel'
+  | 'building.mill'
+  | 'building.cottage'
+  | 'prop.crate'
+  | 'prop.barrel'
+  | 'prop.lamp'
+  | 'veg.oak'
+  | 'veg.pine'
+  | 'veg.rock';
+
+export type SettlementPrefabDef = {
+  readonly id: SettlementPrefabId;
+  readonly stamp: UnifiedCanvasStampType;
+  readonly size: number;
+  readonly height?: number;
+  readonly role: 'building' | 'prop' | 'veg';
+};
+
+export const SETTLEMENT_PREFAB_CATALOG: readonly SettlementPrefabDef[] = [
+  { id: 'building.inn', stamp: 'haus', size: 0.65, height: 2.4, role: 'building' },
+  { id: 'building.hall', stamp: 'haus', size: 0.58, height: 2.1, role: 'building' },
+  { id: 'building.market', stamp: 'haus', size: 0.52, height: 1.8, role: 'building' },
+  { id: 'building.watch', stamp: 'turm', size: 0.48, height: 3.2, role: 'building' },
+  { id: 'building.smith', stamp: 'haus', size: 0.45, height: 1.6, role: 'building' },
+  { id: 'building.chapel', stamp: 'haus', size: 0.5, height: 2.0, role: 'building' },
+  { id: 'building.mill', stamp: 'haus', size: 0.42, height: 1.7, role: 'building' },
+  { id: 'building.cottage', stamp: 'haus', size: 0.38, height: 1.3, role: 'building' },
+  { id: 'prop.crate', stamp: 'kiste', size: 0.26, role: 'prop' },
+  { id: 'prop.barrel', stamp: 'fass', size: 0.24, role: 'prop' },
+  { id: 'prop.lamp', stamp: 'lampe', size: 0.22, role: 'prop' },
+  { id: 'veg.oak', stamp: 'baum', size: 0.5, role: 'veg' },
+  { id: 'veg.pine', stamp: 'tanne', size: 0.45, role: 'veg' },
+  { id: 'veg.rock', stamp: 'fels', size: 0.38, role: 'veg' },
+] as const;
+
+const PREFAB_BY_ID: ReadonlyMap<SettlementPrefabId, SettlementPrefabDef> = new Map(
+  SETTLEMENT_PREFAB_CATALOG.map((p) => [p.id, p]),
+);
+
+export function settlementPrefabById(id: SettlementPrefabId): SettlementPrefabDef | null {
+  return PREFAB_BY_ID.get(id) ?? null;
+}
+
+export type SettlementGenerateParams = {
+  readonly seed: number;
+  readonly profile: SettlementProfileId;
+  /** When true (default for Vlonvhel), pin Herberge at VLONVHEL_HERBERGE_ANCHOR. */
+  readonly preserveAnchors?: boolean;
+  readonly includeHeightfield?: boolean;
+};
+
+export type SettlementGenerateResult = {
+  readonly valid: true;
+  readonly version: typeof SETTLEMENT_GENERATOR_VERSION;
+  readonly seed: number;
+  readonly profile: SettlementProfileId;
+  readonly rooms: readonly UnifiedCanvasRoom[];
+  readonly strokes: readonly UnifiedCanvasStroke[];
+  readonly objects: readonly UnifiedCanvasObject[];
+  readonly heightfield: AtlasHeightfield | null;
+  readonly fingerprint: string;
+  readonly doc: UnifiedCanvasDoc;
+  readonly meta: {
+    readonly sourceTag: string;
+    readonly buildingCount: number;
+    readonly parcelCount: number;
+    readonly streetCount: number;
+    readonly herbergeId: string | null;
+  };
+};
+
+function fnv1a(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Stable u32 seed from place seed key (Vlonvhel canonical). */
+export function settlementSeedFromKey(seedKey: string): number {
+  return fnv1a(`settle-gen|${SETTLEMENT_GENERATOR_VERSION}|${seedKey}`);
+}
+
+export const VLONVHEL_SETTLEMENT_SEED = settlementSeedFromKey(VLONVHEL_SETTLEMENT_SEED_KEY);
+
+export function normalizeSettlementGenerateParams(
+  params: SettlementGenerateParams,
+): SettlementGenerateParams {
+  const seedRaw = Number(params.seed);
+  const seed = Number.isFinite(seedRaw) ? seedRaw >>> 0 : 0;
+  const profile: SettlementProfileId = params.profile === 'vlonvhel' ? 'vlonvhel' : 'vlonvhel';
+  return {
+    seed,
+    profile,
+    preserveAnchors: params.preserveAnchors !== false,
+    includeHeightfield: params.includeHeightfield !== false,
+  };
+}
+
+function placePrefab(
+  idPrefix: string,
+  prefabId: SettlementPrefabId,
+  x: number,
+  y: number,
+  sizeScale = 1,
+): UnifiedCanvasObject | null {
+  const prefab = settlementPrefabById(prefabId);
+  if (!prefab) return null;
+  const obj: UnifiedCanvasObject = {
+    id: idPrefix,
+    type: prefab.stamp,
+    x: round1(x),
+    y: round1(y),
+    size: round2(prefab.size * sizeScale),
+    ...(prefab.height != null ? { height: round2(prefab.height * sizeScale) } : {}),
+  };
+  return obj;
+}
+
+type ParcelSpec = {
+  readonly id: string;
+  readonly material: UnifiedCanvasMaterial;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly building: SettlementPrefabId | null;
+  readonly buildingId: string | null;
+  /** Optional override for building center (Herberge anchor). */
+  readonly buildingAt?: { readonly x: number; readonly y: number };
+};
+
+/**
+ * Vlonvhel street skeleton: main spine + cross + lane, then parcels along edges.
+ * Secondary cottage jitter is seed-driven; Herberge stays pinned when preserveAnchors.
+ */
+function generateVlonvhelLayout(
+  seed: number,
+  preserveAnchors: boolean,
+): {
+  rooms: UnifiedCanvasRoom[];
+  strokes: UnifiedCanvasStroke[];
+  objects: UnifiedCanvasObject[];
+  herbergeId: string | null;
+} {
+  const rng = mulberry32(seed ^ 0xa11a5);
+
+  // 1) Streets (layout) — fixed topology for capital continuity; slight seed bend on lane.
+  const laneBend = round1(6 + rng() * 10);
+  const strokes: UnifiedCanvasStroke[] = [
+    {
+      id: 'v.street-main',
+      material: 'pflaster',
+      width: 12,
+      points: [
+        [240, 500],
+        [360, 500],
+        [480, 480],
+        [620, 460],
+      ],
+    },
+    {
+      id: 'v.street-cross',
+      material: 'pflaster',
+      width: 8,
+      points: [
+        [360, 420],
+        [360, 500],
+        [360, 580],
+      ],
+    },
+    {
+      id: 'v.street-lane',
+      material: 'pflaster',
+      width: 6,
+      points: [
+        [300, 450],
+        [328, 500],
+        [360, 540],
+        [400, 560 + laneBend * 0.05],
+      ],
+    },
+    {
+      id: 'v.brook',
+      material: 'wasser',
+      width: 4,
+      points: [
+        [180, 620],
+        [280, 600],
+        [400, 610],
+        [520, 590],
+        [600, 560],
+      ],
+    },
+  ];
+
+  // 2) Parcels along streets (not random house clusters).
+  const herbergeX = preserveAnchors ? VLONVHEL_HERBERGE_ANCHOR.x : 328 + (rng() - 0.5) * 8;
+  const herbergeY = preserveAnchors ? VLONVHEL_HERBERGE_ANCHOR.y : 528 + (rng() - 0.5) * 8;
+
+  const parcels: ParcelSpec[] = [
+    {
+      id: 'v.plaza',
+      material: 'pflaster',
+      x: 300,
+      y: 420,
+      w: 180,
+      h: 140,
+      building: 'building.market',
+      buildingId: 'v.market',
+      buildingAt: { x: 378, y: 488 },
+    },
+    {
+      id: 'v.block-a',
+      material: 'stein',
+      x: 220,
+      y: 380,
+      w: 90,
+      h: 80,
+      building: 'building.smith',
+      buildingId: 'v.smith',
+      buildingAt: { x: 290, y: 460 },
+    },
+    {
+      id: 'v.block-b',
+      material: 'holz',
+      x: 460,
+      y: 400,
+      w: 100,
+      h: 90,
+      building: 'building.hall',
+      buildingId: 'v.hall',
+      buildingAt: { x: 430, y: 450 },
+    },
+    {
+      id: 'v.block-c',
+      material: 'erde',
+      x: 500,
+      y: 520,
+      w: 70,
+      h: 60,
+      building: 'building.cottage',
+      buildingId: 'v.cottage-a',
+      buildingAt: { x: 510 + (rng() - 0.5) * 6, y: 540 + (rng() - 0.5) * 4 },
+    },
+    {
+      id: 'v.yard',
+      material: 'gras',
+      x: 180,
+      y: 520,
+      w: 80,
+      h: 70,
+      building: 'building.inn',
+      buildingId: 'v.herberge',
+      buildingAt: { x: herbergeX, y: herbergeY },
+    },
+    {
+      id: 'v.orchard',
+      material: 'gras',
+      x: 560,
+      y: 380,
+      w: 90,
+      h: 70,
+      building: 'building.chapel',
+      buildingId: 'v.chapel',
+      buildingAt: { x: 490, y: 410 },
+    },
+    {
+      id: 'v.dock-pad',
+      material: 'holz',
+      x: 160,
+      y: 600,
+      w: 70,
+      h: 40,
+      building: 'building.mill',
+      buildingId: 'v.mill',
+      buildingAt: { x: 190, y: 610 },
+    },
+    {
+      id: 'v.green',
+      material: 'gras',
+      x: 400,
+      y: 560,
+      w: 100,
+      h: 60,
+      building: 'building.cottage',
+      buildingId: 'v.cottage-c',
+      buildingAt: { x: 470 + (rng() - 0.5) * 8, y: 560 + (rng() - 0.5) * 4 },
+    },
+  ];
+
+  const rooms: UnifiedCanvasRoom[] = parcels.map((p) => ({
+    id: p.id,
+    material: p.material,
+    x: p.x,
+    y: p.y,
+    w: p.w,
+    h: p.h,
+  }));
+
+  // 3) Buildings on parcels + civic landmarks.
+  const objects: UnifiedCanvasObject[] = [];
+  let herbergeId: string | null = null;
+
+  for (const parcel of parcels) {
+    if (!parcel.building || !parcel.buildingId) continue;
+    const at = parcel.buildingAt ?? {
+      x: parcel.x + parcel.w * 0.5,
+      y: parcel.y + parcel.h * 0.5,
+    };
+    const obj = placePrefab(parcel.buildingId, parcel.building, at.x, at.y);
+    if (!obj) continue;
+    objects.push(obj);
+    if (parcel.buildingId === 'v.herberge') herbergeId = parcel.buildingId;
+  }
+
+  const watch = placePrefab('v.watch', 'building.watch', 452, 430);
+  if (watch) objects.push(watch);
+
+  // Seeded cottages along main street edges (still street-aligned, not random clusters).
+  const cottageSlots: Array<{ id: string; x: number; y: number; scale: number }> = [
+    { id: 'v.cottage-b', x: 250 + (rng() - 0.5) * 4, y: 560 + (rng() - 0.5) * 4, scale: 1 },
+    { id: 'v.cottage-d', x: 540 + (rng() - 0.5) * 4, y: 470 + (rng() - 0.5) * 4, scale: 0.97 },
+    { id: 'v.cottage-e', x: 210 + (rng() - 0.5) * 4, y: 430 + (rng() - 0.5) * 4, scale: 0.92 },
+  ];
+  for (const slot of cottageSlots) {
+    const obj = placePrefab(slot.id, 'building.cottage', slot.x, slot.y, slot.scale);
+    if (obj) objects.push(obj);
+  }
+
+  // Suggestive props / veg (regenerable atmospheric tier).
+  const veg: Array<{ id: string; prefab: SettlementPrefabId; x: number; y: number; s: number }> = [
+    { id: 'v.oak-a', prefab: 'veg.oak', x: 280, y: 460, s: 1.1 },
+    { id: 'v.oak-b', prefab: 'veg.oak', x: 500, y: 520, s: 1 },
+    { id: 'v.oak-c', prefab: 'veg.oak', x: 200, y: 480, s: 0.96 },
+    { id: 'v.oak-d', prefab: 'veg.oak', x: 420, y: 580, s: 0.92 },
+    { id: 'v.oak-e', prefab: 'veg.oak', x: 580, y: 420, s: 1 },
+    { id: 'v.pine-a', prefab: 'veg.pine', x: 250, y: 540, s: 1.07 },
+    { id: 'v.pine-b', prefab: 'veg.pine', x: 540, y: 400, s: 1 },
+    { id: 'v.pine-c', prefab: 'veg.pine', x: 600, y: 500, s: 0.98 },
+    { id: 'v.pine-d', prefab: 'veg.pine', x: 170, y: 540, s: 0.93 },
+    { id: 'v.rock', prefab: 'veg.rock', x: 430, y: 540, s: 1.05 },
+    { id: 'v.rock-b', prefab: 'veg.rock', x: 560, y: 560, s: 0.92 },
+  ];
+  for (const v of veg) {
+    const obj = placePrefab(v.id, v.prefab, v.x + (rng() - 0.5) * 2, v.y + (rng() - 0.5) * 2, v.s);
+    if (obj) objects.push(obj);
+  }
+
+  const props: Array<{ id: string; prefab: SettlementPrefabId; x: number; y: number; s: number }> = [
+    { id: 'v.crate', prefab: 'prop.crate', x: 350, y: 505, s: 1.08 },
+    { id: 'v.crate-b', prefab: 'prop.crate', x: 365, y: 498, s: 0.92 },
+    { id: 'v.barrel', prefab: 'prop.barrel', x: 340, y: 515, s: 1.08 },
+    { id: 'v.barrel-b', prefab: 'prop.barrel', x: 355, y: 520, s: 1 },
+    { id: 'v.barrel-c', prefab: 'prop.barrel', x: 300, y: 510, s: 0.92 },
+    { id: 'v.lamp-a', prefab: 'prop.lamp', x: 360, y: 480, s: 1 },
+    { id: 'v.lamp-b', prefab: 'prop.lamp', x: 420, y: 500, s: 1 },
+    { id: 'v.stall-crate', prefab: 'prop.crate', x: 390, y: 470, s: 1.15 },
+  ];
+  for (const p of props) {
+    const obj = placePrefab(p.id, p.prefab, p.x, p.y, p.s);
+    if (obj) objects.push(obj);
+  }
+
+  return { rooms, strokes, objects, herbergeId };
+}
+
+function buildVlonvhelHeightfield(): AtlasHeightfield {
+  const hfCols = 41;
+  const hfRows = 33;
+  const cellSize = 20;
+  const originX = 100;
+  const originZ = 180;
+  const hills = [
+    { x: 360, z: 300, radius: 110, peak: 22 },
+    { x: 490, z: 285, radius: 90, peak: 18 },
+    { x: 650, z: 520, radius: 80, peak: 14 },
+    { x: 210, z: 650, radius: 80, peak: 11 },
+  ];
+  const heights: number[] = [];
+  for (let row = 0; row < hfRows; row += 1) {
+    for (let col = 0; col < hfCols; col += 1) {
+      const x = originX + col * cellSize;
+      const z = originZ + row * cellSize;
+      let h = -3.2;
+      for (const hill of hills) {
+        const d2 = ((x - hill.x) ** 2 + (z - hill.z) ** 2) / hill.radius ** 2;
+        const s = Math.max(0, 1 - d2);
+        h = Math.max(h, -3.2 + (hill.peak + 3.2) * s * s);
+      }
+      if (x >= 220 && x <= 560 && z >= 380 && z <= 560) {
+        h = Math.min(h, -0.8);
+      }
+      heights.push(round1(h));
+    }
+  }
+  return {
+    format: ATLAS_HEIGHTFIELD_FORMAT,
+    version: ATLAS_HEIGHTFIELD_VERSION,
+    assetRef: { kind: 'inline', version: 1 },
+    originX,
+    originZ,
+    cellSize,
+    cols: hfCols,
+    rows: hfRows,
+    heights,
+    waterLevel: -3,
+  };
+}
+
+export function fingerprintSettlementLayout(result: {
+  readonly seed: number;
+  readonly profile: SettlementProfileId;
+  readonly rooms: readonly UnifiedCanvasRoom[];
+  readonly strokes: readonly UnifiedCanvasStroke[];
+  readonly objects: readonly UnifiedCanvasObject[];
+}): string {
+  const parts = [
+    SETTLEMENT_GENERATOR_VERSION,
+    String(result.seed),
+    result.profile,
+    `r:${result.rooms.length}`,
+    `s:${result.strokes.length}`,
+    `o:${result.objects.length}`,
+    ...result.rooms.map((r) => `${r.id}@${r.x},${r.y},${r.w},${r.h}`),
+    ...result.strokes.map((s) => `${s.id}#${s.points.length}`),
+    ...result.objects
+      .filter((o) => o.type === 'haus' || o.type === 'turm')
+      .map((o) => `${o.id}:${o.type}@${o.x},${o.y}`),
+  ];
+  return fnv1a(parts.join('|')).toString(16).padStart(8, '0');
+}
+
+/**
+ * Generate a settlement exterior UnifiedCanvasDoc.
+ * Currently only `profile: 'vlonvhel'` — other burgs stay empty stubs (UA-537 later).
+ */
+export function generateSettlementExterior(
+  params: SettlementGenerateParams,
+): SettlementGenerateResult {
+  const norm = normalizeSettlementGenerateParams(params);
+  if (norm.profile !== 'vlonvhel') {
+    throw new Error(`settlement-generator: profile "${String(params.profile)}" not enabled`);
+  }
+
+  const layout = generateVlonvhelLayout(norm.seed, norm.preserveAnchors !== false);
+  const heightfield = norm.includeHeightfield !== false ? buildVlonvhelHeightfield() : null;
+  const fingerprint = fingerprintSettlementLayout({
+    seed: norm.seed,
+    profile: norm.profile,
+    rooms: layout.rooms,
+    strokes: layout.strokes,
+    objects: layout.objects,
+  });
+
+  const doc: UnifiedCanvasDoc = {
+    format: UNIFIED_CANVAS_FORMAT,
+    layers: defaultUnifiedCanvasLayers(),
+    layerLocks: {},
+    rooms: layout.rooms,
+    strokes: layout.strokes,
+    objects: layout.objects,
+    walls: [],
+    doors: [],
+    demoSeed: false,
+    ...(heightfield ? { heightfield } : {}),
+  };
+
+  const buildingCount = layout.objects.filter((o) => o.type === 'haus' || o.type === 'turm').length;
+  const streetCount = layout.strokes.filter((s) => s.material === 'pflaster').length;
+
+  return {
+    valid: true,
+    version: SETTLEMENT_GENERATOR_VERSION,
+    seed: norm.seed,
+    profile: norm.profile,
+    rooms: layout.rooms,
+    strokes: layout.strokes,
+    objects: layout.objects,
+    heightfield,
+    fingerprint,
+    doc,
+    meta: {
+      // Keep `terra-cona-vlonvhel-settlement-v*` prefix — host provision gate matches it.
+      sourceTag: `terra-cona-vlonvhel-settlement-v3-${SETTLEMENT_GENERATOR_VERSION}`,
+      buildingCount,
+      parcelCount: layout.rooms.length,
+      streetCount,
+      herbergeId: layout.herbergeId,
+    },
+  };
+}
+
+/** Fixture / convert helper — doc + auenwelt source tag for Vlonvhel. */
+export function buildVlonvhelSettlementCanvasDoc(
+  seed: number = VLONVHEL_SETTLEMENT_SEED,
+): UnifiedCanvasDoc & { readonly _auenweltSource: string } {
+  const result = generateSettlementExterior({
+    seed,
+    profile: 'vlonvhel',
+    preserveAnchors: true,
+    includeHeightfield: true,
+  });
+  return {
+    ...result.doc,
+    _auenweltSource: result.meta.sourceTag,
+  };
+}

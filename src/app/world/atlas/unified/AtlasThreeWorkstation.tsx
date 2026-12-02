@@ -177,7 +177,7 @@ function clamp(v: number, lo: number, hi: number): number {
 function defaultSpanForScale(scale: AtlasMapScale): number {
   if (scale === 'world') return 430;
   if (scale === 'settlement') return 195;
-  return 220;
+  return 130;
 }
 
 export type AtlasThreeWorkstationProps = {
@@ -573,6 +573,40 @@ export function AtlasThreeWorkstation({
   );
   const zoomLayerStateRef = useRef<AtlasZoomLayerState>(zoomLayerState);
   zoomLayerStateRef.current = zoomLayerState;
+
+  /** Honest empty/generating gate: settlement map with no stamps (world-HF stand-in). */
+  const emptySettlementNotice = useMemo(() => {
+    if (!worldSceneGraph || worldSceneGraph.sources.length === 0) return null;
+    if (hudSpan > 160) return null;
+    const targetMapId =
+      focusIntent?.targetMapId ?? zoomLayerState.activeMapId ?? zoomActiveMapId ?? null;
+    if (!targetMapId) return null;
+    const src = worldSceneGraph.sources.find((s) => s.mapId === targetMapId);
+    if (!src || src.mapScale !== 'settlement' || src.look !== 'outdoor') return null;
+    const hausCount = src.doc.objects.filter((o) => o.type === 'haus' || o.type === 'turm').length;
+    const worldSizedHf = Boolean(src.doc.heightfield && src.doc.heightfield.cols >= 64);
+    const sourceTag = (src.doc as { _auenweltSource?: string })._auenweltSource;
+    const isStub =
+      hausCount === 0 ||
+      worldSizedHf ||
+      (typeof sourceTag === 'string' && sourceTag.includes('terra-cona-world'));
+    if (!isStub) return null;
+    const labelDe = focusIntent?.labelDe ?? zoomLayerState.activeLabelDe ?? 'Ort';
+    return {
+      mapId: targetMapId,
+      labelDe,
+      reasonDe: `„${labelDe}“ hat noch keine Siedlungsgenerierung. Die grüne Fläche ist kein Stadtplan — derzeit erzeugt UA-SETTLE-GEN nur Vlonvhel (Straßen/Parzellen/Gebäude inkl. Herberge).`,
+    };
+  }, [
+    focusIntent?.labelDe,
+    focusIntent?.targetMapId,
+    hudSpan,
+    worldSceneGraph,
+    zoomActiveMapId,
+    zoomLayerState.activeLabelDe,
+    zoomLayerState.activeMapId,
+  ]);
+
   const zoomAncestorPlaceSet = useMemo(
     () => new Set(zoomLayerState.activeBreadcrumbPlaceIds),
     [zoomLayerState.activeBreadcrumbPlaceIds],
@@ -769,6 +803,8 @@ export function AtlasThreeWorkstation({
         resolved.centerWorld.y,
       );
       const durationMs = projected.visible ? 280 : 420;
+      // Settlement stamps are forced on in multi-map mount (do not mutate world-doc layers —
+      // that caused revision conflicts / green NEAR with Gebäude unchecked).
       rt.setView(
         {
           x: resolved.centerWorld.x,
@@ -1042,6 +1078,7 @@ export function AtlasThreeWorkstation({
             totalTriangles: 0,
             liveGeometryCount: 0,
             incrementalSyncCount: 0,
+            activeRegionIds: [],
             chunks: [],
           };
           const multiMap: AtlasThreeMultiMapStats = rt?.getMultiMapStats() ?? {
@@ -1267,6 +1304,8 @@ export function AtlasThreeWorkstation({
       look,
       seed: mapKey,
       hideRoofs,
+      // Hand tool = play/explore: hide path/border wire clutter.
+      hideRoads: activeTool === 'hand' || !canEdit,
       lightingMode,
       styleMode,
       showGrid,
@@ -2214,7 +2253,18 @@ export function AtlasThreeWorkstation({
               isFocused: Boolean(focusedPlaceId && focusedPlaceId === pin.id),
             }),
           }))
-          .filter((entry) => entry.pres.visible);
+          .filter((entry) => entry.pres.visible)
+          // Hard density cap — Maps never dumps a sticker wall of equal-weight names.
+          .sort((a, b) => {
+            if (Boolean(a.pres.locked) !== Boolean(b.pres.locked)) {
+              return a.pres.locked ? -1 : 1;
+            }
+            if (a.pres.tier !== b.pres.tier) return a.pres.tier - b.pres.tier;
+            if (b.pres.opacity !== a.pres.opacity) return b.pres.opacity - a.pres.opacity;
+            return (b.pin.projectedSpanPx ?? 0) - (a.pin.projectedSpanPx ?? 0);
+          })
+          // Maps-quiet OUT: a handful of state names, not a sticker wall.
+          .slice(0, hudSpan >= 820 ? 5 : hudSpan >= 340 ? 9 : 10);
 
         if (visibleEntries.length === 0) return null;
 
@@ -2280,30 +2330,31 @@ export function AtlasThreeWorkstation({
               aria-hidden
             >
               {placed.map(({ pin, pres, x, y }) => {
+                if (!pres.showText) return null;
                 const dist = Math.hypot(x - pin.left, y - pin.top);
                 const accent =
-                  pres.tier === 1 ? '#f59e0b' : pres.tier === 2 ? '#06b6d4' : '#94a3b8';
+                  pres.tier === 1 ? '#94a3b8' : pres.tier === 2 ? '#06b6d4' : '#64748b';
                 return (
-                  <g key={`stem-${pin.id}`} style={{ opacity: pres.opacity }}>
-                    {dist > 10 ? (
+                  <g key={`stem-${pin.id}`} style={{ opacity: Math.min(0.72, pres.opacity) }}>
+                    {dist > 14 && hudSpan < 820 ? (
                       <line
                         x1={pin.left}
                         y1={pin.top}
                         x2={x}
-                        y2={y + (pres.tier === 1 ? 14 : 11)}
+                        y2={y + (pres.tier === 1 ? 12 : 10)}
                         stroke={accent}
-                        strokeOpacity={pres.tier === 3 ? 0.55 : 0.78}
-                        strokeWidth={pres.tier === 1 ? 1.8 : 1.35}
-                        strokeDasharray="3 2"
+                        strokeOpacity={pres.tier === 3 ? 0.4 : 0.5}
+                        strokeWidth={pres.tier === 1 ? 1.15 : 1}
+                        strokeDasharray="3 3"
                       />
                     ) : null}
                     <circle
                       cx={pin.left}
                       cy={pin.top}
-                      r={pres.tier === 1 ? 4.2 : pres.tier === 2 ? 3.4 : 2.6}
+                      r={pres.tier === 1 ? 2.8 : pres.tier === 2 ? 2.6 : 2.2}
                       fill={accent}
                       stroke="#0f172a"
-                      strokeWidth={1.5}
+                      strokeWidth={1.1}
                     />
                   </g>
                 );
@@ -2312,12 +2363,12 @@ export function AtlasThreeWorkstation({
             {placed.map(({ pin, pres, x, y }) => {
               const targetMapId = mapIdByPlaceId.get(pin.id) ?? null;
               const navNode = navNodeById.get(pin.id);
-              const tierClasses =
+              const tierPillClasses =
                 pres.tier === 1
-                  ? 'min-h-9 rounded-full border border-amber-400/75 bg-slate-950/90 px-3.5 py-1.5 text-[13px] font-bold tracking-wide text-amber-50 shadow-xl backdrop-blur-md hover:border-amber-300 hover:bg-accent hover:text-accent-foreground'
+                  ? 'min-h-8 rounded-md border border-white/15 bg-slate-950/55 px-2.5 py-1 text-[12px] font-semibold tracking-wide text-slate-100/90 shadow-sm backdrop-blur-sm group-hover:border-accent/60 group-hover:bg-accent/80 group-hover:text-accent-foreground group-focus-visible:ring-2 group-focus-visible:ring-primary'
                   : pres.tier === 2
-                    ? 'min-h-8 rounded-full border border-primary/70 bg-card/90 px-2.5 py-1 text-xs font-semibold text-foreground shadow-lg backdrop-blur hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                    : 'min-h-7 rounded-full border border-border/80 bg-card/80 px-2 py-0.5 text-[11px] font-medium text-muted-foreground shadow backdrop-blur hover:border-accent hover:bg-accent hover:text-accent-foreground';
+                    ? 'min-h-8 rounded-md border border-primary/40 bg-card/70 px-2 py-0.5 text-[11px] font-medium text-foreground/90 shadow-sm backdrop-blur-sm group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground group-focus-visible:ring-2 group-focus-visible:ring-primary'
+                    : 'min-h-7 rounded-md border border-border/50 bg-card/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground group-focus-visible:ring-2 group-focus-visible:ring-primary';
               return (
                 <div
                   key={pin.id}
@@ -2334,7 +2385,7 @@ export function AtlasThreeWorkstation({
                   <button
                     type="button"
                     data-atlas-3d-pin={pin.id}
-                    className={`flex items-center gap-1.5 whitespace-nowrap transition-colors ${tierClasses}`}
+                    className="group inline-flex min-h-11 min-w-11 items-center justify-center p-1.5 focus-visible:outline-none"
                     onClick={() => {
                       const sourcePin = mapPins.find((p) => p.id === pin.id);
                       const isPrimaryOwnerPin = Boolean(
@@ -2369,20 +2420,22 @@ export function AtlasThreeWorkstation({
                       }
                     }}
                   >
-                    <MapPin
-                      className={
-                        pres.tier === 1
-                          ? 'size-4 shrink-0 text-amber-400'
-                          : pres.tier === 2
-                            ? 'size-3.5 shrink-0 text-primary'
-                            : 'size-3 shrink-0 text-muted-foreground'
-                      }
-                      aria-hidden
-                    />
-                    {pres.showText ? <span>{pin.label}</span> : null}
-                    {targetMapId && pres.showText ? (
-                      <CaretRight className="size-3 shrink-0 opacity-70" aria-hidden />
-                    ) : null}
+                    <span className={`flex items-center gap-1.5 whitespace-nowrap transition-colors ${tierPillClasses}`}>
+                      {pres.tier === 1 ? null : (
+                        <MapPin
+                          className={
+                            pres.tier === 2
+                              ? 'size-3 shrink-0 text-primary'
+                              : 'size-3 shrink-0 text-muted-foreground'
+                          }
+                          aria-hidden
+                        />
+                      )}
+                      {pres.showText ? <span>{pin.label}</span> : null}
+                      {targetMapId && pres.showText && pres.tier !== 1 ? (
+                        <CaretRight className="size-3 shrink-0 opacity-60" aria-hidden />
+                      ) : null}
+                    </span>
                   </button>
                 </div>
               );
@@ -2513,6 +2566,15 @@ export function AtlasThreeWorkstation({
               data-atlas-layers-scroll
               className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2"
             >
+              {emptySettlementNotice ? (
+                <div
+                  role="status"
+                  data-atlas-empty-settlement-notice
+                  className="space-y-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2.5 text-xs text-foreground"
+                >
+                  <p className="leading-snug">{emptySettlementNotice.reasonDe}</p>
+                </div>
+              ) : null}
               {unlocatedFocusNotice ? (
                 <div
                   role="status"
@@ -2603,7 +2665,23 @@ export function AtlasThreeWorkstation({
                   Sichtbare Ebenen
                 </p>
                 <div className="space-y-1">
-                  {LAYER_ROWS.map((layer) => (
+                  {LAYER_ROWS.map((layer) => {
+                    // Settlement outdoor stamps always render — keep Gebäude honest in the panel.
+                    const settlementOutdoorActive = Boolean(
+                      worldSceneGraph?.sources.some(
+                        (s) =>
+                          s.mapId ===
+                            (focusIntent?.targetMapId ??
+                              zoomLayerState.activeMapId ??
+                              zoomActiveMapId) &&
+                          s.mapScale === 'settlement' &&
+                          s.look === 'outdoor',
+                      ),
+                    );
+                    const forcedOn =
+                      settlementOutdoorActive &&
+                      (layer.id === 'objects' || layer.id === 'city' || layer.id === 'terrain');
+                    return (
                     <label
                       key={layer.id}
                       className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1.5 text-xs hover:bg-muted/60"
@@ -2611,12 +2689,14 @@ export function AtlasThreeWorkstation({
                       <input
                         type="checkbox"
                         className="size-4 accent-primary"
-                        checked={doc.layers[layer.id] !== false}
+                        checked={forcedOn || doc.layers[layer.id] !== false}
+                        disabled={forcedOn}
                         onChange={(e) => toggleLayer(layer.id, e.target.checked)}
                       />
                       <span>{layer.label}</span>
                     </label>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>

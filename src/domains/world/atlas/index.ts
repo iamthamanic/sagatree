@@ -226,6 +226,25 @@ export {
 } from './dungeon-generator';
 
 export {
+  SETTLEMENT_GENERATOR_VERSION,
+  SETTLEMENT_PREFAB_CATALOG,
+  VLONVHEL_HERBERGE_ANCHOR,
+  VLONVHEL_SETTLEMENT_SEED,
+  VLONVHEL_SETTLEMENT_SEED_KEY,
+  buildVlonvhelSettlementCanvasDoc,
+  fingerprintSettlementLayout,
+  generateSettlementExterior,
+  normalizeSettlementGenerateParams,
+  settlementPrefabById,
+  settlementSeedFromKey,
+  type SettlementGenerateParams,
+  type SettlementGenerateResult,
+  type SettlementPrefabDef,
+  type SettlementPrefabId,
+  type SettlementProfileId,
+} from './settlement-generator';
+
+export {
   DUNGEON_CELL_FLOOR,
   DUNGEON_CELL_LIQUID,
   DUNGEON_CELL_VOID,
@@ -350,6 +369,8 @@ export {
   planWorldTerrainChunks,
   sampleWorldChunkHeightGrid,
   sampleWorldHeight,
+  terrainChunkIsFullySubmerged,
+  worldHeightfieldOceanRimWidth,
   type AtlasTerrainChunkDescriptor,
   type AtlasWorldHeightfieldOverlay,
   type AtlasWorldHeightfieldSource,
@@ -357,6 +378,22 @@ export {
   type AtlasWorldTerrainChunkPlan,
   type AtlasWorldTerrainChunkPlanConfig,
 } from './atlas-world-terrain-chunks';
+
+export {
+  ATLAS_TERRAIN_REGION_CHUNK_ID_PREFIX,
+  catalogUnionBounds,
+  createAtlasTerrainRegionCatalog,
+  createRegionHeightfieldSource,
+  formatRegionTerrainChunkId,
+  parseRegionTerrainChunkId,
+  planMultiRegionTerrainChunks,
+  regionWorldBounds,
+  sampleCatalogWorldHeight,
+  selectActiveTerrainRegions,
+  type AtlasMultiRegionTerrainChunkPlan,
+  type AtlasTerrainRegion,
+  type AtlasTerrainRegionCatalog,
+} from './atlas-world-terrain-regions';
 
 export {
   WEBGL_GEOMETRY_BACKUP_META_KEY,

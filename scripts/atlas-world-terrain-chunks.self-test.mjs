@@ -7,6 +7,7 @@
  * Location: scripts/atlas-world-terrain-chunks.self-test.mjs
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
@@ -244,4 +245,249 @@ let passed = 0;
   passed += 1;
 }
 
-console.log(`✓ atlas-world-terrain-chunks.self-test: ${passed}/4 (shared chunked terrain, zero islands, smooth crossfade, keep-coarse, zoom-layer focus)`);
+// 5) UA-HF-STREAM Phase A/B: Option A multi-region + plate helpers + synthetic Isle Nordlicht
+{
+  const isleRaw = JSON.parse(
+    readFileSync(join(root, '.qa/fixtures/auenwelt-v1/synthetic/isle-nordlicht-heightfield.json'), 'utf8'),
+  );
+  const isleHf = atlas.parseAtlasHeightfield(isleRaw);
+  assert.ok(isleHf, 'synthetic Isle Nordlicht heightfield parses');
+  assert.ok(isleHf.originX > 1000, 'synthetic region sits east of default 0..1000 Terra Cona frame');
+
+  const terraSource = atlas.createAtlasWorldHeightfieldSource({
+    rootHeightfield: bundle.rootDoc.heightfield,
+    revisionKey: 'terra-test',
+    regionId: 'terra-cona',
+  });
+  assert.equal(terraSource.regionId, 'terra-cona');
+  assert.ok(terraSource.worldBounds.maxX - terraSource.worldBounds.minX > 0);
+
+  // Outside region bounds → deep ocean (no invented land)
+  const outside = atlas.sampleWorldHeight(terraSource, terraSource.worldBounds.maxX + 50, terraSource.worldBounds.minZ);
+  assert.ok(outside < terraSource.waterLevel, 'outside single-region source is deep ocean');
+
+  const catalog = atlas.createAtlasTerrainRegionCatalog({
+    regions: [
+      {
+        regionId: 'terra-cona',
+        revisionKey: 't1',
+        heightfield: bundle.rootDoc.heightfield,
+      },
+      {
+        regionId: 'synthetic.isle-nordlicht',
+        revisionKey: 'n1',
+        heightfield: isleHf,
+      },
+    ],
+    revisionKey: 'ua-hf-stream-phase-b',
+  });
+  assert.equal(catalog.regions.length, 2);
+
+  const isleCenter = {
+    x: isleHf.originX + ((isleHf.cols - 1) * isleHf.cellSize) / 2,
+    y: isleHf.originZ + ((isleHf.rows - 1) * isleHf.cellSize) / 2,
+  };
+  const isleElev = atlas.sampleCatalogWorldHeight(catalog, isleCenter.x, isleCenter.y);
+  assert.ok(isleElev > catalog.waterLevel, `Isle Nordlicht land elev (${isleElev}) > water`);
+  const gapElev = atlas.sampleCatalogWorldHeight(catalog, 1050, 400);
+  assert.ok(gapElev < catalog.waterLevel, 'ocean gap between regions is not invented land');
+
+  const planIsle = atlas.planMultiRegionTerrainChunks({
+    catalog,
+    camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: isleCenter.x, y: isleCenter.y, z: 0 }, span: 220 }),
+    viewportPx: { width: 1280, height: 800 },
+  });
+  assert.ok(planIsle.activeRegionIds.includes('synthetic.isle-nordlicht'), 'isle region active when focused');
+  assert.ok(
+    planIsle.chunks.every((c) => typeof c.chunkId === 'string' && c.chunkId.startsWith('R')),
+    'multi-region chunkIds are R-prefixed Visumaxx-ready',
+  );
+  assert.ok(
+    planIsle.chunks.some((c) => c.chunkId.includes('synthetic.isle-nordlicht') && c.isCoarseBase),
+    'keep-coarse retained per region',
+  );
+
+  const planTerra = atlas.planMultiRegionTerrainChunks({
+    catalog,
+    camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: 500, y: 500, z: 0 }, span: 530 }),
+    viewportPx: { width: 1280, height: 800 },
+  });
+  assert.ok(planTerra.activeRegionIds.includes('terra-cona'), 'terra region active at world overview');
+
+  // Streaming dispose: mount isle plan then terra plan — live geometries for isle must leave
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x88aa77 });
+  const waterMat = new THREE.ShaderMaterial({ uniforms: { uOpacity: { value: 1 } } });
+  const graph = new mm.AtlasThreeMultiMapGraph(() => baseMat, waterMat);
+  graph.worldTerrain.setCatalog(catalog);
+  graph.worldTerrain.sync({
+    camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: isleCenter.x, y: isleCenter.y, z: 0 }, span: 180 }),
+    viewportPx: { width: 1280, height: 800 },
+  });
+  const isleStats = graph.worldTerrain.getStats();
+  assert.ok(isleStats.chunkCount >= 1, 'isle chunks mounted');
+  assert.ok(isleStats.activeRegionIds.includes('synthetic.isle-nordlicht'));
+  // Far west of Terra Cona with tight span — isle AABB must leave the padded frustum.
+  graph.worldTerrain.sync({
+    camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: 120, y: 120, z: 0 }, span: 90 }),
+    viewportPx: { width: 1280, height: 800 },
+    config: { maxActiveRegions: 1, maxChunks: 16 },
+  });
+  const after = graph.worldTerrain.getStats();
+  assert.ok(
+    !after.activeRegionIds.includes('synthetic.isle-nordlicht'),
+    'isle region leaves active set when focus is far west',
+  );
+  assert.ok(
+    !after.chunks.some((c) => String(c.chunkId).includes('synthetic.isle-nordlicht')),
+    'isle chunks disposed after focus leaves region',
+  );
+  graph.dispose();
+  assert.equal(graph.worldTerrain.getStats().liveGeometryCount, 0, 'full dispose clears terrain GPU nodes');
+  baseMat.dispose();
+  waterMat.dispose();
+
+  // Height-tex bounds are region-aware (no hard 1000 assumption on API)
+  const solo = new mm.AtlasThreeMultiMapGraph(
+    () => new THREE.MeshStandardMaterial({ color: 0x778866 }),
+    new THREE.ShaderMaterial({ uniforms: {} }),
+  );
+  solo.worldTerrain.setCatalog(catalog);
+  const tex = solo.worldTerrain.getHeightFieldTexture();
+  assert.ok(Number.isFinite(tex.worldMinX) && Number.isFinite(tex.worldExtentX));
+  assert.ok(tex.worldExtentX > 0 && tex.worldExtentZ > 0);
+  solo.dispose();
+
+  // Preserve genuine imported land inside outer rim + detect narrow interior islands in submerged check
+  const rimHf = atlas.parseAtlasHeightfield({
+    format: isleHf.format,
+    version: isleHf.version,
+    originX: 0,
+    originZ: 0,
+    cellSize: 100,
+    cols: 11,
+    rows: 11,
+    heights: Array.from({ length: 121 }, (_, idx) => {
+      const r = Math.floor(idx / 11);
+      const c = idx % 11;
+      // Put dry coastal land inside outer rim (c=1 -> x=100 < rim=150) AND a single-cell island spike at (5,5)
+      if (r === 5 && c === 1) return 6.5;
+      if (r === 5 && c === 5) return 3.2;
+      return -2.5;
+    }),
+    waterLevel: 0,
+  });
+  const rimSource = atlas.createAtlasWorldHeightfieldSource({
+    rootHeightfield: rimHf,
+    revisionKey: 'rim-check',
+    regionId: 'rim-check',
+  });
+  const coastalRimElev = atlas.sampleWorldHeight(rimSource, 100, 500, { includeMicroDetail: false });
+  assert.ok(coastalRimElev > rimSource.waterLevel + 5, `rim coastal land stays dry (${coastalRimElev})`);
+  assert.equal(
+    atlas.terrainChunkIsFullySubmerged(rimSource, {
+      boundsWorld: { minX: 420, minZ: 420, maxX: 580, maxZ: 580 },
+      lodLevel: 2,
+      isCoarseBase: false,
+    }),
+    false,
+    'narrow single-cell island inside fine chunk prevents submersion culling',
+  );
+
+  // Depth-2 continent sharing root heightfield at identity scale must NOT produce a duplicate overlay.
+  const dupGraph = new mm.AtlasThreeMultiMapGraph(
+    () => new THREE.MeshStandardMaterial({ color: 0x778866 }),
+    new THREE.ShaderMaterial({ uniforms: {} }),
+  );
+  const rootDocClone = {
+    ...bundle.rootDoc,
+    heightfield: rimHf,
+  };
+  const dupMaps = [
+    {
+      id: 'map:world',
+      parentAnchor: null,
+      status: 'ready',
+      isPortal: false,
+    },
+    {
+      id: 'map:continent',
+      parentAnchor: {
+        parentMapId: 'map:world',
+        centerX: 500,
+        centerY: 500,
+        extentX: 500,
+        extentY: 500,
+        rotationRad: 0,
+        metersPerUnit: 250,
+      },
+      status: 'ready',
+      isPortal: false,
+    },
+  ];
+  const dupSources = new Map([
+    ['map:world', { mapId: 'map:world', doc: rootDocClone, mapScale: 'world', look: 'outdoor', revisionKey: 'w1' }],
+    ['map:continent', { mapId: 'map:continent', doc: rootDocClone, mapScale: 'world', look: 'outdoor', revisionKey: 'c1' }],
+  ]);
+  const dupCam = atlas.createAtlasWorldCameraState({ focusWorld: { x: 500, y: 500, z: 0 }, span: 530 });
+  const dupPlan = atlas.buildAtlasWorldScenePlan({
+    maps: dupMaps,
+    camera: dupCam,
+    viewportPx: { width: 1280, height: 800 },
+  });
+  dupGraph.sync({
+    scenePlan: dupPlan,
+    sources: dupSources,
+    presetId: 'balanced',
+    hideRoofs: false,
+    viewSpan: 530,
+    camera: dupCam,
+    viewportPx: { width: 1280, height: 800 },
+  });
+  const dupSrc = dupGraph.worldTerrain.getSource();
+  assert.ok(dupSrc, 'dupGraph worldTerrain source exists');
+  assert.equal(dupSrc.overlays.length, 0, 'identity-scaled continent sharing root HF must not add duplicate overlay');
+  dupGraph.dispose();
+
+  // Overlapping regions (e.g. sibling straddling root border): sampleCatalogWorldHeight returns
+  // highest elevation (matching depth-buffered top terrain mesh instead of first region order).
+  const flatRootHf = atlas.parseAtlasHeightfield({
+    format: isleHf.format,
+    version: isleHf.version,
+    originX: 0,
+    originZ: 0,
+    cellSize: 100,
+    cols: 11,
+    rows: 11,
+    heights: Array.from({ length: 121 }, () => -4),
+    waterLevel: 0,
+  });
+  const straddleHf = atlas.parseAtlasHeightfield({
+    format: isleHf.format,
+    version: isleHf.version,
+    originX: 900,
+    originZ: 400,
+    cellSize: 100,
+    cols: 4,
+    rows: 4,
+    heights: Array.from({ length: 16 }, () => 7.5),
+    waterLevel: 0,
+  });
+  const overlapCatalog = atlas.createAtlasTerrainRegionCatalog({
+    regions: [
+      { regionId: 'terra-cona', revisionKey: 'root', heightfield: flatRootHf },
+      { regionId: 'straddle-east', revisionKey: 'east', heightfield: straddleHf },
+    ],
+    revisionKey: 'overlap-check',
+  });
+  const overlapElev = atlas.sampleCatalogWorldHeight(overlapCatalog, 950, 500, {
+    includeMicroDetail: false,
+  });
+  assert.ok(
+    overlapElev > 5,
+    `overlapping sibling elevation (${overlapElev}) must win over lower root seabed`,
+  );
+
+  passed += 1;
+}
+
+console.log(`✓ atlas-world-terrain-chunks.self-test: ${passed}/5 (shared chunked terrain, multi-region UA-HF-STREAM, keep-coarse, zoom-layer)`);

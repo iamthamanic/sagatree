@@ -80,8 +80,8 @@ assert.ok(
   'Dornhain centerWorld matches localToWorld(500, 500)',
 );
 assert.ok(
-  dornFocus.recommendedCameraSpan > 1 && dornFocus.recommendedCameraSpan < 15,
-  `Dornhain camera span frames settlement tightly (got ${dornFocus.recommendedCameraSpan})`,
+  dornFocus.recommendedCameraSpan > 1 && dornFocus.recommendedCameraSpan < 28,
+  `Dornhain camera span frames settlement town stamps (got ${dornFocus.recommendedCameraSpan})`,
 );
 
 // 3) Building (Taverne) & Room (Schankraum) resolve strictly inside Dornhain with progressively tighter spans

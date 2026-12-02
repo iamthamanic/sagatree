@@ -138,11 +138,13 @@ export function computeAtlasPinZoomPresentation(
     opts?.isFocused || (opts?.activePlaceId && opts.activePlaceId === pin.id),
   );
 
-  // Continuous World Scene Graph: projection-driven hierarchy (Continent → Country → Place → Building → Room)
+  // Continuous World Scene Graph: camera-span LOD (Maps tiers) × projection hierarchy.
+  // OUT (~1100 WE): states/continents only. MID: capitals. NEAR: burgs. SETTLE: hide sticker wall.
   if (opts?.isWorldSceneGraph) {
     const kind = (pin.kind ?? '').toLowerCase();
     const label = (pin.label ?? '').toLowerCase();
     const projPx = Number.isFinite(opts.projectedSpanPx) ? Math.max(0, opts.projectedSpanPx!) : 0;
+    const camSpan = Number.isFinite(span) ? Math.max(0, span) : 1200;
 
     if (isSelected) {
       const activeTier: AtlasLabelTier =
@@ -164,10 +166,20 @@ export function computeAtlasPinZoomPresentation(
       kind === 'road' ||
       /\b(road|straße|strasse|weg|gasse|pfad)\b/i.test(label);
 
+    // Settlement / indoor close-up: no HTML name soup for buildings, rooms & streets — those
+    // become real geometry, not floating stickers. Navigational pins (continent / country /
+    // region / place / settlement) keep their own projection ramps below this threshold so a
+    // focused burg like Moorbrück stays visible when you zoom into its surrounding countryside
+    // instead of vanishing the moment the camera dips under the settlement-scale span.
+    if (camSpan < 85 && (kind === 'building' || isMicroPoi)) {
+      return { tier: 3, opacity: 0, scale: 0.86, visible: false, showText: false };
+    }
+
     if (kind === 'continent') {
-      // Visible from world overview; gently yields once zoomed deep into a country/settlement
-      const fadeOut = 1 - smoothstep(2400, 4200, projPx);
-      const opacity = Math.round(fadeOut * 1000) / 1000;
+      // Continent labels mainly at OUT; soften once past mid.
+      const spanOut = smoothstep(340, 820, camSpan);
+      const fadeOutProj = 1 - smoothstep(2400, 4200, projPx);
+      const opacity = Math.round(spanOut * fadeOutProj * 1000) / 1000;
       return {
         tier: 1,
         opacity,
@@ -178,25 +190,29 @@ export function computeAtlasPinZoomPresentation(
     }
 
     if (kind === 'country' || kind === 'region' || kind === 'land') {
-      // Appears as the continent approaches viewport scale; yields smoothly inside town close-ups
-      const fadeIn = smoothstep(95, 190, projPx);
-      const fadeOut = 1 - smoothstep(3200, 5400, projPx);
-      const opacity = Math.round(fadeIn * fadeOut * 1000) / 1000;
+      // World OUT + early MID: states. Soften through NEAR so burgs own the frame.
+      // Far OUT is Maps-quiet: only the largest footprints keep text (no sticker wall).
+      const spanKeep = smoothstep(180, 420, camSpan);
+      const fadeIn =
+        camSpan >= 900 ? smoothstep(110, 220, projPx) : smoothstep(48, 130, projPx);
+      const fadeOut = 1 - smoothstep(2600, 4400, projPx);
+      const opacity = Math.round(spanKeep * fadeIn * fadeOut * 1000) / 1000;
       return {
         tier: 1,
         opacity,
-        scale: Math.round((0.88 + 0.12 * opacity) * 1000) / 1000,
-        visible: opacity > 0.05,
-        showText: opacity > 0.18,
+        scale: Math.round((0.9 + 0.08 * opacity) * 1000) / 1000,
+        visible: opacity > 0.08,
+        showText: opacity > 0.28,
       };
     }
 
     if ((kind === 'place' || kind === 'settlement') && !isMicroPoi) {
-      // Settlements (e.g. Moorbrück, Dornhain): reveal as soon as projected footprint >= ~18..44 px
-      // (already visible on regional/country zoom, never cluttering planet overview at ~3 px!)
-      const fadeIn = smoothstep(18, 44, projPx);
-      const fadeOut = 1 - smoothstep(2600, 4400, projPx);
-      const opacity = Math.round(fadeIn * fadeOut * 1000) / 1000;
+      // Capitals/burgs: MID→NEAR only (not OUT sticker wall). Countryside close-ups keep smaller burgs visible.
+      const spanGate = 1 - smoothstep(340, 620, camSpan);
+      const fadeIn =
+        camSpan >= 180 ? smoothstep(36, 88, projPx) : smoothstep(16, 42, projPx);
+      const fadeOut = 1 - smoothstep(2200, 4000, projPx);
+      const opacity = Math.round(spanGate * fadeIn * fadeOut * 1000) / 1000;
       return {
         tier: 2,
         opacity,
@@ -207,9 +223,10 @@ export function computeAtlasPinZoomPresentation(
     }
 
     if (kind === 'building' && !isMicroPoi) {
-      // Buildings & Dungeons (e.g. Taverne, Krypta, Versunkenes Gewölbe): reveal on settlement zoom
-      const fadeIn = smoothstep(14, 36, projPx);
-      const opacity = Math.round(fadeIn * 1000) / 1000;
+      // Buildings only when already near a settlement (never at world/mid).
+      const spanGate = 1 - smoothstep(120, 220, camSpan);
+      const fadeIn = smoothstep(18, 42, projPx);
+      const opacity = Math.round(spanGate * fadeIn * 1000) / 1000;
       return {
         tier: 2,
         opacity,
@@ -219,9 +236,10 @@ export function computeAtlasPinZoomPresentation(
       };
     }
 
-    // Rooms & micro-POIs (e.g. Schankraum, Marktplatz, Whisper Road): reveal on close building/town zoom
-    const fadeIn = smoothstep(22, 54, projPx);
-    const opacity = Math.round(fadeIn * 1000) / 1000;
+    // Rooms & micro-POIs: close town zoom only
+    const spanGate = 1 - smoothstep(90, 160, camSpan);
+    const fadeIn = smoothstep(24, 56, projPx);
+    const opacity = Math.round(spanGate * fadeIn * 1000) / 1000;
     return {
       tier: 3,
       opacity,

@@ -183,6 +183,15 @@ try {
   assert(!('error' in host), `host create: ${JSON.stringify(host)}`);
   assert(host.config.auth !== null, 'auth config present');
   assert(host.config.auth.cookieSecure === false, 'http loopback cookies not Secure');
+  // Solo + Better Auth must trust Vite :3004 even when TRUSTED_ORIGINS is only the host.
+  assert(
+    host.config.auth.trustedOrigins.includes('http://localhost:3004'),
+    'solo defaults include Vite localhost:3004',
+  );
+  assert(
+    host.config.auth.trustedOrigins.includes('http://127.0.0.1:3004'),
+    'solo defaults include Vite 127.0.0.1:3004',
+  );
   await host.start();
   assert(host.isReady(), 'ready after start');
 

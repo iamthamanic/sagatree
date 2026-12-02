@@ -12,12 +12,18 @@
 import * as THREE from 'three';
 import {
   ATLAS_TERRAIN_CHUNK_MAX_LOD,
+  createRegionHeightfieldSource,
+  planMultiRegionTerrainChunks,
   planWorldTerrainChunks,
+  sampleCatalogWorldHeight,
   sampleWorldChunkHeightGrid,
   sampleWorldHeight,
+  type AtlasMultiRegionTerrainChunkPlan,
   type AtlasTerrainChunkDescriptor,
+  type AtlasTerrainRegionCatalog,
   type AtlasWorldCameraState,
   type AtlasWorldHeightfieldSource,
+  type AtlasWorldTerrainBounds,
   type AtlasWorldTerrainChunkPlan,
   type AtlasWorldTerrainChunkPlanConfig,
 } from '../../../domains/world/atlas';
@@ -26,6 +32,7 @@ import { terrainColorAt } from './atlas-three-scene';
 type TerrainChunkNode = {
   readonly chunkId: string;
   readonly revisionKey: string;
+  readonly regionId: string | null;
   readonly descriptor: AtlasTerrainChunkDescriptor;
   readonly mesh: THREE.Mesh;
   readonly geometry: THREE.BufferGeometry;
@@ -41,10 +48,13 @@ export type AtlasThreeWorldTerrainStats = {
   readonly totalTriangles: number;
   readonly liveGeometryCount: number;
   readonly incrementalSyncCount: number;
+  readonly activeRegionIds: readonly string[];
   readonly chunks: readonly AtlasTerrainChunkDescriptor[];
 };
 
-const SKIRT_DROP = 1.6;
+/** Internal LOD T-junction skirts stay shallow; world AABB skirts drop under the ocean. */
+const SKIRT_DROP_INTERNAL = 1.6;
+const SKIRT_DROP_WORLD_EDGE = 14.0;
 const TERRAIN_LOD_LIFT_STEP = 0.002;
 
 /**
@@ -80,7 +90,7 @@ export function buildTerrainChunkGeometry(
     const wz = minZ + r * stepZ;
     for (let c = 0; c <= res; c += 1) {
       const wx = minX + c * stepX;
-      const elev = hAt(c, r);
+      let elev = hAt(c, r);
       const hL = hAt(c - 1, r);
       const hR = hAt(c + 1, r);
       const hU = hAt(c, r - 1);
@@ -91,7 +101,15 @@ export function buildTerrainChunkGeometry(
       const nz = hU - hD;
       const nLen = Math.hypot(nx, ny, nz) || 1;
       const slope = Math.hypot(nx, nz) / ny;
-      const col = terrainColorAt(elev, source.waterLevel, slope);
+      // Hide HF seabed plate: bury anything at/under the waterline under the opaque ocean
+      // so only true coast/land reads as terrain (continuous ocean, no rectangular shelf).
+      const submerged = elev < source.waterLevel + 0.05;
+      if (submerged) {
+        elev = source.waterLevel - 14;
+      }
+      const col = submerged
+        ? new THREE.Color('#0c3548')
+        : terrainColorAt(elev, source.waterLevel, slope);
       positions.push(wx, elev + lodLift, wz);
       normals.push(nx / nLen, ny / nLen, nz / nLen);
       uvs.push(wx / 72, wz / 72);
@@ -110,18 +128,20 @@ export function buildTerrainChunkGeometry(
     }
   }
 
-  // Append downward skirts along all 4 chunk borders using copied surface normals
+  // Append downward skirts along chunk borders using copied surface normals
   // so skirts hide T-junction cracks without bleeding vertical normals into chunk edges!
-  const appendSkirtEdge = (edgeIndices: readonly number[]) => {
+  const appendSkirtEdge = (edgeIndices: readonly number[], drop: number) => {
     const baseStart = positions.length / 3;
     for (let k = 0; k < edgeIndices.length; k += 1) {
       const srcIdx = edgeIndices[k]!;
       const p3 = srcIdx * 3;
       const p2 = srcIdx * 2;
-      positions.push(positions[p3]!, positions[p3 + 1]! - SKIRT_DROP, positions[p3 + 2]!);
+      positions.push(positions[p3]!, positions[p3 + 1]! - drop, positions[p3 + 2]!);
       normals.push(normals[p3]!, normals[p3 + 1]!, normals[p3 + 2]!);
       uvs.push(uvs[p2]!, uvs[p2 + 1]!);
-      colors.push(colors[p3]! * 0.94, colors[p3 + 1]! * 0.94, colors[p3 + 2]! * 0.94);
+      // Deep ocean-edge skirts match bathymetry tint so the HF AABB never reads as a plate.
+      const edgeTint = drop > SKIRT_DROP_INTERNAL + 0.01 ? 0.35 : 0.94;
+      colors.push(colors[p3]! * edgeTint, colors[p3 + 1]! * edgeTint, colors[p3 + 2]! * edgeTint);
     }
     for (let k = 0; k + 1 < edgeIndices.length; k += 1) {
       const top0 = edgeIndices[k]!;
@@ -132,21 +152,39 @@ export function buildTerrainChunkGeometry(
     }
   };
 
-  if (descriptor.lodLevel > 0) {
-    const north: number[] = [];
-    const south: number[] = [];
-    const west: number[] = [];
-    const east: number[] = [];
-    for (let i = 0; i <= res; i += 1) {
-      north.push(i);
-      south.push(res * stride + (res - i));
-      west.push((res - i) * stride);
-      east.push(i * stride + res);
+  {
+    const wb = source.worldBounds;
+    const eps = source.rootHeightfield.cellSize * 0.51;
+    const onNorth = Math.abs(minZ - wb.minZ) <= eps;
+    const onSouth = Math.abs(maxZ - wb.maxZ) <= eps;
+    const onWest = Math.abs(minX - wb.minX) <= eps;
+    const onEast = Math.abs(maxX - wb.maxX) <= eps;
+    // LOD>0: all four edges get T-junction skirts. L0: only world AABB edges (kill plate).
+    const skirtAllInternal = descriptor.lodLevel > 0;
+    if (skirtAllInternal || onNorth || onSouth || onWest || onEast) {
+      const north: number[] = [];
+      const south: number[] = [];
+      const west: number[] = [];
+      const east: number[] = [];
+      for (let i = 0; i <= res; i += 1) {
+        north.push(i);
+        south.push(res * stride + (res - i));
+        west.push((res - i) * stride);
+        east.push(i * stride + res);
+      }
+      if (skirtAllInternal || onNorth) {
+        appendSkirtEdge(north, onNorth ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
+      if (skirtAllInternal || onSouth) {
+        appendSkirtEdge(south, onSouth ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
+      if (skirtAllInternal || onWest) {
+        appendSkirtEdge(west, onWest ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
+      if (skirtAllInternal || onEast) {
+        appendSkirtEdge(east, onEast ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
+      }
     }
-    appendSkirtEdge(north);
-    appendSkirtEdge(south);
-    appendSkirtEdge(west);
-    appendSkirtEdge(east);
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -266,30 +304,85 @@ export class AtlasThreeWorldTerrain {
   readonly rootGroup = new THREE.Group();
   private readonly chunks = new Map<string, TerrainChunkNode>();
   private source: AtlasWorldHeightfieldSource | null = null;
+  private catalog: AtlasTerrainRegionCatalog | null = null;
+  private regionSources = new Map<string, AtlasWorldHeightfieldSource>();
   private lastPlan: AtlasWorldTerrainChunkPlan | null = null;
+  private lastActiveRegionIds: readonly string[] = [];
   private incrementalSyncCount = 0;
   private enhancedMaterial: THREE.MeshStandardMaterial | null = null;
   private heightTex: THREE.DataTexture | null = null;
   private heightTexRevision = '';
+  private heightTexBounds: AtlasWorldTerrainBounds | null = null;
 
   constructor(private readonly getTerrainMaterial: () => THREE.Material) {
     this.rootGroup.name = 'atlas3:shared-world-terrain';
   }
 
   setSource(source: AtlasWorldHeightfieldSource | null): void {
-    if (this.source?.revisionKey === source?.revisionKey && Boolean(this.source) === Boolean(source)) {
+    if (
+      !this.catalog &&
+      this.source?.revisionKey === source?.revisionKey &&
+      Boolean(this.source) === Boolean(source)
+    ) {
       return;
     }
+    this.catalog = null;
+    this.regionSources.clear();
     this.source = source;
     if (!source) {
       this.dispose();
     } else {
-      this.rebuildHeightTexture(source);
+      if (source.regionId) this.regionSources.set(source.regionId, source);
+      this.rebuildHeightTextureFromBounds(source.worldBounds, source.revisionKey, (wx, wz) =>
+        sampleWorldHeight(source, wx, wz),
+      );
     }
+  }
+
+  /**
+   * Option A multi-region catalog. Streams per-region chunk plans; evicts GPU resources
+   * for regions that leave the active set.
+   */
+  setCatalog(catalog: AtlasTerrainRegionCatalog | null): void {
+    if (this.catalog?.revisionKey === catalog?.revisionKey && Boolean(this.catalog) === Boolean(catalog)) {
+      return;
+    }
+    this.catalog = catalog;
+    this.source = null;
+    this.regionSources.clear();
+    if (!catalog) {
+      this.dispose();
+      return;
+    }
+    for (const region of catalog.regions) {
+      this.regionSources.set(region.regionId, createRegionHeightfieldSource(region));
+    }
+    const primary = catalog.regions[0]!;
+    const primarySource = this.regionSources.get(primary.regionId)!;
+    this.source = primarySource;
+    let minX = primarySource.worldBounds.minX;
+    let minZ = primarySource.worldBounds.minZ;
+    let maxX = primarySource.worldBounds.maxX;
+    let maxZ = primarySource.worldBounds.maxZ;
+    for (const src of this.regionSources.values()) {
+      if (src.worldBounds.minX < minX) minX = src.worldBounds.minX;
+      if (src.worldBounds.minZ < minZ) minZ = src.worldBounds.minZ;
+      if (src.worldBounds.maxX > maxX) maxX = src.worldBounds.maxX;
+      if (src.worldBounds.maxZ > maxZ) maxZ = src.worldBounds.maxZ;
+    }
+    this.rebuildHeightTextureFromBounds(
+      { minX, minZ, maxX, maxZ },
+      catalog.revisionKey,
+      (wx, wz) => sampleCatalogWorldHeight(catalog, wx, wz),
+    );
   }
 
   getSource(): AtlasWorldHeightfieldSource | null {
     return this.source;
+  }
+
+  getCatalog(): AtlasTerrainRegionCatalog | null {
+    return this.catalog;
   }
 
   /** Lightweight 128×128 normalized heightfield bathymetry texture for organic shoreline water shading. */
@@ -298,28 +391,45 @@ export class AtlasThreeWorldTerrain {
     readonly minH: number;
     readonly maxH: number;
     readonly waterLevel: number;
+    readonly worldMinX: number;
+    readonly worldMinZ: number;
+    readonly worldExtentX: number;
+    readonly worldExtentZ: number;
   } {
+    const b = this.heightTexBounds ?? this.source?.worldBounds ?? null;
+    const extentX = b ? Math.max(1e-3, b.maxX - b.minX) : 1000;
+    const extentZ = b ? Math.max(1e-3, b.maxZ - b.minZ) : 1000;
     return {
       texture: this.heightTex,
       minH: HEIGHT_TEX_MIN,
       maxH: HEIGHT_TEX_MAX,
-      waterLevel: this.source?.waterLevel ?? 0,
+      waterLevel: this.catalog?.waterLevel ?? this.source?.waterLevel ?? 0,
+      worldMinX: b?.minX ?? 0,
+      worldMinZ: b?.minZ ?? 0,
+      worldExtentX: extentX,
+      worldExtentZ: extentZ,
     };
   }
 
-  private rebuildHeightTexture(source: AtlasWorldHeightfieldSource): void {
-    if (this.heightTex && this.heightTexRevision === source.revisionKey) return;
+  private rebuildHeightTextureFromBounds(
+    bounds: AtlasWorldTerrainBounds,
+    revisionKey: string,
+    sample: (wx: number, wz: number) => number,
+  ): void {
+    if (this.heightTex && this.heightTexRevision === revisionKey) return;
     if (this.heightTex) {
       this.heightTex.dispose();
       this.heightTex = null;
     }
+    const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
+    const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
     const data = new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
     const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
     for (let r = 0; r < HEIGHT_TEX_RES; r += 1) {
-      const wz = ((r + 0.5) / HEIGHT_TEX_RES) * 1000;
+      const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
       for (let c = 0; c < HEIGHT_TEX_RES; c += 1) {
-        const wx = ((c + 0.5) / HEIGHT_TEX_RES) * 1000;
-        const h = sampleWorldHeight(source, wx, wz);
+        const wx = bounds.minX + ((c + 0.5) / HEIGHT_TEX_RES) * spanX;
+        const h = sample(wx, wz);
         const norm = Math.max(0, Math.min(1, (h - HEIGHT_TEX_MIN) * invRange));
         const byte = Math.round(norm * 255);
         const off = (r * HEIGHT_TEX_RES + c) * 4;
@@ -337,7 +447,15 @@ export class AtlasThreeWorldTerrain {
     tex.flipY = false;
     tex.needsUpdate = true;
     this.heightTex = tex;
-    this.heightTexRevision = source.revisionKey;
+    this.heightTexRevision = revisionKey;
+    this.heightTexBounds = bounds;
+  }
+
+  private resolveSourceForChunk(desc: AtlasTerrainChunkDescriptor): AtlasWorldHeightfieldSource | null {
+    if (desc.regionId) {
+      return this.regionSources.get(desc.regionId) ?? this.source;
+    }
+    return this.source;
   }
 
   private resolveChunkMaterial(): THREE.Material {
@@ -360,6 +478,12 @@ export class AtlasThreeWorldTerrain {
   }
 
   sampleElevation(worldX: number, worldZ: number): number {
+    if (this.catalog) {
+      return (
+        sampleCatalogWorldHeight(this.catalog, worldX, worldZ) +
+        ATLAS_TERRAIN_CHUNK_MAX_LOD * TERRAIN_LOD_LIFT_STEP
+      );
+    }
     if (!this.source) return 0;
     return sampleWorldHeight(this.source, worldX, worldZ) + ATLAS_TERRAIN_CHUNK_MAX_LOD * TERRAIN_LOD_LIFT_STEP;
   }
@@ -367,21 +491,38 @@ export class AtlasThreeWorldTerrain {
   sync(input: {
     readonly camera: AtlasWorldCameraState;
     readonly viewportPx: { readonly width: number; readonly height: number };
-    readonly config?: Partial<AtlasWorldTerrainChunkPlanConfig>;
+    readonly config?: Partial<AtlasWorldTerrainChunkPlanConfig> & { readonly maxActiveRegions?: number };
   }): AtlasWorldTerrainChunkPlan | null {
-    if (!this.source) return null;
+    if (!this.catalog && !this.source) return null;
     this.incrementalSyncCount += 1;
-    const plan = planWorldTerrainChunks({
-      source: this.source,
-      camera: input.camera,
-      viewportPx: input.viewportPx,
-      config: input.config,
-    });
-    this.lastPlan = plan;
 
+    const plan = this.catalog
+      ? planMultiRegionTerrainChunks({
+          catalog: this.catalog,
+          camera: input.camera,
+          viewportPx: input.viewportPx,
+          config: input.config,
+          maxActiveRegions: input.config?.maxActiveRegions,
+        })
+      : planWorldTerrainChunks({
+          source: this.source!,
+          camera: input.camera,
+          viewportPx: input.viewportPx,
+          config: input.config,
+        });
+    this.lastPlan = plan;
+    if (this.catalog) {
+      this.lastActiveRegionIds = (plan as AtlasMultiRegionTerrainChunkPlan).activeRegionIds;
+    } else if (this.source?.regionId) {
+      this.lastActiveRegionIds = [this.source.regionId];
+    } else {
+      this.lastActiveRegionIds = [];
+    }
+
+    const planRevision = this.catalog?.revisionKey ?? this.source!.revisionKey;
     const wantedIds = new Set(plan.chunks.map((c) => c.chunkId));
     for (const [id, node] of [...this.chunks.entries()]) {
-      if (!wantedIds.has(id) || node.revisionKey !== this.source.revisionKey) {
+      if (!wantedIds.has(id) || node.revisionKey !== planRevision) {
         this.disposeChunkNode(node);
         this.chunks.delete(id);
       }
@@ -397,18 +538,22 @@ export class AtlasThreeWorldTerrain {
         this.disposeChunkNode(existing);
         this.chunks.delete(desc.chunkId);
       }
-      const { geometry, triangleCount } = buildTerrainChunkGeometry(this.source, desc);
+      const chunkSource = this.resolveSourceForChunk(desc);
+      if (!chunkSource) continue;
+      const { geometry, triangleCount } = buildTerrainChunkGeometry(chunkSource, desc);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = desc.lodLevel >= 1;
       mesh.receiveShadow = true;
       mesh.name = `atlas3:terrain-chunk:${desc.chunkId}`;
       mesh.userData.chunkId = desc.chunkId;
       mesh.userData.lodLevel = desc.lodLevel;
+      mesh.userData.regionId = desc.regionId ?? null;
       mesh.renderOrder = desc.isCoarseBase && desc.lodLevel === 0 ? 0 : 1;
       this.rootGroup.add(mesh);
       this.chunks.set(desc.chunkId, {
         chunkId: desc.chunkId,
-        revisionKey: this.source.revisionKey,
+        revisionKey: planRevision,
+        regionId: desc.regionId ?? null,
         descriptor: desc,
         mesh,
         geometry,
@@ -425,14 +570,15 @@ export class AtlasThreeWorldTerrain {
       totalTriangles += node.triangleCount;
     }
     return {
-      enabled: Boolean(this.source),
-      revisionKey: this.source?.revisionKey ?? null,
+      enabled: Boolean(this.catalog || this.source),
+      revisionKey: this.catalog?.revisionKey ?? this.source?.revisionKey ?? null,
       chunkCount: this.chunks.size,
       maxActiveLod: this.lastPlan?.maxActiveLod ?? 0,
       coarseBaseCount: this.lastPlan?.coarseBaseCount ?? 0,
       totalTriangles,
       liveGeometryCount: this.chunks.size,
       incrementalSyncCount: this.incrementalSyncCount,
+      activeRegionIds: this.lastActiveRegionIds,
       chunks: this.lastPlan?.chunks ?? [],
     };
   }
@@ -446,12 +592,17 @@ export class AtlasThreeWorldTerrain {
       this.heightTex.dispose();
       this.heightTex = null;
       this.heightTexRevision = '';
+      this.heightTexBounds = null;
     }
     if (this.enhancedMaterial) {
       this.enhancedMaterial.dispose();
       this.enhancedMaterial = null;
     }
     this.lastPlan = null;
+    this.lastActiveRegionIds = [];
+    this.regionSources.clear();
+    this.catalog = null;
+    this.source = null;
   }
 
   private disposeChunkNode(node: TerrainChunkNode): void {

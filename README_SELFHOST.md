@@ -69,6 +69,8 @@ npm run host:dev
 
 Frontend (separate terminal): keep `VITE_SAGATREE_HOST_AUTH_URL=same-origin` (Vite `/api` proxy) and `npm run dev`.
 
+Open **http://localhost:3004/** — DEV login `admin` / `1234` (maps to `admin@sagatree.local`; first login auto-registers). Solo hosts auto-trust Vite origins `http://localhost:3004` and `http://127.0.0.1:3004` so Better Auth does not return `INVALID_ORIGIN`. Other FE ports: set `SAGATREE_DEV_FRONTEND_ORIGINS` or `SAGATREE_AUTH_TRUSTED_ORIGINS`.
+
 ## Environment
 
 | Variable | Role |
@@ -77,6 +79,8 @@ Frontend (separate terminal): keep `VITE_SAGATREE_HOST_AUTH_URL=same-origin` (Vi
 | `SAGATREE_DATA_DIR` | SQLite + assets root |
 | `SAGATREE_HOST` / `SAGATREE_PORT` | Listen bind (Compose uses `0.0.0.0:8787` inside) |
 | `SAGATREE_AUTH_BASE_URL` | Cookie origin (default loopback `http://127.0.0.1:8787`) |
+| `SAGATREE_AUTH_TRUSTED_ORIGINS` | Extra cookie/CORS origins (solo still unions Vite :3004) |
+| `SAGATREE_DEV_FRONTEND_ORIGINS` | Optional extra solo FE origins (comma-separated) |
 | `VITE_SAGATREE_HOST_AUTH_URL` | Browser → host |
 
 Archived Supabase env template: `archive/supabase-legacy/.env.supabase.example` (not required for product).

@@ -805,9 +805,11 @@ function emitCanonicalProp(
       const wallKey: AtlasThreeSurfaceKey = styleIdx === 2 ? 'wall' : 'plaster';
       const roofKey: AtlasThreeSurfaceKey =
         styleIdx === 0 ? 'roof-tile' : styleIdx === 1 ? 'roof-slate' : 'roof-moss';
-      const bw = 82 * u;
-      const bd = 62 * u;
-      const bh = 56 * u * H;
+      // Tiny SWS worldScale (extent≪1000) needs a footprint boost so stamps read as town, not dots.
+      const stampBoost = u < 0.55 ? 1.35 : 1;
+      const bw = 82 * u * stampBoost;
+      const bd = 62 * u * stampBoost;
+      const bh = 56 * u * H * stampBoost;
       // Raised cobblestone foundation plinth (V7/V8 Dornhain Fachwerk craft)
       localBox('wall', 0, bh * 0.1, 0, bw * 1.08, bh * 0.2, bd * 1.08);
       aoDiscs.push({ x, y: elev + 0.14, z, radius: Math.max(bw, bd) * 0.76 });
@@ -880,8 +882,9 @@ function emitCanonicalProp(
       break;
     }
     case 'turm': {
-      const bh = 104 * u * H;
-      const bw = 44 * u;
+      const stampBoost = u < 0.55 ? 1.35 : 1;
+      const bh = 104 * u * H * stampBoost;
+      const bw = 44 * u * stampBoost;
       aoDiscs.push({ x, y: elev + 0.14, z, radius: bw * 0.92 });
       localGeo('wall', new THREE.CylinderGeometry(bw * 0.48, bw * 0.58, bh, 8), 0, bh * 0.5, 0);
       if (!opts.hideRoofs) {
@@ -995,6 +998,8 @@ export type BuildAtlasThreeSceneOptions = {
   readonly presetId: AtlasGraphicsPresetId;
   readonly seed: string;
   readonly hideRoofs?: boolean;
+  /** Play / explore mode: hide path/border wire ribbons (keep water). */
+  readonly hideRoads?: boolean;
   readonly warmWindows?: boolean;
   /**
    * Phase 1.3: When present (Multi-Map outdoor maps), this map renders ONLY overlays
@@ -1332,6 +1337,7 @@ export function buildAtlasThreeScenePlan(
     );
     const dyS = Math.min(0.03, 0.12 / Math.max(1, paths.length));
     const strokeMaterial = new Map(doc.strokes.map((s) => [s.id, s.material] as const));
+    const hideRoadWires = Boolean(opts.hideRoads);
     paths.forEach((pt, i) => {
       ids.add(pt.id);
       const matName = strokeMaterial.get(pt.id);
@@ -1340,10 +1346,22 @@ export function buildAtlasThreeScenePlan(
         return;
       }
       const surface = atlasThreeFloorSurface(matName, opts.mapScale);
+      // Play mode: drop world path/border wire clutter; keep settlement streets + water.
+      if (hideRoadWires && opts.mapScale !== 'settlement' && surface !== 'water') {
+        return;
+      }
+      // World shared terrain: political stein borders are cartography, not 3D wire fences.
+      if (sharedTerrain && opts.mapScale === 'world' && matName === 'stein') {
+        return;
+      }
       const isSharedMacroStroke = Boolean(sharedTerrain && opts.mapScale === 'world');
       const effectiveWidth = isSharedMacroStroke
         ? Math.min(pt.width, surface === 'water' ? 3.2 : 4.8)
         : pt.width;
+      // Skip hairline strokes that read as debug wires even in edit mode.
+      if (effectiveWidth < 2.4 && surface !== 'water') {
+        return;
+      }
       const lift = 0.55 + i * dyS;
       buildRibbon(
         surface === 'water' ? water : get(surface),
@@ -1428,7 +1446,9 @@ export function buildAtlasThreeScenePlan(
   }
 
   const objAngles = new Map(doc.objects.map((o) => [o.id, o.angle ?? 0] as const));
-  const fullDetail = opts.presetId === 'high' || opts.span < 380;
+  // Settlement outdoor must keep full fachwerk stamps even when localSpan is inflated by tiny world scale.
+  const fullDetail =
+    opts.presetId === 'high' || opts.span < 380 || opts.mapScale === 'settlement';
   const showCanonicalObjects =
     opts.mapScale === 'world' ? doc.layers.terrain !== false : doc.layers.objects !== false;
   if (showCanonicalObjects) {
@@ -1546,12 +1566,13 @@ export function buildAtlasThreeScenePlan(
           ? Math.max(360, Math.min(500, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.54))
           : opts.mapScale === 'settlement'
             ? Math.max(175, Math.min(280, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.58))
-            : Math.max(210, Math.min(340, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.74)),
+            : // Interior: prefer a room-scale frame (not the entire 0..1000 floor plate).
+              Math.max(95, Math.min(165, Math.max(maxCX - minCX, maxCZ - minCZ) * 0.28)),
     }
     : {
       centerX: 500,
       centerZ: 500,
-      fitSpan: opts.mapScale === 'world' ? 430 : 210,
+      fitSpan: opts.mapScale === 'world' ? 430 : opts.mapScale === 'settlement' ? 210 : 130,
     };
 
   return {

@@ -4,8 +4,8 @@
   "localId": "MIG-002",
   "result": "PASS",
   "githubClosed": true,
-  "mergeRef": "PR #860 \u2192 main (after #782)",
-  "note": "Inventories regenerated after VS-08 focus poll + feature mesh projection harden; edge inventory sha256 refreshed. Re-pinned for Auenwelt #1332 project-service RPC/edge inventory refresh.",
+  "mergeRef": "PR #860 → main (after #782)",
+  "note": "Inventories regenerated after VS-08 focus poll + feature mesh projection harden; edge inventory sha256 refreshed. Re-pinned for Auenwelt #1332 project-service RPC/edge inventory refresh. Re-pinned for Terra Cona #1333 atlas source closure (label hierarchy, terrain chunks, three runtime/scene).",
   "checks": [
     {
       "command": "legacy inventory matrix",
@@ -23,8 +23,8 @@
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "7c7ddf2c35e936db9880757af8d474d9e1f78acefdd4ff7c0138eb71f7e1d4f9"
+      "sha256": "6c98cb44fd61cf6841f90a3643d107e9bca282edd83abd5cba9de6ad3d4fb335"
     }
   ],
-  "testedCommit": "c78172249a16ec12e2af007153450a0891c8b1e1"
+  "testedCommit": "40e242b71a4cdf126ddc8a5580f57cf6384c4862"
 }

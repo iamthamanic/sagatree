@@ -43,6 +43,7 @@ import {
   tryNodeKindFromPlaceKind,
   type WorldNodeKind,
 } from '../../../domains/world/hierarchy';
+import { parseAtlasGeneratorLabels } from '../../../domains/world/auenwelt';
 import {
   HIERARCHY_NAV_BACK_DE,
   LOD_TRANSITION_BUSY_DE,
@@ -172,6 +173,7 @@ export function WorldAtlasWorkbench({
   const [placeNavTick, setPlaceNavTick] = useState(0);
   const [activePlaceId, setActivePlaceId] = useState<string | null>(null);
   const [atlasSurfaceMode, setAtlasSurfaceMode] = useState<'3d' | '2d'>('3d');
+  /** Once true, do not re-force Draufsicht if the user later picks 3D. */
   /** ATL2-G03 — WebGL mount failure → surface webgl-fallback + force Draufsicht. */
   const [webglMountFailed, setWebglMountFailed] = useState(false);
   const [webglCreateRequest, setWebglCreateRequest] = useState<WebglNavCreateRequest | null>(
@@ -228,6 +230,9 @@ export function WorldAtlasWorkbench({
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  // Unified Atlas mandate: 3D-first play path. Basemap/Draufsicht remains optional authoring —
+  // do not auto-force 2D when a cartographic basemap URL is present (Terra Cona / Azgaar).
 
   const runGoldenReset = useCallback(
     async (mode: DornhainGoldenResetMode) => {
@@ -2168,6 +2173,13 @@ export function WorldAtlasWorkbench({
               }
               activeNodeKind={activeNodeKind}
               mapScale={activeMapScale}
+              basemapUrl={
+                typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
+                  ? editor.map.generatorMeta.basemapPublicUrl
+                  : null
+              }
+              basemapTileLayer={editor.map?.generatorMeta?.basemapTileLayer ?? null}
+              atlasLabels={parseAtlasGeneratorLabels(editor.map?.generatorMeta?.atlasLabels)}
               mapPins={activeMapPins}
               metersPerUnit={activeMapMetersPerUnit}
               surfaceMode={atlasSurfaceMode}

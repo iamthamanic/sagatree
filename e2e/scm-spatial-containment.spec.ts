@@ -510,7 +510,10 @@ test.describe('SCM — Spatial Containment Model (Host Browser E2E)', () => {
       expect(snap.terrainChunkCount, `${step}: active terrain chunks >= 1`).toBeGreaterThanOrEqual(1);
       expect(snap.terrainCoarseBaseCount, `${step}: keep-coarse base chunks >= 1`).toBeGreaterThanOrEqual(1);
       for (const ch of snap.chunks) {
-        expect(ch.chunkId).toMatch(/^L\d+:\d+:\d+$/);
+        // Multi-region heightfield streaming namespaces base chunk ids with a stable
+        // `R<regionId>:` prefix (Visumaxx-ready); the canonical LOD grid id (L<lod>:<gx>:<gz>)
+        // is preserved inside it. Accept both the bare and region-namespaced forms.
+        expect(ch.chunkId).toMatch(/^(R[a-zA-Z0-9._-]+:)?L\d+:\d+:\d+$/);
         expect(ch.logicalCells).toBe(64);
       }
 

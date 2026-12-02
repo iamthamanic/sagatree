@@ -1,0 +1,32 @@
+{
+  "balanced": {
+    "quality": "balanced",
+    "activeDom": "aw-0212c6b65ad74124",
+    "fps": 95.5,
+    "rafFps": 95.6,
+    "triangles": 3956,
+    "calls": 12,
+    "terrainChunks": 0,
+    "look": "indoor",
+    "mapScale": "interior",
+    "clearRoot": 0,
+    "indoorIdCount": 30,
+    "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+  },
+  "high": {
+    "quality": "high",
+    "activeDom": "aw-0212c6b65ad74124",
+    "fps": 93.2,
+    "rafFps": 96,
+    "triangles": 6928,
+    "calls": 18,
+    "terrainChunks": 0,
+    "look": "indoor",
+    "mapScale": "interior",
+    "clearRoot": 1,
+    "indoorIdCount": 30,
+    "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+  },
+  "at": "2026-12-01T07:36:18.525Z",
+  "hardware": "Apple M4 Pro / ANGLE Metal"
+}

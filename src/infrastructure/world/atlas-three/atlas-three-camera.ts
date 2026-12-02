@@ -488,9 +488,10 @@ export function buildAtlasThreeFogBand(
     };
   }
   return {
-    near: d * 1.65,
+    near: d * 1.1,
     far: d * 7.0,
-    expDensity: 0.072 / d,
+    // Strong overview fog: continuous ocean → horizon (no plate silhouette).
+    expDensity: 0.155 / d,
   };
 }
 

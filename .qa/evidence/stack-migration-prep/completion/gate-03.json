@@ -12,7 +12,7 @@
       "command": "PoC report PASS",
       "result": "PASS",
       "evidenceFile": ".qa/evidence/stack-migration-prep/pocs/gate-03/report.json",
-      "sha256": "4bec82d74d436096c2611948056b3f3858d87a9f31a47eb6377cd7cc894203a1"
+      "sha256": "8a6b334de87285b27943474b3af637d05cf84d351758ded1c1e23c3323e49b03"
     },
     {
       "command": "ADR-ST-07",

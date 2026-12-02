@@ -31,7 +31,7 @@ export function auenweltRolePlacementPlan(): readonly AuenweltRolePlacement[] {
       role: 'innkeeper',
       placement: 'room',
       targetSourceId: AUENWELT_SOURCE_IDS.roomGastraum,
-      note: 'Innkeeper → Gastraum (Schankraum).',
+      note: 'Innkeeper → Gastraum (Demo under Vlonvhel).',
     },
     {
       dornhainSource: 'npc.guard',
@@ -39,21 +39,21 @@ export function auenweltRolePlacementPlan(): readonly AuenweltRolePlacement[] {
       role: 'guard',
       placement: 'place',
       targetSourceId: AUENWELT_SOURCE_IDS.place,
-      note: 'Guard → Brückefurt settlement context.',
+      note: 'Guard → Vlonvhel (Terra Cona capital).',
     },
     {
       dornhainSource: 'npc.bandit-a',
       displayName: 'Bandit Rusk',
       role: 'bandit',
       placement: 'unlocated',
-      note: 'No forest/camp node in vertical slice.',
+      note: 'No forest/camp node in Terra Cona hierarchy.',
     },
     {
       dornhainSource: 'npc.bandit-b',
       displayName: 'Banditin Vexa',
       role: 'bandit',
       placement: 'unlocated',
-      note: 'No forest/camp node in vertical slice.',
+      note: 'No forest/camp node in Terra Cona hierarchy.',
     },
     {
       dornhainSource: 'dh-mon-bandit',

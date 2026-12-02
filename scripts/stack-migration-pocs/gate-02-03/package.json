@@ -19,7 +19,7 @@
     "better-auth": "1.7.12",
     "hono": "4.13.13",
     "jose": "6.2.13",
-    "ws": "8.22.0"
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "esbuild": "0.25.12",
@@ -27,6 +27,7 @@
     "typescript": "5.8.3"
   },
   "overrides": {
-    "body-parser": "2.4.0"
+    "body-parser": "2.4.0",
+    "ws": "8.23.1"
   }
 }

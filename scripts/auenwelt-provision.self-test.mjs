@@ -48,8 +48,8 @@ try {
   assert(dry.value.dryRun === true, 'dryRun flag');
   assert(dry.value.counts.created > 0, 'dry-run would create');
   assert(
-    Array.isArray(dry.value.journey) && dry.value.journey[0] === 'Auenwelt',
-    'journey starts with Auenwelt',
+    Array.isArray(dry.value.journey) && dry.value.journey[0] === 'Terra Cona',
+    'journey starts with Terra Cona',
   );
 
   const worldsBefore = db.prepare(`SELECT COUNT(*) AS n FROM worlds`).get().n;
@@ -65,18 +65,29 @@ try {
 
   const places = db
     .prepare(
-      `SELECT name, kind, seed_key FROM world_places WHERE world_profile_id = ? ORDER BY sort_order`,
+      `SELECT name, kind, seed_key, status FROM world_places WHERE world_profile_id = ? ORDER BY sort_order`,
     )
     .all(first.value.worldId);
-  assert(places.length === 5, `places=5 got ${places.length}`);
-  assert(places.some((p) => p.name === 'Brückefurt'), 'Brückefurt place');
-  assert(places.some((p) => p.name === 'Herberge am Fluss'), 'Herberge place');
-  assert(places.some((p) => p.name === 'Gastraum'), 'Gastraum place');
+  const activePlaces = places.filter((p) => p.status !== 'archived');
+  assert(activePlaces.length >= 560, `places>=560 got ${activePlaces.length}`);
+  assert(activePlaces.some((p) => p.name === 'Glastardh Empire'), 'Glastardh Empire country');
+  assert(activePlaces.some((p) => p.name === 'Ologdurbuz Empire'), 'Ologdurbuz Empire country');
+  assert(activePlaces.some((p) => p.name === 'Vlonvhel'), 'Vlonvhel capital');
+  assert(activePlaces.some((p) => p.name === 'Herberge (Demo)'), 'Herberge demo');
+  assert(activePlaces.some((p) => p.name === 'Gastraum'), 'Gastraum place');
+  assert(!activePlaces.some((p) => p.name === 'Westbogen'), 'no Westbogen');
+  assert(!activePlaces.some((p) => p.name === 'Brückefurt'), 'no Brückefurt');
+
+  const world = db
+    .prepare(`SELECT title FROM worlds WHERE id = ?`)
+    .get(first.value.worldId);
+  assert(world?.title === 'Terra Cona', `world title Terra Cona got ${world?.title}`);
 
   const maps = db
     .prepare(`SELECT title, kind FROM world_atlas_maps WHERE world_profile_id = ?`)
     .all(first.value.worldId);
-  assert(maps.length >= 6, `maps>=6 got ${maps.length}`);
+  assert(maps.length >= 48, `maps>=48 got ${maps.length}`);
+  assert(maps.some((m) => m.title === 'Terra Cona'), 'Terra Cona map');
   assert(maps.some((m) => m.title === 'Gastraum'), 'Gastraum map');
 
   const gastraumMap = db
@@ -89,6 +100,45 @@ try {
   assert(meta.unifiedCanvas?.format === 'sagatree-unified-atlas-v1', 'canvas format');
   assert(meta.demoSeed !== true && meta.unifiedCanvas?.demoSeed === false, 'demoSeed false');
   assert(Array.isArray(meta.unifiedCanvas?.rooms) && meta.unifiedCanvas.rooms.length >= 1, 'rooms');
+
+  const vlonvhelMap = db
+    .prepare(
+      `SELECT m.id, m.parent_map_id, m.generator_meta, pm.generator_meta AS parent_meta
+       FROM world_atlas_maps m
+       JOIN world_atlas_maps pm ON pm.id = m.parent_map_id
+       WHERE m.world_profile_id = ? AND m.title = 'Vlonvhel' LIMIT 1`,
+    )
+    .get(first.value.worldId);
+  assert(Boolean(vlonvhelMap), 'Vlonvhel map row exists');
+  const vMeta = JSON.parse(vlonvhelMap.generator_meta);
+  const sMeta = JSON.parse(vlonvhelMap.parent_meta);
+  const vAnchor = vMeta.mapFrame?.parentAnchor;
+  const sAnchor = sMeta.mapFrame?.parentAnchor;
+  assert(
+    vAnchor && vAnchor.centerX === 500 && vAnchor.centerY === 500,
+    `Vlonvhel parentAnchor in state-local coords must be (500,500), got ${JSON.stringify(vAnchor)}`,
+  );
+  assert(
+    sAnchor && Math.abs(sAnchor.centerX - 610.5) < 0.2 && Math.abs(sAnchor.centerY - 398) < 0.2,
+    `Vlonvhel state anchor in world coords must be ~(610.5,398), got ${JSON.stringify(sAnchor)}`,
+  );
+
+  // Every burg link on a state map and every capital settlement anchor must fit strictly inside 0..1000.
+  const stateLinks = db
+    .prepare(
+      `SELECT l.anchor, p.name FROM world_place_map_links l
+       JOIN world_places p ON p.id = l.place_id
+       WHERE l.world_profile_id = ? AND p.kind = 'place'`,
+    )
+    .all(first.value.worldId);
+  assert(stateLinks.length >= 500, `expected >=500 burg links got ${stateLinks.length}`);
+  for (const row of stateLinks) {
+    const a = JSON.parse(row.anchor);
+    assert(
+      a && a.x >= 0 && a.x <= 1000 && a.y >= 0 && a.y <= 1000,
+      `burg ${row.name} link anchor out of 0..1000 bounds: ${row.anchor}`,
+    );
+  }
 
   const chars = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ?`)
@@ -112,6 +162,25 @@ try {
     .prepare(`SELECT COUNT(*) AS n FROM world_places WHERE world_profile_id = ?`)
     .get(first.value.worldId).n;
   assert(places2 === places.length, 'no place duplicates');
+
+  // Title-only sync on an up-to-date map must update title without overwriting generator_meta
+  const customVMeta = { ...vMeta, _customManualEditMarker: 'keep-me-intact' };
+  db.prepare(`UPDATE world_atlas_maps SET title = ?, generator_meta = ? WHERE id = ?`).run(
+    'Altes Vlonvhel',
+    JSON.stringify(customVMeta),
+    vlonvhelMap.id,
+  );
+  const titleSyncRes = provision(O, { dryRun: false, fixtureDir });
+  assert(titleSyncRes.ok, `titleSyncRes: ${titleSyncRes.ok ? '' : titleSyncRes.error}`);
+  const vAfterTitleSync = db
+    .prepare(`SELECT title, generator_meta FROM world_atlas_maps WHERE id = ?`)
+    .get(vlonvhelMap.id);
+  assert(vAfterTitleSync?.title === 'Vlonvhel', `title restored to Vlonvhel, got ${vAfterTitleSync?.title}`);
+  const vMetaAfterTitleSync = JSON.parse(vAfterTitleSync.generator_meta);
+  assert(
+    vMetaAfterTitleSync._customManualEditMarker === 'keep-me-intact',
+    'title-only sync preserved generator_meta manual edits',
+  );
 
   // Dornhain default world must not appear from Auenwelt provision
   const dornhainWorlds = db

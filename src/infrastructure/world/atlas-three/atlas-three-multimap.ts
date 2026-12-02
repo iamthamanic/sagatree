@@ -16,10 +16,12 @@ import * as THREE from 'three';
 import {
   DEFAULT_ATLAS_BOUNDS,
   clipPolylineOutsideRects,
-  createAtlasWorldHeightfieldSource,
+  createAtlasTerrainRegionCatalog,
   type AtlasGraphicsPresetId,
+  type AtlasHeightfield,
   type AtlasLocalCutoutRect,
   type AtlasMapScale,
+  type AtlasTerrainRegion,
   type AtlasWorldCameraState,
   type AtlasWorldHeightfieldOverlay,
   type AtlasWorldSceneGroupPlan,
@@ -466,18 +468,68 @@ export class AtlasThreeMultiMapGraph {
     if (!rootHf || !rootSource) {
       if (this.lastTerrainSourceKey !== '') {
         this.lastTerrainSourceKey = '';
-        this.worldTerrain.setSource(null);
+        this.worldTerrain.setCatalog(null);
       }
       return;
     }
 
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
+    const rootHfKey = hfVersionKey(rootHf);
+    /** Sibling regions: outdoor HFs whose origin sits outside the root AABB (synthetic / extra continents). */
+    const siblingRegions: AtlasTerrainRegion[] = [];
+    const siblingParts: string[] = [];
+    const rootBounds = {
+      minX: rootHf.originX,
+      minZ: rootHf.originZ,
+      maxX: rootHf.originX + (rootHf.cols - 1) * rootHf.cellSize,
+      maxZ: rootHf.originZ + (rootHf.rows - 1) * rootHf.cellSize,
+    };
+
     for (const entry of scenePlan.entries) {
       if (entry.depth === 1) continue;
       const src = sources.get(entry.mapId);
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
+      const hfKey = hfVersionKey(hf);
+      // Skip identity-scaled copies of the exact same heightfield as the root world map
+      // (e.g. map:continent sharing terra-cona-world).
+      if (
+        hfKey === rootHfKey &&
+        Math.abs(entry.worldTransform.scaleX - 1) < 1e-3 &&
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3
+      ) {
+        continue;
+      }
+      const isIdentityWorldScale =
+        Math.abs(entry.worldTransform.scaleX - 1) < 1e-2 &&
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-2;
+      const hfMinX = hf.originX;
+      const hfMinZ = hf.originZ;
+      const hfMaxX = hf.originX + (hf.cols - 1) * hf.cellSize;
+      const hfMaxZ = hf.originZ + (hf.rows - 1) * hf.cellSize;
+      const hfDisjointFromRoot =
+        hfMinX > rootBounds.maxX + 1 ||
+        hfMinZ > rootBounds.maxZ + 1 ||
+        hfMaxX < rootBounds.minX - 1 ||
+        hfMaxZ < rootBounds.minZ - 1;
+      const hfExtendsBeyondRoot =
+        hfMinX < rootBounds.minX - 1 ||
+        hfMinZ < rootBounds.minZ - 1 ||
+        hfMaxX > rootBounds.maxX + 1 ||
+        hfMaxZ > rootBounds.maxZ + 1;
+      const isSiblingRegion =
+        hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot);
+      if (isSiblingRegion) {
+        const regionId = `region.${entry.mapId}`;
+        siblingRegions.push({
+          regionId,
+          revisionKey: hfKey,
+          heightfield: hf,
+        });
+        siblingParts.push(`${regionId}:${hfKey}`);
+        continue;
+      }
       const verticalScale = Math.sqrt(
         Math.max(1e-8, entry.worldTransform.scaleX * entry.worldTransform.scaleY),
       );
@@ -513,15 +565,24 @@ export class AtlasThreeMultiMapGraph {
       overlayParts.push(`${entry.mapId}:${hfVersionKey(hf)}@${placementKey}`);
     }
 
-    const key = `${rootId}:${hfVersionKey(rootHf)}|${overlayParts.sort().join(',')}`;
+    const regions: AtlasTerrainRegion[] = [
+      {
+        regionId: rootId ?? 'world',
+        revisionKey: hfVersionKey(rootHf),
+        heightfield: rootHf,
+        overlays,
+      },
+      ...siblingRegions,
+    ];
+    const key = `cat:${regions.map((r) => `${r.regionId}:${r.revisionKey}`).join('|')}|ov:${overlayParts.sort().join(',')}|sib:${siblingParts.sort().join(',')}`;
     if (key === this.lastTerrainSourceKey) return;
     this.lastTerrainSourceKey = key;
 
-    this.worldTerrain.setSource(
-      createAtlasWorldHeightfieldSource({
-        rootHeightfield: rootHf,
+    this.worldTerrain.setCatalog(
+      createAtlasTerrainRegionCatalog({
+        regions,
         revisionKey: key,
-        overlays,
+        waterLevel: rootHf.waterLevel,
       }),
     );
   }
@@ -541,10 +602,14 @@ export class AtlasThreeMultiMapGraph {
     readonly sources: ReadonlyMap<string, AtlasThreeWorldMapSource>;
     readonly presetId: AtlasGraphicsPresetId;
     readonly hideRoofs: boolean;
+    /** Explore/play: suppress path/border wire ribbons. */
+    readonly hideRoads?: boolean;
     readonly viewSpan: number;
     readonly camera?: AtlasWorldCameraState;
     readonly viewportPx?: { readonly width: number; readonly height: number };
     readonly dtSec?: number;
+    /** When true (deep indoor focus), hide + skip Visumaxx chunk rebuilds for fill-rate. */
+    readonly suspendWorldTerrain?: boolean;
   }): void {
     this.incrementalSyncCount += 1;
     this.activeEditorMapId = input.scenePlan.activeEditorMapId;
@@ -552,7 +617,9 @@ export class AtlasThreeMultiMapGraph {
     // 0) Sync the ONE shared chunked world terrain (Phase 1.3)
     this.ensureSharedWorldTerrainSource(input.scenePlan, input.sources);
     const hasSharedTerrain = Boolean(this.worldTerrain.getSource());
-    if (hasSharedTerrain && input.camera && input.viewportPx) {
+    const suspendTerrain = Boolean(input.suspendWorldTerrain);
+    this.worldTerrain.rootGroup.visible = hasSharedTerrain && !suspendTerrain;
+    if (hasSharedTerrain && !suspendTerrain && input.camera && input.viewportPx) {
       this.worldTerrain.sync({
         camera: input.camera,
         viewportPx: input.viewportPx,
@@ -625,7 +692,8 @@ export class AtlasThreeMultiMapGraph {
       // Auto roof-cutaway on a settlement when an interior building/room inside it is active!
       const effectiveHideRoofs =
         input.hideRoofs || Boolean(hasIndoorChildByParent.get(entry.mapId));
-      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${cSig}|${terrainSig}`;
+      const hideRoads = Boolean(input.hideRoads);
+      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|${cSig}|${terrainSig}`;
 
       const childWeight = maxChildWeightByParent.get(entry.mapId) ?? 0;
       // Scale-aware 2-channel handover:
@@ -637,7 +705,12 @@ export class AtlasThreeMultiMapGraph {
         hasSharedTerrain && source.look === 'outdoor' && source.mapScale === 'world';
       let targetOpacity: number;
       let targetWaterOpacity: number;
-      if (isSharedMacroOutdoor) {
+      // Deep indoor (Gastraum/Herberge): drop ALL outdoor carriers immediately.
+      // Camera continuity is framing — not keeping continent/settlement meshes lit.
+      if (suspendTerrain && source.look === 'outdoor') {
+        targetOpacity = 0;
+        targetWaterOpacity = 0;
+      } else if (isSharedMacroOutdoor) {
         targetOpacity = computeMacroOverlayTargetOpacity({
           depth: entry.depth,
           detailWeight: entry.detailWeight,
@@ -656,7 +729,6 @@ export class AtlasThreeMultiMapGraph {
         targetOpacity = 1;
         targetWaterOpacity = 1;
       } else if (source.look === 'outdoor' && hasIndoorChildByParent.get(entry.mapId)) {
-        // Keep settlement surroundings gently visible as context around an active indoor building
         targetOpacity = Math.max(0.45, Math.min(1, entry.detailWeight * 0.72));
         targetWaterOpacity = targetOpacity;
       } else if (source.look === 'indoor') {
@@ -688,7 +760,17 @@ export class AtlasThreeMultiMapGraph {
       // Indoor rooms must be pickable as soon as LOD activates them — opacity damp
       // left pivots hidden (op≤0.005) for hundreds of ms on software-GL CI and made
       // Multi-Map raycasts miss even when scene-plan ids already listed the table.
-      const dampThisNode = useSmoothDamp && source.look !== 'indoor';
+      // Snap outdoor off when deep-indoor (don't spend 180ms fading continent meshes).
+      // Settlement outdoor on the focus path snaps in — no long damp that leaves a green HF hole.
+      const snapSettlementFocus =
+        source.mapScale === 'settlement' &&
+        source.look === 'outdoor' &&
+        (entry.detailWeight >= 0.85 || entry.mapId === input.scenePlan.activeEditorMapId);
+      const dampThisNode =
+        useSmoothDamp &&
+        source.look !== 'indoor' &&
+        !(suspendTerrain && source.look === 'outdoor') &&
+        !snapSettlementFocus;
       if (existing && existing.buildSignature === sig) {
         // Zero rebuild: update world transform AND smoothly ramp continuous opacity!
         existing.exiting = false;
@@ -729,7 +811,21 @@ export class AtlasThreeMultiMapGraph {
         this.groups.delete(entry.mapId);
       }
 
-      const filteredDoc = applyLocalCutoutFilter(source.doc, entry.cutoutRectsLocal);
+      // Settlement outdoor stamps must never be gated by a world-doc "Gebäude" layer toggle.
+      const settlementDoc =
+        source.mapScale === 'settlement' && source.look === 'outdoor'
+          ? {
+              ...source.doc,
+              layers: {
+                ...source.doc.layers,
+                objects: true,
+                city: true,
+                terrain: true,
+                roads: source.doc.layers.roads !== false,
+              },
+            }
+          : source.doc;
+      const filteredDoc = applyLocalCutoutFilter(settlementDoc, entry.cutoutRectsLocal);
       const bounds = source.bounds ?? DEFAULT_ATLAS_BOUNDS;
       const midX = (bounds.minX + bounds.maxX) / 2;
       const midY = (bounds.minY + bounds.maxY) / 2;
@@ -761,6 +857,7 @@ export class AtlasThreeMultiMapGraph {
         presetId: input.presetId,
         seed: entry.mapId,
         hideRoofs: effectiveHideRoofs,
+        hideRoads: Boolean(input.hideRoads),
         warmWindows: true,
         sharedWorldTerrain,
         exclusionRects: entry.cutoutRectsLocal,
@@ -993,6 +1090,8 @@ export class AtlasThreeMultiMapGraph {
         if (dst.uSpan && src.uSpan) dst.uSpan.value = src.uSpan.value;
         if (dst.uWorldHeightTex && src.uWorldHeightTex) dst.uWorldHeightTex.value = src.uWorldHeightTex.value;
         if (dst.uHasWorldHeight && src.uHasWorldHeight) dst.uHasWorldHeight.value = src.uHasWorldHeight.value;
+        if (dst.uWorldMin && src.uWorldMin) dst.uWorldMin.value.copy(src.uWorldMin.value);
+        if (dst.uWorldExtent && src.uWorldExtent) dst.uWorldExtent.value.copy(src.uWorldExtent.value);
         if (dst.uHeightMin && src.uHeightMin) dst.uHeightMin.value = src.uHeightMin.value;
         if (dst.uHeightMax && src.uHeightMax) dst.uHeightMax.value = src.uHeightMax.value;
         if (dst.uWaterLevel && src.uWaterLevel) dst.uWaterLevel.value = src.uWaterLevel.value;
@@ -1128,6 +1227,32 @@ export class AtlasThreeMultiMapGraph {
   }
 }
 
-function hfVersionKey(hf: { readonly cols: number; readonly rows: number; readonly assetRef: { readonly version: number } }): string {
-  return `${hf.cols}x${hf.rows}v${hf.assetRef.version}`;
+const heightArrayHashCache = new WeakMap<readonly number[], string>();
+
+function hashHeightSamples(heights: readonly number[]): string {
+  const cached = heightArrayHashCache.get(heights);
+  if (cached !== undefined) return cached;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < heights.length; i += 1) {
+    // Quantize to mm precision so FNV-1a detects elevation diffs quickly without allocation.
+    const q = Math.round((heights[i] ?? 0) * 1000) | 0;
+    hash ^= q & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+    hash ^= (q >>> 8) & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+    hash ^= (q >>> 16) & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+    hash ^= (q >>> 24) & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const digest = (hash >>> 0).toString(16);
+  heightArrayHashCache.set(heights, digest);
+  return digest;
+}
+
+function hfVersionKey(hf: AtlasHeightfield): string {
+  const assetKey = `${hf.assetRef.kind}:${hf.assetRef.assetId ?? ''}@v${hf.assetRef.version}`;
+  const geoKey = `${hf.cols}x${hf.rows}@${hf.originX},${hf.originZ}:${hf.cellSize}:w${hf.waterLevel}`;
+  const dataHash = hashHeightSamples(hf.heights);
+  return `${assetKey}:${geoKey}:${dataHash}`;
 }
