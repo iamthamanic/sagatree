@@ -1,10 +1,10 @@
 # Composition Gate — atlas-terra-cona-foundation-slice
 
 - Feature slug: `atlas-terra-cona-foundation-slice`
-- HEAD_SHA: 066ccf66865cbac32e15bee0a37a8146b8bda93d
+- HEAD_SHA: ee0d5165de770ef35b45dfbd7902f785df3cee81
 - BASE_SHA: 011ab4307cc8c83f4fbb7519c195986d9ff2a8cb
 - WORKTREE: `feat/auenwelt-terra-cona-atlas` — Terra Cona heightfield vertical slice + UA-HF-STREAM A/B multi-region streaming / plate kill + UA-SETTLE-GEN Vlonvhel exteriors + Gastraum indoor FPS, on the existing Three/SWS/stamps path (no second renderer, no parallel atlas)
-- Date: 2026-12-01
+- Date: 2026-12-02
 - Verdict: CLEAR
 - Acceptance tier: `scripts/atlas-map-pins.self-test.mjs`, `scripts/atlas-camera-anchor.self-test.mjs`, `scripts/atlas-world-terrain-chunks.self-test.mjs`, `scripts/atlas-settlement-generator.self-test.mjs`, `scripts/terra-cona-cartography-lod.self-test.mjs`, `scripts/auenwelt-provision.self-test.mjs`, `npm run test-gate` (incl. Composition Gate + stack-migration-prep contracts), `npm run composition-gate`
 - Deferred integration: `#1315` indoor wiring to the Herberge footprint; `#1319` continuous-zoom integration proof; `#1316` FoW; UA-537 lazy rollout; `#1298`/`#1312`/`#1313` procedural-mesh/prefab product cutover remain **GO-gated** (ADR-ST-11 / `#1296` owner GO + hardware evidence). Visumaxx stays contract-ready only.
