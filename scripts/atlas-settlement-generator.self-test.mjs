@@ -240,13 +240,15 @@ assert.ok(
 // Heightfield-aware baseline reconstruction does not treat terrain-skipped IDs as manual deletions
 const hfTownV1 = generateSettlementExterior({
   seed: 9001,
-  profile: 'town',
+  profile: 'city',
+  population: 80000,
   biome: 'coastal',
   heightfield: westOceanHf,
 });
 const flatTownV1 = generateSettlementExterior({
   seed: 9001,
-  profile: 'town',
+  profile: 'city',
+  population: 80000,
   biome: 'coastal',
   includeHeightfield: false,
 });
@@ -271,6 +273,28 @@ const fallbackRes = generateSettlementExterior({
   bounds: { minX: -40, maxX: 40, minY: 100, maxY: 400 },
 });
 assert.ok(fallbackRes.meta.buildingCount >= 4, 'fallback bounds produce full village');
+
+// Too-small 80x80 bounds fall back, while minimum valid 160x160 bounds stay strictly within box (#PR1334 P2)
+assert.equal(
+  mod.normalizeSettlementGenerateParams({
+    seed: 1234,
+    profile: 'village',
+    bounds: { minX: 40, minY: 40, maxX: 120, maxY: 120 },
+  }).bounds,
+  undefined,
+  '80x80 bounds rejected cleanly',
+);
+const compactRes = generateSettlementExterior({
+  seed: 1234,
+  profile: 'village',
+  bounds: { minX: 100, minY: 100, maxX: 260, maxY: 260 },
+});
+assert.ok(compactRes.meta.buildingCount >= 4, `160x160 compact bounds produce buildings (${compactRes.meta.buildingCount})`);
+for (const b of compactRes.objects.filter((o) => o.type === 'haus' || o.type === 'turm')) {
+  assert.ok(b.x >= 100 && b.x <= 260 && b.y >= 100 && b.y <= 260, `building ${b.id} inside 160x160 bounds`);
+}
+const compactPlaza = compactRes.rooms.find((r) => r.id === 'settle-parcel-plaza');
+assert.ok(compactPlaza && compactPlaza.x >= 100 && compactPlaza.x + compactPlaza.w <= 260, 'plaza fits 160x160 bounds');
 
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),

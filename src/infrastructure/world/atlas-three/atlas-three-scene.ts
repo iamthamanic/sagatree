@@ -965,10 +965,21 @@ function emitCanonicalProp(
       localBox('fabric-crimson', 0, 0.9 * u, 0, 84 * u, 1.6 * u, 52 * u);
       break;
     case 'treppe': {
-      // Multi-floor wooden staircase with stepped treads, stringer rails & top landing (#1315)
-      const steps = 8;
+      // Multi-floor wooden staircase connector (#1315):
+      // `*-stair-top` renders as a flush stairwell landing collar (never extruding upward into OG+2),
+      // while `*-stair-base` or standalone stairs render the full 8-tread upward flight.
       const stairW = 36 * u;
       const runLen = 68 * u;
+      if (id.endsWith('-stair-top')) {
+        localBox('wood-dark', 0, 1.2 * u, 0, stairW + 8 * u, 2.4 * u, runLen + 8 * u);
+        localBox('wood', 0, 2.6 * u, 0, stairW, 1.2 * u, runLen);
+        for (const side of [-1, 1]) {
+          localBox('wood-dark', side * (stairW * 0.5 + 2.5 * u), 7 * u, 0, 3 * u, 11 * u, runLen + 4 * u);
+        }
+        aoDiscs.push({ x, y: elev + 0.14, z, radius: 40 * u });
+        break;
+      }
+      const steps = 8;
       const riseTotal = 32 * u;
       const treadH = riseTotal / steps;
       const treadD = runLen / steps;

@@ -111,7 +111,26 @@ const sceneAll = sceneMod.buildAtlasThreeScenePlan(reparsed, {
 });
 assert.ok(sceneAll.ids.has('o.table'), 'EG object rendered at cutaway level 1');
 assert.ok(sceneAll.ids.has('og1-bed-west'), '1. OG bed rendered at cutaway level 1');
+assert.ok(sceneAll.ids.has('og1-stair-top'), '1. OG stair arrival collar rendered on level 1');
 assert.ok(sceneAll.builders.has('window-warm'), 'warm window glass geometry built');
+let stairTopMaxY = -Infinity;
+for (const b of sceneAll.builders.values()) {
+  for (let ti = 0; ti < b.triIds.length; ti += 1) {
+    if (b.triIds[ti] === 'og1-stair-top') {
+      stairTopMaxY = Math.max(
+        stairTopMaxY,
+        b.positions[ti * 9 + 1],
+        b.positions[ti * 9 + 4],
+        b.positions[ti * 9 + 7],
+      );
+    }
+  }
+}
+assert.ok(
+  stairTopMaxY > atlas.DEFAULT_BUILDING_FLOOR_HEIGHT &&
+    stairTopMaxY < atlas.DEFAULT_BUILDING_FLOOR_HEIGHT * 2 - 4,
+  `landing collar stays below 2. OG ceiling (maxY=${stairTopMaxY})`,
+);
 
 // 6) Secret underground floor redaction (GM secrets never leak to Player)
 const withSecretCellar = atlas.addFloorToDoc(reparsed, {

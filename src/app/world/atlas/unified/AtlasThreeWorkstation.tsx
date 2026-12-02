@@ -699,6 +699,20 @@ export function AtlasThreeWorkstation({
   }, [layersOpen, zoomLayerState.activePlaceId]);
   const hasParentMap = Boolean(activePlaceId && activePlaceId !== externalNav?.worldId);
 
+  useEffect(() => {
+    if (activeFloorLevel === null) return;
+    setSelectedId((prev) => {
+      if (!prev) return prev;
+      const obj = docRef.current.objects.find((o) => o.id === prev);
+      if (!obj) return null;
+      const fl =
+        typeof obj.floorLevel === 'number' && Number.isFinite(obj.floorLevel)
+          ? Math.round(obj.floorLevel)
+          : 0;
+      return fl <= activeFloorLevel ? prev : null;
+    });
+  }, [activeFloorLevel]);
+
   useEffect(
     () => () => {
       if (transitionTimerRef.current !== null) {

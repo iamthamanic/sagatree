@@ -62,6 +62,7 @@ import {
   parseWebglRuntimeState,
   atlasInteractionModeLabelDe,
   resolveAtlasGestureDisambiguation,
+  ATLAS_EDIT_HISTORY_LIMIT,
   beginAtlasEditBatch,
   createAtlasWorldCameraState,
   type AtlasWorldCameraState,
@@ -920,7 +921,13 @@ export function UnifiedAtlasEditor({
   const pushHistory = useCallback((prev: UnifiedCanvasDoc) => {
     setEditHistory((h) => pushAtlasEdit(h, prev));
     const metaHist = settlementMetaHistoryRef.current;
-    metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(-50);
+    if (editHistoryRef.current.batchBase !== null) {
+      metaHist.future = [];
+      return;
+    }
+    metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(
+      -ATLAS_EDIT_HISTORY_LIMIT,
+    );
     metaHist.future = [];
   }, []);
 
@@ -937,7 +944,7 @@ export function UnifiedAtlasEditor({
     setEditHistory(committed);
     if (committed.past.length > prev.past.length) {
       const metaHist = settlementMetaHistoryRef.current;
-      metaHist.past = [...metaHist.past, metaHist.batchStart].slice(-50);
+      metaHist.past = [...metaHist.past, metaHist.batchStart].slice(-ATLAS_EDIT_HISTORY_LIMIT);
       metaHist.future = [];
     }
     settlementMetaHistoryRef.current.batchStart = null;
@@ -983,7 +990,10 @@ export function UnifiedAtlasEditor({
     if (metaHist.past.length > 0) {
       const prevMeta = metaHist.past[metaHist.past.length - 1] ?? null;
       metaHist.past = metaHist.past.slice(0, -1);
-      metaHist.future = [settlementMetaRef.current ?? null, ...metaHist.future].slice(0, 50);
+      metaHist.future = [settlementMetaRef.current ?? null, ...metaHist.future].slice(
+        0,
+        ATLAS_EDIT_HISTORY_LIMIT,
+      );
       if (prevMeta !== (settlementMetaRef.current ?? null)) {
         settlementMetaRef.current = prevMeta;
         onSettlementMetaChange?.(prevMeta);
@@ -1001,7 +1011,9 @@ export function UnifiedAtlasEditor({
     if (metaHist.future.length > 0) {
       const nextMeta = metaHist.future[0] ?? null;
       metaHist.future = metaHist.future.slice(1);
-      metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(-50);
+      metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(
+        -ATLAS_EDIT_HISTORY_LIMIT,
+      );
       if (nextMeta !== (settlementMetaRef.current ?? null)) {
         settlementMetaRef.current = nextMeta;
         onSettlementMetaChange?.(nextMeta);
@@ -2944,6 +2956,20 @@ export function UnifiedAtlasEditor({
   );
   const canAddNextFloor = maxFloorLevel < MAX_BUILDING_FLOOR_LEVEL;
 
+  const handleSelectFloorLevel = useCallback((nextLevel: number | null) => {
+    setActiveFloorLevel(nextLevel);
+    if (nextLevel === null) return;
+    const filtered = filterDocForActiveFloor(docRef.current, nextLevel, 'active-only');
+    const visibleIds = new Set<string>([
+      ...filtered.rooms.map((r) => r.id),
+      ...filtered.walls.map((w) => w.id),
+      ...(filtered.doors ?? []).map((d) => d.id),
+      ...filtered.strokes.map((s) => s.id),
+      ...filtered.objects.map((o) => o.id),
+    ]);
+    setSelectedIds((prev) => prev.filter((id) => visibleIds.has(id)));
+  }, []);
+
   const handleAddNextFloor = useCallback(() => {
     if (!canEdit || !canAddNextFloor) return;
     const current = workingDoc;
@@ -2960,8 +2986,17 @@ export function UnifiedAtlasEditor({
             addStairFromLevel: Math.max(0, maxFloorLevel),
           });
     commit(next, true);
-    setActiveFloorLevel(nextLevel);
-  }, [canAddNextFloor, canEdit, commit, mapScale, mapTitle, maxFloorLevel, workingDoc]);
+    handleSelectFloorLevel(nextLevel);
+  }, [
+    canAddNextFloor,
+    canEdit,
+    commit,
+    handleSelectFloorLevel,
+    mapScale,
+    mapTitle,
+    maxFloorLevel,
+    workingDoc,
+  ]);
 
   const floorSwitcherPanel =
     mapScale === 'interior' || docFloors.length > 1 ? (
@@ -3000,7 +3035,7 @@ export function UnifiedAtlasEditor({
               ? 'border-primary bg-primary text-primary-foreground'
               : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
               }`}
-            onClick={() => setActiveFloorLevel(null)}
+            onClick={() => handleSelectFloorLevel(null)}
           >
             Alle
           </button>
@@ -3014,7 +3049,7 @@ export function UnifiedAtlasEditor({
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                 }`}
-              onClick={() => setActiveFloorLevel(fl.level)}
+              onClick={() => handleSelectFloorLevel(fl.level)}
             >
               {fl.label}
             </button>
@@ -3408,7 +3443,7 @@ export function UnifiedAtlasEditor({
               doc={lodAwareDisplayDoc}
               activeFloorLevel={activeFloorLevel}
               floors={docFloors}
-              onChangeActiveFloorLevel={setActiveFloorLevel}
+              onChangeActiveFloorLevel={handleSelectFloorLevel}
               onAddFloor={canEdit ? handleAddNextFloor : undefined}
               canUndo={canAtlasUndo(editHistory)}
               canRedo={canAtlasRedo(editHistory)}

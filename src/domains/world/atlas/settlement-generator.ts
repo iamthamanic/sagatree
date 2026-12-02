@@ -239,11 +239,11 @@ export function normalizeSettlementGenerateParams(
   const b = params.bounds;
   let bounds: SettlementBounds | undefined;
   if (b && [b.minX, b.minY, b.maxX, b.maxY].every(Number.isFinite)) {
-    const minX = round1(Math.max(40, Math.min(920, b.minX)));
-    const minY = round1(Math.max(40, Math.min(920, b.minY)));
-    const maxX = round1(Math.max(80, Math.min(960, b.maxX)));
-    const maxY = round1(Math.max(80, Math.min(960, b.maxY)));
-    if (maxX - minX >= 80 && maxY - minY >= 80) {
+    const minX = round1(Math.max(40, Math.min(960, b.minX)));
+    const minY = round1(Math.max(40, Math.min(960, b.minY)));
+    const maxX = round1(Math.max(40, Math.min(960, b.maxX)));
+    const maxY = round1(Math.max(40, Math.min(960, b.maxY)));
+    if (maxX - minX >= 160 && maxY - minY >= 160) {
       bounds = { minX, minY, maxX, maxY };
     }
   }
@@ -730,14 +730,16 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
               : -2;
   const targetBuildingCount = Math.max(3, Math.min(22, baseBuildingCount + populationDelta));
 
+  const plazaW = Math.min(116, Math.max(44, Math.round((bounds.maxX - bounds.minX) * 0.44)));
+  const plazaH = Math.min(88, Math.max(36, Math.round((bounds.maxY - bounds.minY) * 0.36)));
   const rooms: UnifiedCanvasRoom[] = [
     {
       id: 'settle-parcel-plaza',
       material: plazaMat,
-      x: round1(cx - 58),
-      y: round1(cy - 44),
-      w: 116,
-      h: 88,
+      x: round1(cx - plazaW * 0.5),
+      y: round1(cy - plazaH * 0.5),
+      w: plazaW,
+      h: plazaH,
     },
   ];
 
@@ -757,18 +759,21 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
 
   // Candidate parcel slots arranged neatly along main + cross + ring axes
   const slots: Array<{ dx: number; dy: number; mat: UnifiedCanvasMaterial }> = [];
+  const laneOffsetX = Math.min(48, Math.max(18, Math.round(halfW * 0.42)));
+  const laneOffsetY = Math.min(48, Math.max(18, Math.round(halfH * 0.42)));
   const ringOffsets = [72, 132, 188, 240];
   for (const dist of ringOffsets) {
-    const step = Math.min(dist, Math.max(halfW, halfH) * 0.85);
+    const stepX = Math.min(dist, Math.max(20, halfW - 28));
+    const stepY = Math.min(dist * 0.85, Math.max(20, halfH - 28));
     const lanePairs: Array<[number, number, UnifiedCanvasMaterial]> = [
-      [-step, -48, 'gras'],
-      [step, -48, biome === 'arid' ? 'sand' : 'erde'],
-      [-step, 48, 'holz'],
-      [step, 48, 'gras'],
-      [-48, -step * 0.85, 'stein'],
-      [48, -step * 0.85, 'pflaster'],
-      [-48, step * 0.85, 'erde'],
-      [48, step * 0.85, 'gras'],
+      [-stepX, -laneOffsetY, 'gras'],
+      [stepX, -laneOffsetY, biome === 'arid' ? 'sand' : 'erde'],
+      [-stepX, laneOffsetY, 'holz'],
+      [stepX, laneOffsetY, 'gras'],
+      [-laneOffsetX, -stepY, 'stein'],
+      [laneOffsetX, -stepY, 'pflaster'],
+      [-laneOffsetX, stepY, 'erde'],
+      [laneOffsetX, stepY, 'gras'],
     ];
     for (const [dx, dy, mat] of lanePairs) {
       slots.push({ dx, dy, mat });
