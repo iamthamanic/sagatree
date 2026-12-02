@@ -159,6 +159,23 @@ assert.equal(partyGroundServer.unifiedCanvas.walls.some((w) => w.id === 'eg-wall
 assert.equal(partyGroundServer.unifiedCanvas.doors.some((d) => d.id === 'eg-door-implicit'), false);
 assert.equal(partyGroundServer.unifiedCanvas.objects.some((o) => o.id === 'og1-bed-west'), true);
 
+// Herberge template context gate (#PR1334 P2) + MAX_BUILDING_FLOOR_LEVEL clamp guard (#PR1334 P3)
+assert.equal(atlas.isHerbergeInteriorContext(legacyDoc, 'Schankraum'), true);
+assert.equal(atlas.isHerbergeInteriorContext(legacyDoc, 'Herberge Zum Hirsch'), true);
+assert.equal(atlas.isHerbergeInteriorContext(legacyDoc, 'Wachturm Nord'), false);
+assert.equal(atlas.isHerbergeInteriorContext(legacyDoc, 'Krypta'), false);
+
+let capped = atlas.addFloorToDoc(legacyDoc, {
+  level: atlas.MAX_BUILDING_FLOOR_LEVEL,
+  clonePerimeterFromLevel: 0,
+});
+const countAtMax = capped.rooms.length;
+capped = atlas.addFloorToDoc(capped, {
+  level: atlas.MAX_BUILDING_FLOOR_LEVEL + 1,
+  clonePerimeterFromLevel: atlas.MAX_BUILDING_FLOOR_LEVEL,
+});
+assert.equal(capped.rooms.length, countAtMax, 'clamped level 10 does not duplicate rooms onto itself');
+
 // 7) Static UI guard checks (#1314 & #1315)
 const editorSrc = readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8');
 const workstationSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8');

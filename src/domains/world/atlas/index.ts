@@ -69,11 +69,14 @@ export {
 
 export {
   DEFAULT_BUILDING_FLOOR_HEIGHT,
+  MAX_BUILDING_FLOOR_LEVEL,
+  MIN_BUILDING_FLOOR_LEVEL,
   addFloorToDoc,
   buildHerbergeMultiFloorTemplate,
   defaultFloorLabelDe,
   filterDocForActiveFloor,
   floorElevationY,
+  isHerbergeInteriorContext,
   resolveDocFloors,
   type AddFloorOptions,
 } from './atlas-building-interior';

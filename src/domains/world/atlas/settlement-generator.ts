@@ -706,11 +706,11 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
     });
   }
 
-  const targetBuildingCount =
+  const baseBuildingCount =
     params.profile === 'city'
-      ? 18
+      ? 16
       : params.profile === 'town'
-        ? 13
+        ? 12
         : params.profile === 'port'
           ? 11
           : params.profile === 'fortress'
@@ -718,6 +718,19 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
             : params.profile === 'village'
               ? 8
               : 4;
+  const populationDelta =
+    params.population === undefined
+      ? 0
+      : params.population >= 25_000
+        ? 6
+        : params.population >= 5_000
+          ? 3
+          : params.population >= 1_000
+            ? 1
+            : params.population >= 200
+              ? 0
+              : -2;
+  const targetBuildingCount = Math.max(3, Math.min(22, baseBuildingCount + populationDelta));
 
   const rooms: UnifiedCanvasRoom[] = [
     {
@@ -746,7 +759,7 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
 
   // Candidate parcel slots arranged neatly along main + cross + ring axes
   const slots: Array<{ dx: number; dy: number; mat: UnifiedCanvasMaterial }> = [];
-  const ringOffsets = [72, 132, 188];
+  const ringOffsets = [72, 132, 188, 240];
   for (const dist of ringOffsets) {
     const step = Math.min(dist, Math.max(halfW, halfH) * 0.85);
     const lanePairs: Array<[number, number, UnifiedCanvasMaterial]> = [
@@ -797,7 +810,7 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
       herbergeId = bldgId;
     }
 
-    if (placedIdx < 10) {
+    if (placedIdx < Math.min(targetBuildingCount, 16)) {
       const pw = 56;
       const ph = 46;
       rooms.push({

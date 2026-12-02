@@ -57,6 +57,7 @@ import {
   ATLAS_BIOME_BRUSHES,
   ATLAS_TERRAIN_SCULPT_MODES,
   applyAtlasTerrainSculptDab,
+  MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
   checkContainment,
   classifyAtlasPortalKind,
@@ -3221,6 +3222,12 @@ export function AtlasThreeWorkstation({
                         size="sm"
                         className="min-h-11 gap-1 px-2.5 text-xs hover:border-accent hover:text-accent"
                         data-atlas-floor-add
+                        disabled={floors.some((f) => f.level >= MAX_BUILDING_FLOOR_LEVEL)}
+                        title={
+                          floors.some((f) => f.level >= MAX_BUILDING_FLOOR_LEVEL)
+                            ? `Maximal ${MAX_BUILDING_FLOOR_LEVEL}. OG erreicht`
+                            : 'Nächstes Stockwerk hinzufügen'
+                        }
                         onClick={onAddFloor}
                       >
                         <Plus className="size-3.5" aria-hidden />

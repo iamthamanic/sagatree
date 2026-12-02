@@ -18,6 +18,28 @@ import {
 } from './unified-canvas-doc';
 
 export const DEFAULT_BUILDING_FLOOR_HEIGHT = 34 as const;
+export const MIN_BUILDING_FLOOR_LEVEL = -5 as const;
+export const MAX_BUILDING_FLOOR_LEVEL = 10 as const;
+
+const HERBERGE_TITLE_RE = /\b(herberge|taverne|schankraum|gastraum|gasthaus|inn|tavern)\b/i;
+const HERBERGE_ENTITY_ID_RE = /(herberge|taverne|schankraum|gastraum|taproom)/i;
+
+/**
+ * Identify whether an interior map actually represents a Herberge/Tavern fixture
+ * before applying tavern-specific guest-gallery upper-floor presets.
+ */
+export function isHerbergeInteriorContext(
+  doc: UnifiedCanvasDoc,
+  mapTitle?: string | null,
+): boolean {
+  if (typeof mapTitle === 'string' && HERBERGE_TITLE_RE.test(mapTitle)) {
+    return true;
+  }
+  return (
+    doc.rooms.some((r) => HERBERGE_ENTITY_ID_RE.test(r.id)) ||
+    doc.objects.some((o) => HERBERGE_ENTITY_ID_RE.test(o.id))
+  );
+}
 
 export function defaultFloorLabelDe(level: number): string {
   const n = Math.round(level);
@@ -152,7 +174,10 @@ export function addFloorToDoc(
   doc: UnifiedCanvasDoc,
   options: AddFloorOptions,
 ): UnifiedCanvasDoc {
-  const level = Math.max(-5, Math.min(10, Math.round(options.level)));
+  const level = Math.max(
+    MIN_BUILDING_FLOOR_LEVEL,
+    Math.min(MAX_BUILDING_FLOOR_LEVEL, Math.round(options.level)),
+  );
   const existingFloors = resolveDocFloors(doc);
   const existing = existingFloors.find((f) => f.level === level);
   const nextFloor: UnifiedCanvasFloorDef = {
@@ -176,33 +201,35 @@ export function addFloorToDoc(
 
   if (options.clonePerimeterFromLevel !== undefined) {
     const srcLvl = Math.round(options.clonePerimeterFromLevel);
-    const seenRoomIds = new Set(rooms.map((r) => r.id));
-    for (const r of doc.rooms) {
-      if (itemFloorLevel(r) !== srcLvl) continue;
-      if (r.id === 'g.ocean' || r.id === 'w.ocean') continue;
-      const clonedId = `${tag}-${r.id}`;
-      if (seenRoomIds.has(clonedId)) continue;
-      seenRoomIds.add(clonedId);
-      rooms.push({
-        ...r,
-        id: clonedId,
-        floorLevel: level,
-        material: level > 0 && r.material === 'stein' ? 'holz' : r.material,
-        ...(options.secret === true ? { secret: true } : {}),
-      });
-    }
-    const seenWallIds = new Set(walls.map((w) => w.id));
-    for (const w of doc.walls) {
-      if (itemFloorLevel(w) !== srcLvl) continue;
-      const clonedWallId = `${tag}-${w.id}`;
-      if (seenWallIds.has(clonedWallId)) continue;
-      seenWallIds.add(clonedWallId);
-      walls.push({
-        ...w,
-        id: clonedWallId,
-        floorLevel: level,
-        ...(options.secret === true ? { secret: true } : {}),
-      });
+    if (srcLvl !== level) {
+      const seenRoomIds = new Set(rooms.map((r) => r.id));
+      for (const r of doc.rooms) {
+        if (itemFloorLevel(r) !== srcLvl) continue;
+        if (r.id === 'g.ocean' || r.id === 'w.ocean') continue;
+        const clonedId = `${tag}-${r.id}`;
+        if (seenRoomIds.has(clonedId)) continue;
+        seenRoomIds.add(clonedId);
+        rooms.push({
+          ...r,
+          id: clonedId,
+          floorLevel: level,
+          material: level > 0 && r.material === 'stein' ? 'holz' : r.material,
+          ...(options.secret === true ? { secret: true } : {}),
+        });
+      }
+      const seenWallIds = new Set(walls.map((w) => w.id));
+      for (const w of doc.walls) {
+        if (itemFloorLevel(w) !== srcLvl) continue;
+        const clonedWallId = `${tag}-${w.id}`;
+        if (seenWallIds.has(clonedWallId)) continue;
+        seenWallIds.add(clonedWallId);
+        walls.push({
+          ...w,
+          id: clonedWallId,
+          floorLevel: level,
+          ...(options.secret === true ? { secret: true } : {}),
+        });
+      }
     }
   }
 

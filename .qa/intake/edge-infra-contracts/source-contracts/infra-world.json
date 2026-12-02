@@ -239,7 +239,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-building-interior.ts",
-      "sha256": "2af8f3489b802eef51ff12d8643dc9a3a2c6f5b2f41f42423ae9392ead3902cc"
+      "sha256": "0f0c3d5fe671c41e10ebc13d285635132a3a6f147e35b9054770f2016d019dba"
     },
     {
       "path": "src/domains/world/atlas/atlas-canonical-features.ts",
@@ -427,7 +427,7 @@
     },
     {
       "path": "src/domains/world/atlas/index.ts",
-      "sha256": "fcd1b9567d4da65d350672c0c226b3ec913d833b737945ee8a157ff37b9dd20f"
+      "sha256": "a9359f5027009aa73cc4ef12bcf7711f0cfa20aa4128fff3293d7972429417c1"
     },
     {
       "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -443,11 +443,11 @@
     },
     {
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
-      "sha256": "a97ba9a5b2f51bd6f28cbe34faf96846939661c41d4002a88e43913757333465"
+      "sha256": "aca3b82bb7d3b5e78ee5f5a10a8f6e7a4a320e703d2e865cf1165303a30c7845"
     },
     {
       "path": "src/domains/world/atlas/settlement-generator.ts",
-      "sha256": "1863c76e8fcf1a0b3274b91fd1fdb3b255cc38618e98d60e29b3161fd566f6e2"
+      "sha256": "8ae491562210ea8f437bc666b3d55c82ace6b8c1b08534e12bfedc8cddbc9d01"
     },
     {
       "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -1371,8 +1371,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "AddFloorOptions",
       "path": "src/domains/world/atlas/atlas-building-interior.ts",
-      "line": 136,
-      "endLine": 144,
+      "line": 158,
+      "endLine": 166,
       "text": "export type AddFloorOptions = {\n  readonly level: number;\n  readonly label?: string;\n  readonly height?: number;\n  readonly secret?: boolean;\n  readonly clonePerimeterFromLevel?: number;\n  readonly addStairFromLevel?: number;\n  readonly stairAt?: { readonly x: number; readonly y: number };\n};"
     },
     {
@@ -3227,8 +3227,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "SettlementCommitOutcome",
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
-      "line": 233,
-      "endLine": 238,
+      "line": 237,
+      "endLine": 242,
       "text": "export type SettlementCommitOutcome = {\n  readonly doc: UnifiedCanvasDoc;\n  readonly preservedIds: readonly string[];\n  readonly replacedCount: number;\n  readonly addedCount: number;\n};"
     },
     {

@@ -222,6 +222,21 @@ assert.ok(!reforgeDeleted.doc.objects.some((o) => o.id === 'settle-bldg-2'), 'de
 assert.ok(!reforgeDeleted.doc.rooms.some((r) => r.id === 'settle-parcel-2'), 'deleted parcel not re-added');
 assert.ok(!reforgeDeleted.doc.strokes.some((s) => s.id === 'settle-street-main'), 'deleted street not re-added');
 
+// Preview with baseline preserves fresh unsaved manual edits & deletions (#PR1334 P2)
+const previewWithDeletions = mergeSettlementPreviewIntoDoc(docWithDeletions, genV2, {
+  baseline: genV1,
+});
+assert.ok(!previewWithDeletions.objects.some((o) => o.id === 'settle-bldg-2'), 'preview respects fresh deletion');
+assert.ok(!previewWithDeletions.strokes.some((s) => s.id === 'settle-street-main'), 'preview respects fresh deleted street');
+
+// Population parameter visibly scales building density for same seed & profile
+const popSmall = generateSettlementExterior({ seed: 4444, profile: 'town', population: 40 });
+const popLarge = generateSettlementExterior({ seed: 4444, profile: 'town', population: 80000 });
+assert.ok(
+  popLarge.meta.buildingCount > popSmall.meta.buildingCount,
+  `population density scales (${popSmall.meta.buildingCount} -> ${popLarge.meta.buildingCount})`,
+);
+
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
   buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),

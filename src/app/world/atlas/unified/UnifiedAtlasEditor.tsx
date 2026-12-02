@@ -101,11 +101,13 @@ import {
   syncCanvasDocIntoWebglRuntime,
   syncWebglPropsIntoCanvasDoc,
   addFloorToDoc,
+  MAX_BUILDING_FLOOR_LEVEL,
   buildHerbergeMultiFloorTemplate,
   buildSettlementGeneratorMeta,
   commitSettlementToDoc,
   filterDocForActiveFloor,
   generateSettlementExterior,
+  isHerbergeInteriorContext,
   mergeSettlementPreviewIntoDoc,
   resolveDocFloors,
   settlementNeedsReforgeConfirm,
@@ -313,6 +315,8 @@ export type UnifiedAtlasEditorProps = {
   readonly canvasLeftRail?: ReactNode;
   /** Active map identity for controlled WebGL remount (#721). */
   readonly mapKey?: string;
+  /** Authoritative map title for context-gated templates (e.g. Herberge preset). */
+  readonly mapTitle?: string | null;
   /** Persisted WebGL runtime (generator_meta.webglRuntimeV3). */
   readonly webglRuntime?: WebglRuntimeState | null;
   readonly onWebglRuntimeChange?: (next: WebglRuntimeState) => void;
@@ -589,6 +593,7 @@ export function UnifiedAtlasEditor({
   surfaceActions = null,
   canvasLeftRail = null,
   mapKey = 'map',
+  mapTitle = null,
   webglRuntime = null,
   onWebglRuntimeChange,
   locateSession = null,
@@ -847,6 +852,22 @@ export function UnifiedAtlasEditor({
     [activeFloorLevel, workingDoc],
   );
 
+  const settlementBaseline = useMemo(
+    () =>
+      settlementMeta
+        ? generateSettlementExterior({
+            seed: settlementMeta.seed,
+            profile: settlementMeta.profile,
+            biome: settlementMeta.biome ?? 'temperate',
+            ...(settlementMeta.population !== undefined
+              ? { population: settlementMeta.population }
+              : {}),
+            includeHeightfield: false,
+          })
+        : null,
+    [settlementMeta],
+  );
+
   /** Preview overlay — non-canonical until Bestätigen. */
   const forgeDisplayDoc = useMemo(() => {
     let next = workingDoc;
@@ -855,11 +876,18 @@ export function UnifiedAtlasEditor({
     }
     if (settlementPreview) {
       next = mergeSettlementPreviewIntoDoc(next, settlementPreview, {
+        baseline: settlementBaseline,
         protectedIds: new Set(settlementMeta?.lockedIds ?? []),
       });
     }
     return next;
-  }, [workingDoc, dungeonPreview, settlementPreview, settlementMeta?.lockedIds]);
+  }, [
+    workingDoc,
+    dungeonPreview,
+    settlementPreview,
+    settlementBaseline,
+    settlementMeta?.lockedIds,
+  ]);
 
   /**
    * ATL2-E04: semantic LOD ∧ editor layers for both 2D paint and 3D controlledSeed
@@ -2859,23 +2887,30 @@ export function UnifiedAtlasEditor({
       </div>
     ) : null;
 
+  const maxFloorLevel = useMemo(
+    () => (docFloors.length > 0 ? Math.max(...docFloors.map((f) => f.level)) : 0),
+    [docFloors],
+  );
+  const canAddNextFloor = maxFloorLevel < MAX_BUILDING_FLOOR_LEVEL;
+
   const handleAddNextFloor = useCallback(() => {
-    if (!canEdit) return;
+    if (!canEdit || !canAddNextFloor) return;
     const current = workingDoc;
-    const levels = resolveDocFloors(current).map((f) => f.level);
-    const maxLevel = levels.length > 0 ? Math.max(...levels) : 0;
-    const nextLevel = maxLevel + 1;
+    const nextLevel = Math.min(MAX_BUILDING_FLOOR_LEVEL, maxFloorLevel + 1);
     const next =
-      nextLevel === 1 && mapScale === 'interior' && !current.rooms.some((r) => (r.floorLevel ?? 0) === 1)
+      nextLevel === 1 &&
+      mapScale === 'interior' &&
+      !current.rooms.some((r) => (r.floorLevel ?? 0) === 1) &&
+      isHerbergeInteriorContext(current, mapTitle)
         ? buildHerbergeMultiFloorTemplate(current)
         : addFloorToDoc(current, {
             level: nextLevel,
-            clonePerimeterFromLevel: Math.max(0, maxLevel),
-            addStairFromLevel: Math.max(0, maxLevel),
+            clonePerimeterFromLevel: Math.max(0, maxFloorLevel),
+            addStairFromLevel: Math.max(0, maxFloorLevel),
           });
     commit(next, true);
     setActiveFloorLevel(nextLevel);
-  }, [canEdit, commit, mapScale, workingDoc]);
+  }, [canAddNextFloor, canEdit, commit, mapScale, mapTitle, maxFloorLevel, workingDoc]);
 
   const floorSwitcherPanel =
     mapScale === 'interior' || docFloors.length > 1 ? (
@@ -2892,6 +2927,12 @@ export function UnifiedAtlasEditor({
               size="sm"
               className="min-h-11 gap-1 px-2.5 text-xs hover:border-accent hover:text-accent"
               data-atlas-floor-add
+              disabled={!canAddNextFloor}
+              title={
+                canAddNextFloor
+                  ? 'Nächstes Stockwerk hinzufügen'
+                  : `Maximal ${MAX_BUILDING_FLOOR_LEVEL}. OG erreicht`
+              }
               onClick={handleAddNextFloor}
             >
               <Plus className="size-3.5" aria-hidden />
@@ -2981,22 +3022,16 @@ export function UnifiedAtlasEditor({
 
   const commitSettlementPreview = useCallback(() => {
     if (!settlementPreview) return;
-    const baseline =
-      settlementMeta
-        ? generateSettlementExterior({
-            seed: settlementMeta.seed,
-            profile: settlementMeta.profile,
-            biome: settlementMeta.biome ?? 'temperate',
-            includeHeightfield: false,
-          })
-        : null;
     const outcome = commitSettlementToDoc(workingDoc, settlementPreview, {
       replaceGenerated: true,
-      baseline,
+      baseline: settlementBaseline,
       protectedIds: new Set(settlementMeta?.lockedIds ?? []),
     });
     const nextMeta = buildSettlementGeneratorMeta(settlementPreview, true, {
       biome: settlementBiome,
+      ...(settlementMeta?.population !== undefined
+        ? { population: settlementMeta.population }
+        : {}),
       manualDirty: outcome.preservedIds.length > 0,
       lockedIds: outcome.preservedIds,
     });
@@ -3014,6 +3049,7 @@ export function UnifiedAtlasEditor({
     onDocChange,
     onSettlementMetaChange,
     pushHistory,
+    settlementBaseline,
     settlementBiome,
     settlementMeta,
     settlementPreview,
@@ -3133,12 +3169,12 @@ export function UnifiedAtlasEditor({
   /** Remount 3D when preview appears/clears so seedState (forge overlay) is applied. */
   const forge3dMapKey = useMemo(() => {
     if (settlementPreview) {
-      return `${mapKey}:settle-preview:${settlementPreview.fingerprint}`;
+      return `${mapKey}:settle-preview:${settlementPreview.fingerprint}:${settlementBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
     }
     if (!dungeonPreview?.payload) return mapKey;
     const gen = dungeonPreview.generate;
     return `${mapKey}:forge-preview:${gen.seed}:${dungeonPreview.payload.rooms.length}:${dungeonPreview.raster.doorwayCount}`;
-  }, [mapKey, dungeonPreview, settlementPreview]);
+  }, [mapKey, dungeonPreview, settlementPreview, settlementBiome]);
 
   const handleWebglPersist = useCallback(
     (state: WebglRuntimeState) => {

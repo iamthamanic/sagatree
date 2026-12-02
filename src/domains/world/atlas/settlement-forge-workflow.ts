@@ -222,10 +222,14 @@ export function stripSettlementGeneratedFeatures(
 export function mergeSettlementPreviewIntoDoc(
   doc: UnifiedCanvasDoc,
   result: SettlementGenerateResult,
-  options?: { readonly protectedIds?: ReadonlySet<string> },
+  options?: {
+    readonly baseline?: SettlementGenerateResult | null;
+    readonly protectedIds?: ReadonlySet<string>;
+  },
 ): UnifiedCanvasDoc {
   return commitSettlementToDoc(doc, result, {
     replaceGenerated: true,
+    baseline: options?.baseline,
     protectedIds: options?.protectedIds,
   }).doc;
 }
