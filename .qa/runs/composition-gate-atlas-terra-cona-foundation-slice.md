@@ -1,7 +1,7 @@
 # Composition Gate — atlas-terra-cona-foundation-slice
 
 - Feature slug: `atlas-terra-cona-foundation-slice`
-- HEAD_SHA: 24e41e935a05bcdcd4de43506f0334a500743f0b
+- HEAD_SHA: 066ccf66865cbac32e15bee0a37a8146b8bda93d
 - BASE_SHA: 011ab4307cc8c83f4fbb7519c195986d9ff2a8cb
 - WORKTREE: `feat/auenwelt-terra-cona-atlas` — Terra Cona heightfield vertical slice + UA-HF-STREAM A/B multi-region streaming / plate kill + UA-SETTLE-GEN Vlonvhel exteriors + Gastraum indoor FPS, on the existing Three/SWS/stamps path (no second renderer, no parallel atlas)
 - Date: 2026-12-01
