@@ -1778,16 +1778,21 @@ export class AtlasThreeRuntime {
     const torchColor = new THREE.Color(0xffb154);
     const torchCap =
       this.presetId === 'high' ? 12 : this.presetId === 'balanced' ? 6 : 3;
+    const initialTorchScale =
+      this.deepIndoorFocus || this.look === 'indoor' || this.lightingMode === 'night'
+        ? 1.18
+        : this.lightingMode === 'evening'
+          ? 0.84
+          : 0.36;
     for (let ti = 0; ti < Math.min(torchCap, plan.torches.length); ti += 1) {
       const t = plan.torches[ti]!;
-      const intensityScale =
-        this.look === 'indoor' || this.lightingMode === 'night'
-          ? 1.18
-          : this.lightingMode === 'evening'
-            ? 0.84
-            : 0.36;
-      const baseIntensity = 1.9 * (t.radius / 4) ** 2 * intensityScale;
-      const light = new THREE.PointLight(torchColor, baseIntensity, t.radius, 2);
+      const baseIntensity = 1.9 * (t.radius / 4) ** 2;
+      const light = new THREE.PointLight(
+        torchColor,
+        baseIntensity * initialTorchScale,
+        t.radius,
+        2,
+      );
       light.position.copy(t.position);
       this.root.add(light);
       this.torchLights.push({ light, baseIntensity, phase: ti * 1.37 });
@@ -1861,11 +1866,13 @@ export class AtlasThreeRuntime {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
 
-    const spec = this.look === 'indoor' ? INDOOR_LIGHTING : OUTDOOR_LIGHTING[this.lightingMode];
+    const indoor = this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior';
+    const effectiveLook: AtlasThreeLook = indoor ? 'indoor' : this.look;
+    const spec = indoor ? INDOOR_LIGHTING : OUTDOOR_LIGHTING[this.lightingMode];
     const at = new THREE.Vector3(rig.at[0], rig.at[1], rig.at[2]);
     const sunDir = new THREE.Vector3(spec.sunDir[0], spec.sunDir[1], spec.sunDir[2]).normalize();
     const fillDir = new THREE.Vector3(7, 6, -7).normalize();
-    const band = buildAtlasThreeFogBand(rig, this.look);
+    const band = buildAtlasThreeFogBand(rig, effectiveLook);
 
     // Seamless Exponential Fog + Sky Dome matched 1:1
     this.scene.background = new THREE.Color(spec.skyHorizon);
@@ -1878,7 +1885,6 @@ export class AtlasThreeRuntime {
 
     // Lock INFINITE surround planes to camera target X/Z — zero borders at ANY zoom!
     // Indoor rooms must NOT keep the meadow plane (fill-rate + shadow receivers).
-    const indoor = this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior';
     const isWorldOcean = !indoor && this.look === 'outdoor' && this.mapScale === 'world';
     const isOutdoorLand = !indoor && this.look === 'outdoor' && this.mapScale !== 'world';
     this.infiniteOcean.visible = isWorldOcean;
@@ -1891,7 +1897,7 @@ export class AtlasThreeRuntime {
     this.meadowMat.uniforms.uFogColor!.value.set(spec.skyHorizon);
     this.meadowMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.meadowMat.uniforms.uSpan!.value = this.view.span;
-    this.meadowMat.uniforms.uIndoor!.value = this.look === 'indoor' ? 1 : 0;
+    this.meadowMat.uniforms.uIndoor!.value = indoor ? 1 : 0;
 
     // Tactical grid follows camera target (sits crisply above cobblestone/wood/meadow)
     this.gridMesh.position.set(this.view.x, this.mapScale === 'world' ? 2.2 : 0.72, this.view.z);
@@ -1977,16 +1983,22 @@ export class AtlasThreeRuntime {
     }
 
     // Subtle organic firelight flicker on hearth fires, candles & dungeon torches
+    const torchScale =
+      indoor || this.lightingMode === 'night'
+        ? 1.18
+        : this.lightingMode === 'evening'
+          ? 0.84
+          : 0.36;
     for (const tl of this.torchLights) {
       const wave =
         Math.sin(elapsedSec * 6.4 + tl.phase) * 0.055 +
         Math.sin(elapsedSec * 11.3 + tl.phase * 2.1) * 0.03;
-      tl.light.intensity = tl.baseIntensity * (1 + wave);
+      tl.light.intensity = tl.baseIntensity * torchScale * (1 + wave);
     }
 
     // Adjust IBL bounce for outdoor daylight vs warm tavern/crypt interior
     this.scene.environmentIntensity =
-      this.look === 'indoor' ? 0.42 : this.lightingMode === 'night' ? 0.28 : 0.62;
+      indoor ? 0.42 : this.lightingMode === 'night' ? 0.28 : 0.62;
   }
 
   private emitProjectedPins(w: number, h: number): void {

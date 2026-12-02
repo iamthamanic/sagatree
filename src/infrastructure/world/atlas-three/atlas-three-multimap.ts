@@ -18,6 +18,7 @@ import {
   clipPolylineOutsideRects,
   createAtlasTerrainRegionCatalog,
   type AtlasGraphicsPresetId,
+  type AtlasHeightfield,
   type AtlasLocalCutoutRect,
   type AtlasMapScale,
   type AtlasTerrainRegion,
@@ -491,7 +492,8 @@ export class AtlasThreeMultiMapGraph {
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
       const hfKey = hfVersionKey(hf);
-      // Skip identity-scaled copies of the root world heightfield (e.g. map:continent sharing terra-cona-world).
+      // Skip identity-scaled copies of the exact same heightfield as the root world map
+      // (e.g. map:continent sharing terra-cona-world).
       if (
         hfKey === rootHfKey &&
         Math.abs(entry.worldTransform.scaleX - 1) < 1e-3 &&
@@ -499,12 +501,32 @@ export class AtlasThreeMultiMapGraph {
       ) {
         continue;
       }
-      const hfOutsideRoot =
-        hf.originX > rootBounds.maxX + 1 ||
-        hf.originZ > rootBounds.maxZ + 1 ||
-        hf.originX + (hf.cols - 1) * hf.cellSize < rootBounds.minX - 1 ||
-        hf.originZ + (hf.rows - 1) * hf.cellSize < rootBounds.minZ - 1;
-      if (hfOutsideRoot) {
+      const isIdentityWorldScale =
+        Math.abs(entry.worldTransform.scaleX - 1) < 1e-2 &&
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-2;
+      const hfMinX = hf.originX;
+      const hfMinZ = hf.originZ;
+      const hfMaxX = hf.originX + (hf.cols - 1) * hf.cellSize;
+      const hfMaxZ = hf.originZ + (hf.rows - 1) * hf.cellSize;
+      const hfDisjointFromRoot =
+        hfMinX > rootBounds.maxX + 1 ||
+        hfMinZ > rootBounds.maxZ + 1 ||
+        hfMaxX < rootBounds.minX - 1 ||
+        hfMaxZ < rootBounds.minZ - 1;
+      const hfExtendsBeyondRoot =
+        hfMinX < rootBounds.minX - 1 ||
+        hfMinZ < rootBounds.minZ - 1 ||
+        hfMaxX > rootBounds.maxX + 1 ||
+        hfMaxZ > rootBounds.maxZ + 1;
+      const aabbExtendsBeyondRoot =
+        entry.worldAabb.minX < rootBounds.minX - 1 ||
+        entry.worldAabb.minY < rootBounds.minZ - 1 ||
+        entry.worldAabb.maxX > rootBounds.maxX + 1 ||
+        entry.worldAabb.maxY > rootBounds.maxZ + 1;
+      const isSiblingRegion =
+        hfDisjointFromRoot ||
+        (isIdentityWorldScale && (hfExtendsBeyondRoot || aabbExtendsBeyondRoot));
+      if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
           regionId,
@@ -1211,6 +1233,32 @@ export class AtlasThreeMultiMapGraph {
   }
 }
 
-function hfVersionKey(hf: { readonly cols: number; readonly rows: number; readonly assetRef: { readonly version: number } }): string {
-  return `${hf.cols}x${hf.rows}v${hf.assetRef.version}`;
+const heightArrayHashCache = new WeakMap<readonly number[], string>();
+
+function hashHeightSamples(heights: readonly number[]): string {
+  const cached = heightArrayHashCache.get(heights);
+  if (cached !== undefined) return cached;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < heights.length; i += 1) {
+    // Quantize to mm precision so FNV-1a detects elevation diffs quickly without allocation.
+    const q = Math.round((heights[i] ?? 0) * 1000) | 0;
+    hash ^= q & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+    hash ^= (q >>> 8) & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+    hash ^= (q >>> 16) & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+    hash ^= (q >>> 24) & 0xff;
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const digest = (hash >>> 0).toString(16);
+  heightArrayHashCache.set(heights, digest);
+  return digest;
+}
+
+function hfVersionKey(hf: AtlasHeightfield): string {
+  const assetKey = `${hf.assetRef.kind}:${hf.assetRef.assetId ?? ''}@v${hf.assetRef.version}`;
+  const geoKey = `${hf.cols}x${hf.rows}@${hf.originX},${hf.originZ}:${hf.cellSize}:w${hf.waterLevel}`;
+  const dataHash = hashHeightSamples(hf.heights);
+  return `${assetKey}:${geoKey}:${dataHash}`;
 }
