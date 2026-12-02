@@ -85,6 +85,7 @@ export function resolveDocFloors(doc: UnifiedCanvasDoc): readonly UnifiedCanvasF
 
   touchLevel(0);
   for (const r of doc.rooms) touchLevel(itemFloorLevel(r));
+  for (const s of doc.strokes) touchLevel(itemFloorLevel(s));
   for (const w of doc.walls) touchLevel(itemFloorLevel(w));
   for (const d of doc.doors ?? []) touchLevel(itemFloorLevel(d));
   for (const o of doc.objects) touchLevel(itemFloorLevel(o));
@@ -141,6 +142,7 @@ export function filterDocForActiveFloor(
   const wallIds = new Set(walls.map((w) => w.id));
   return {
     ...doc,
+    strokes: doc.strokes.filter((s) => keepLevel(itemFloorLevel(s))),
     rooms: doc.rooms.filter((r) => keepLevel(itemFloorLevel(r))),
     walls,
     doors: (doc.doors ?? []).filter(

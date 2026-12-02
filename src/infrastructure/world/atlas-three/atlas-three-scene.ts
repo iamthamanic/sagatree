@@ -1370,7 +1370,8 @@ export function buildAtlasThreeScenePlan(
 
   if (doc.layers.roads !== false) {
     const paths = plan.primitives.filter(
-      (q): q is Extract<AtlasProductGeometryPrimitive, { kind: 'path' }> => q.kind === 'path',
+      (q): q is Extract<AtlasProductGeometryPrimitive, { kind: 'path' }> =>
+        q.kind === 'path' && floorVisible(q.floorLevel),
     );
     const dyS = Math.min(0.03, 0.12 / Math.max(1, paths.length));
     const strokeMaterial = new Map(doc.strokes.map((s) => [s.id, s.material] as const));
@@ -1400,13 +1401,14 @@ export function buildAtlasThreeScenePlan(
         return;
       }
       const lift = 0.55 + i * dyS;
+      const strokeBaseY = -0.14 + i * dyS + pt.floorElevationY;
       buildRibbon(
         surface === 'water' ? water : get(surface),
         pt.points,
         effectiveWidth,
-        -0.14 + i * dyS,
+        strokeBaseY,
         pt.id,
-        terrainDrivenElevation
+        terrainDrivenElevation && pt.floorElevationY === 0
           ? (rx, rz) =>
             sampleGroundY(rx, rz, 4.5) +
             (sharedTerrain ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale) : lift)

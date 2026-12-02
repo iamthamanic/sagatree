@@ -188,14 +188,18 @@ export function buildAtlasProductGeometryPlan(
   }
 
   for (const stroke of doc.strokes) {
+    const fl =
+      typeof stroke.floorLevel === 'number' && Number.isFinite(stroke.floorLevel)
+        ? Math.round(stroke.floorLevel)
+        : 0;
     primitives.push({
       kind: 'path',
       id: stroke.id,
       canonicalKind: byId.get(stroke.id) ?? null,
       points: stroke.points.map((p) => [p[0], p[1]] as const),
       width: stroke.width,
-      floorLevel: 0,
-      floorElevationY: 0,
+      floorLevel: fl,
+      floorElevationY: floorY(fl),
     });
     counts.path += 1;
   }
@@ -282,7 +286,7 @@ export function buildAtlasProductGeometryPlan(
         return `wall:${p.id}:${p.start.join(',')}:${p.end.join(',')}:${p.width}:h=${p.height ?? ''}:doors=${p.doorIds.join('+')}@${p.floorLevel}`;
       }
       if (p.kind === 'path') {
-        return `path:${p.id}:${p.points.length}:${p.width}`;
+        return `path:${p.id}:${p.points.length}:${p.width}@${p.floorLevel}`;
       }
       if (p.kind === 'area' || p.kind === 'room') {
         return `${p.kind}:${p.id}:tris=${p.triangles.length}@${p.floorLevel}`;

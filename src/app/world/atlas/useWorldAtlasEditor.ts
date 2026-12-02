@@ -17,6 +17,7 @@ import {
   extractDungeonMetaFromGeneratorMeta,
   extractSettlementGeneratorMeta,
   extractUnifiedCanvasFromGeneratorMeta,
+  SETTLEMENT_META_KEY,
   hydrateCanvasFromLegacyWebgl,
   independentPrimaryBounds,
   ATLAS_AUTOSAVE_DEBOUNCE_MS,
@@ -551,6 +552,10 @@ export function useWorldAtlasEditor({
         }
         if (settlementMeta) {
           generatorMeta = mergeSettlementMetaIntoGeneratorMeta(generatorMeta, settlementMeta);
+        } else if (SETTLEMENT_META_KEY in generatorMeta) {
+          const nextMeta = { ...generatorMeta };
+          delete nextMeta[SETTLEMENT_META_KEY];
+          generatorMeta = nextMeta;
         }
         const next = await worldAtlasService.upsertMap({
           worldProfileId: currentMap.worldProfileId,

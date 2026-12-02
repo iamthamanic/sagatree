@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `29c2232529c291aaad310bc12be16c05e38bdeed3f0b49d1b84582c308263676`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b0cc02c0c0c1ee2d28aac36f1a63ce60d6d00c8af52e45584098e0f8d58997d1`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4970,7 +4970,8 @@ export function buildAtlasThreeScenePlan(
 
   if (doc.layers.roads !== false) {
     const paths = plan.primitives.filter(
-      (q): q is Extract<AtlasProductGeometryPrimitive, { kind: 'path' }> => q.kind === 'path',
+      (q): q is Extract<AtlasProductGeometryPrimitive, { kind: 'path' }> =>
+        q.kind === 'path' && floorVisible(q.floorLevel),
     );
     const dyS = Math.min(0.03, 0.12 / Math.max(1, paths.length));
     const strokeMaterial = new Map(doc.strokes.map((s) => [s.id, s.material] as const));
@@ -5000,13 +5001,14 @@ export function buildAtlasThreeScenePlan(
         return;
       }
       const lift = 0.55 + i * dyS;
+      const strokeBaseY = -0.14 + i * dyS + pt.floorElevationY;
       buildRibbon(
         surface === 'water' ? water : get(surface),
         pt.points,
         effectiveWidth,
-        -0.14 + i * dyS,
+        strokeBaseY,
         pt.id,
-        terrainDrivenElevation
+        terrainDrivenElevation && pt.floorElevationY === 0
           ? (rx, rz) =>
             sampleGroundY(rx, rz, 4.5) +
             (sharedTerrain ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale) : lift)
@@ -5261,7 +5263,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1664
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1666
 
 ```ts
 export function buildAtlasScatterGeometry(kind: AtlasScatterKind): {
@@ -6863,7 +6865,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rules/sagatree/npc-creature-power/profiles.ts` | `aa3d450842ddce7548f6e8e826225cdbdeae6de7660e09798fe43663dc9ce1fa` |
 | `src/domains/rules/sagatree/npc-creature-power/types.ts` | `de25ba46549bab20e0e55a513fb0745e722449d8f1b61bb51887d986653c4eab` |
 | `src/domains/world/atlas/atlas-biome-brush.ts` | `4ccfcc1605b213b904137ab1e62661a249dc5804c4246152a03741e4825ea7e9` |
-| `src/domains/world/atlas/atlas-building-interior.ts` | `0f0c3d5fe671c41e10ebc13d285635132a3a6f147e35b9054770f2016d019dba` |
+| `src/domains/world/atlas/atlas-building-interior.ts` | `d4fcb3029fd1be21df967ce9d0cf13898d4d8adfec05caa3bfa28ac18fda3b3f` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
 | `src/domains/world/atlas/atlas-continuous-zoom.ts` | `e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0` |
 | `src/domains/world/atlas/atlas-default-world.ts` | `27f6110a18963e8d5ba9865b0d285df8e7873132dc89dbecdf4ce7dcda915b3e` |
@@ -6881,7 +6883,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-perf-budgets.ts` | `3a74334bd3b91af40731ea970d9a79cd189ca672b830e40025adfc71dbe4cf33` |
 | `src/domains/world/atlas/atlas-persist-state.ts` | `84ab0edbd0b525c95b5db85afeb683d335351884ba6c612e94f327719a6b60ca` |
 | `src/domains/world/atlas/atlas-product-camera.ts` | `6d65226fe7e6594079b61df81ec39a226d5b79788327ef95609dc70f9980d179` |
-| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `dc5d097d82faf7917c01dbe4f5093c6fc40c377586cfbab9cbf6e6f6f800c1da` |
+| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `1d39f0b34b0fdfd33452a64a07ab98783a54dbe0c1b3135fc9b4c3fe371cbdbe` |
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
@@ -6916,7 +6918,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `aca3b82bb7d3b5e78ee5f5a10a8f6e7a4a320e703d2e865cf1165303a30c7845` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8ae491562210ea8f437bc666b3d55c82ace6b8c1b08534e12bfedc8cddbc9d01` |
-| `src/domains/world/atlas/unified-canvas-doc.ts` | `8a9be6a8078f9fdfb692546048848057c684f73fd05a985ddca6c0afa2a52c93` |
+| `src/domains/world/atlas/unified-canvas-doc.ts` | `717827b9b0ed88ba1bf66078d23dc226df7ee1b2277f85654d355a86b0aa1b55` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
@@ -6965,7 +6967,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `1d0c0f0a255b04dfdd0519c255d986d5f3a9b42db47022e8392915a2c21dae97` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `cb11d03afe3e3a1676c19fce72337cd7a75fc02486ef8cecfe94f46bc106c730` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `e3d5c1a08817a48f07e735c1b0ed8e4e7d3229bc3971fbf285aa0457baadfeff` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `836fb54bb7bd3bc3897ffbf11c1b91a9fded9d63ee7f2ef25426569cec32295c` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `41080205df69bc1f433e5dd7928411b4e245ac0ecb730b109881cb681e46bca7` |

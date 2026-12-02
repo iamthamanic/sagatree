@@ -176,6 +176,32 @@ capped = atlas.addFloorToDoc(capped, {
 });
 assert.equal(capped.rooms.length, countAtMax, 'clamped level 10 does not duplicate rooms onto itself');
 
+// Drawings / strokes floorLevel round-trip, filtering & 3D elevation (#PR1334 P2)
+const strokeDoc = atlas.parseUnifiedCanvasDoc(
+  atlas.serializeUnifiedCanvasDoc({
+    ...reparsed,
+    strokes: [
+      { id: 's.eg', material: 'holz', width: 6, points: [[320, 320], [380, 320]] },
+      { id: 's.og1', material: 'stein', width: 6, points: [[320, 360], [380, 360]], floorLevel: 1 },
+    ],
+  }),
+);
+assert.ok(strokeDoc && strokeDoc.strokes.find((s) => s.id === 's.og1')?.floorLevel === 1);
+const egFiltered = atlas.filterDocForActiveFloor(strokeDoc, 0, 'active-only');
+assert.equal(egFiltered.strokes.some((s) => s.id === 's.og1'), false);
+assert.equal(egFiltered.strokes.some((s) => s.id === 's.eg'), true);
+const strokeSceneEg = sceneMod.buildAtlasThreeScenePlan(strokeDoc, {
+  mapScale: 'interior',
+  look: 'indoor',
+  span: 130,
+  presetId: 'balanced',
+  seed: 'stroke-floor-eg',
+  hideRoofs: true,
+  activeFloorLevel: 0,
+});
+assert.equal(strokeSceneEg.ids.has('s.og1'), false);
+assert.equal(strokeSceneEg.ids.has('s.eg'), true);
+
 // 7) Static UI guard checks (#1314 & #1315)
 const editorSrc = readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8');
 const workstationSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8');

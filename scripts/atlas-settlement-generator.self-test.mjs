@@ -237,6 +237,27 @@ assert.ok(
   `population density scales (${popSmall.meta.buildingCount} -> ${popLarge.meta.buildingCount})`,
 );
 
+// Heightfield-aware baseline reconstruction does not treat terrain-skipped IDs as manual deletions
+const hfTownV1 = generateSettlementExterior({
+  seed: 9001,
+  profile: 'town',
+  biome: 'coastal',
+  heightfield: westOceanHf,
+});
+const flatTownV1 = generateSettlementExterior({
+  seed: 9001,
+  profile: 'town',
+  biome: 'coastal',
+  includeHeightfield: false,
+});
+assert.ok(hfTownV1.meta.buildingCount < flatTownV1.meta.buildingCount, 'water skips some placements');
+const docHf = commitSettlementToDoc(baseEmpty, hfTownV1, { replaceGenerated: true }).doc;
+assert.equal(
+  detectManuallyModifiedSettlementIds(docHf, hfTownV1).size,
+  0,
+  'unchanged heightfield settlement has zero false manual-deletion tombstones',
+);
+
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
   buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),

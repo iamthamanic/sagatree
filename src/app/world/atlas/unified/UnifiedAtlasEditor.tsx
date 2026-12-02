@@ -724,11 +724,19 @@ export function UnifiedAtlasEditor({
   const [settlementError, setSettlementError] = useState<string | null>(null);
   const [settlementSummaryDe, setSettlementSummaryDe] = useState<string | null>(null);
   const [settlementSectionOpen, setSettlementSectionOpen] = useState(false);
+  const settlementMetaRef = useRef(settlementMeta);
+  settlementMetaRef.current = settlementMeta;
+  const settlementMetaHistoryRef = useRef<{
+    past: (SettlementGeneratorMeta | null)[];
+    future: (SettlementGeneratorMeta | null)[];
+    batchStart: SettlementGeneratorMeta | null;
+  }>({ past: [], future: [], batchStart: null });
   useEffect(() => {
     setActiveFloorLevel(null);
     setSettlementPreview(null);
     setSettlementError(null);
     setSettlementSummaryDe(null);
+    settlementMetaHistoryRef.current = { past: [], future: [], batchStart: null };
   }, [mapKey]);
   useEffect(() => {
     if (settlementMeta) {
@@ -862,10 +870,10 @@ export function UnifiedAtlasEditor({
             ...(settlementMeta.population !== undefined
               ? { population: settlementMeta.population }
               : {}),
-            includeHeightfield: false,
+            heightfield: workingDoc.heightfield ?? null,
           })
         : null,
-    [settlementMeta],
+    [settlementMeta, workingDoc.heightfield],
   );
 
   /** Preview overlay — non-canonical until Bestätigen. */
@@ -911,24 +919,42 @@ export function UnifiedAtlasEditor({
 
   const pushHistory = useCallback((prev: UnifiedCanvasDoc) => {
     setEditHistory((h) => pushAtlasEdit(h, prev));
+    const metaHist = settlementMetaHistoryRef.current;
+    metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(-50);
+    metaHist.future = [];
   }, []);
 
   const startEditBatch = useCallback(() => {
+    if (editHistoryRef.current.batchBase === null) {
+      settlementMetaHistoryRef.current.batchStart = settlementMetaRef.current ?? null;
+    }
     setEditHistory((h) => beginAtlasEditBatch(h, docRef.current));
   }, []);
 
   const endEditBatch = useCallback(() => {
-    setEditHistory((h) => commitAtlasEditBatch(h, docRef.current));
+    const prev = editHistoryRef.current;
+    const committed = commitAtlasEditBatch(prev, docRef.current);
+    setEditHistory(committed);
+    if (committed.past.length > prev.past.length) {
+      const metaHist = settlementMetaHistoryRef.current;
+      metaHist.past = [...metaHist.past, metaHist.batchStart].slice(-50);
+      metaHist.future = [];
+    }
+    settlementMetaHistoryRef.current.batchStart = null;
   }, []);
 
   const abortEditBatch = useCallback(() => {
-    setEditHistory((h) => {
-      const cancelled = cancelAtlasEditBatch(h);
-      if (!cancelled) return h;
-      onDocChange(cancelled.doc);
-      return cancelled.history;
-    });
-  }, [onDocChange]);
+    const cancelled = cancelAtlasEditBatch(editHistoryRef.current);
+    if (!cancelled) return;
+    setEditHistory(cancelled.history);
+    onDocChange(cancelled.doc);
+    const batchStart = settlementMetaHistoryRef.current.batchStart;
+    settlementMetaHistoryRef.current.batchStart = null;
+    if (batchStart !== (settlementMetaRef.current ?? null)) {
+      settlementMetaRef.current = batchStart;
+      onSettlementMetaChange?.(batchStart);
+    }
+  }, [onDocChange, onSettlementMetaChange]);
 
   const commit = useCallback(
     (next: UnifiedCanvasDoc, recordHistory: boolean) => {
@@ -953,16 +979,36 @@ export function UnifiedAtlasEditor({
     if (!stepped) return;
     setEditHistory(stepped.history);
     onDocChange(stepped.doc);
+    const metaHist = settlementMetaHistoryRef.current;
+    if (metaHist.past.length > 0) {
+      const prevMeta = metaHist.past[metaHist.past.length - 1] ?? null;
+      metaHist.past = metaHist.past.slice(0, -1);
+      metaHist.future = [settlementMetaRef.current ?? null, ...metaHist.future].slice(0, 50);
+      if (prevMeta !== (settlementMetaRef.current ?? null)) {
+        settlementMetaRef.current = prevMeta;
+        onSettlementMetaChange?.(prevMeta);
+      }
+    }
     setHistoryLive('Rückgängig ausgeführt');
-  }, [onDocChange]);
+  }, [onDocChange, onSettlementMetaChange]);
 
   const redo = useCallback(() => {
     const stepped = redoAtlasEdit(editHistoryRef.current, docRef.current);
     if (!stepped) return;
     setEditHistory(stepped.history);
     onDocChange(stepped.doc);
+    const metaHist = settlementMetaHistoryRef.current;
+    if (metaHist.future.length > 0) {
+      const nextMeta = metaHist.future[0] ?? null;
+      metaHist.future = metaHist.future.slice(1);
+      metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(-50);
+      if (nextMeta !== (settlementMetaRef.current ?? null)) {
+        settlementMetaRef.current = nextMeta;
+        onSettlementMetaChange?.(nextMeta);
+      }
+    }
     setHistoryLive('Wiederherstellen ausgeführt');
-  }, [onDocChange]);
+  }, [onDocChange, onSettlementMetaChange]);
 
   /** Min scale (max zoom-out). Basemap worlds may go wider than fit so ~1100 WE overview is reachable. */
   const minPixelsPerUnit = useCallback(() => {
@@ -2179,6 +2225,9 @@ export function UnifiedAtlasEditor({
         material: strokeMaterial as UnifiedCanvasMaterial,
         width: tool === 'road' ? brushWidth() * 0.62 : brushWidth(),
         points: [[p.x, p.y] as const],
+        ...(activeFloorLevel !== null && activeFloorLevel !== 0
+          ? { floorLevel: activeFloorLevel }
+          : {}),
       };
       startEditBatch();
       commit(applyMapEdit(workingDoc, { op: 'add_stroke', stroke }), true);
@@ -3010,10 +3059,19 @@ export function UnifiedAtlasEditor({
       seed: seedNum,
       profile: settlementProfile,
       biome: settlementBiome,
+      ...(settlementMeta?.population !== undefined
+        ? { population: settlementMeta.population }
+        : {}),
       heightfield: workingDoc.heightfield ?? null,
     });
     setSettlementPreview(result);
-  }, [settlementBiome, settlementProfile, settlementSeed, workingDoc.heightfield]);
+  }, [
+    settlementBiome,
+    settlementMeta?.population,
+    settlementProfile,
+    settlementSeed,
+    workingDoc.heightfield,
+  ]);
 
   const cancelSettlementPreview = useCallback(() => {
     setSettlementPreview(null);
@@ -3035,8 +3093,9 @@ export function UnifiedAtlasEditor({
       manualDirty: outcome.preservedIds.length > 0,
       lockedIds: outcome.preservedIds,
     });
-    onSettlementMetaChange?.(nextMeta);
     pushHistory(docRef.current);
+    settlementMetaRef.current = nextMeta;
+    onSettlementMetaChange?.(nextMeta);
     onDocChange(outcome.doc);
     setSettlementPreview(null);
     setSettlementError(null);

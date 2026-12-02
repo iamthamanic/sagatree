@@ -37664,7 +37664,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-building-interior.ts",
-            "sha256": "0f0c3d5fe671c41e10ebc13d285635132a3a6f147e35b9054770f2016d019dba"
+            "sha256": "d4fcb3029fd1be21df967ce9d0cf13898d4d8adfec05caa3bfa28ac18fda3b3f"
           },
           {
             "path": "src/domains/world/atlas/atlas-canonical-features.ts",
@@ -37736,7 +37736,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-product-geometry-plan.ts",
-            "sha256": "dc5d097d82faf7917c01dbe4f5093c6fc40c377586cfbab9cbf6e6f6f800c1da"
+            "sha256": "1d39f0b34b0fdfd33452a64a07ab98783a54dbe0c1b3135fc9b4c3fe371cbdbe"
           },
           {
             "path": "src/domains/world/atlas/atlas-prototype-lod.ts",
@@ -37876,7 +37876,7 @@
           },
           {
             "path": "src/domains/world/atlas/unified-canvas-doc.ts",
-            "sha256": "8a9be6a8078f9fdfb692546048848057c684f73fd05a985ddca6c0afa2a52c93"
+            "sha256": "717827b9b0ed88ba1bf66078d23dc226df7ee1b2277f85654d355a86b0aa1b55"
           },
           {
             "path": "src/domains/world/atlas/validate-world-atlas.ts",
@@ -38072,7 +38072,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
-            "sha256": "e3d5c1a08817a48f07e735c1b0ed8e4e7d3229bc3971fbf285aa0457baadfeff"
+            "sha256": "836fb54bb7bd3bc3897ffbf11c1b91a9fded9d63ee7f2ef25426569cec32295c"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
@@ -38128,7 +38128,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "29c2232529c291aaad310bc12be16c05e38bdeed3f0b49d1b84582c308263676",
+      "sourceContractSha256": "b0cc02c0c0c1ee2d28aac36f1a63ce60d6d00c8af52e45584098e0f8d58997d1",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39104,7 +39104,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
           "line": 1047,
-          "endLine": 1661,
+          "endLine": 1663,
           "name": "buildAtlasThreeScenePlan"
         },
         {
@@ -39127,14 +39127,14 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
-          "line": 1438,
-          "endLine": 1441,
+          "line": 1440,
+          "endLine": 1443,
           "name": "pt"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
-          "line": 1664,
-          "endLine": 1794,
+          "line": 1666,
+          "endLine": 1796,
           "name": "buildAtlasScatterGeometry"
         },
         {

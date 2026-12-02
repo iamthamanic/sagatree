@@ -83,6 +83,9 @@ export type UnifiedCanvasStroke = {
   readonly material: UnifiedCanvasMaterial;
   readonly width: number;
   readonly points: readonly (readonly [number, number])[];
+  /** Floor index (#1315): undefined / 0 = ground floor, >0 = upper, <0 = basement. */
+  readonly floorLevel?: number;
+  readonly secret?: boolean;
 };
 
 export type UnifiedCanvasObject = {
@@ -329,11 +332,14 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     if (!isFiniteNum(row.width)) return null;
     const points = parsePoints(row.points);
     if (!points) return null;
+    const floorLevel = parseFloorLevel(row.floorLevel);
     strokes.push({
       id: row.id,
       material: row.material as UnifiedCanvasMaterial,
       width: row.width,
       points,
+      ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      ...(row.secret === true ? { secret: true } : {}),
     });
   }
 
@@ -501,6 +507,10 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       material: s.material,
       width: s.width,
       points: s.points.map((p) => [p[0], p[1]] as const),
+      ...(typeof s.floorLevel === 'number' && Number.isFinite(s.floorLevel) && s.floorLevel !== 0
+        ? { floorLevel: Math.round(s.floorLevel) }
+        : {}),
+      ...(s.secret === true ? { secret: true } : {}),
     })),
     objects: doc.objects.map((o) => ({
       id: o.id,

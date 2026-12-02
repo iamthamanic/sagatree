@@ -1654,6 +1654,9 @@ export function AtlasThreeWorkstation({
               [Math.round(ground.x * 10) / 10, Math.round(ground.z * 10) / 10],
               [Math.round((ground.x + 1) * 10) / 10, Math.round((ground.z + 1) * 10) / 10],
             ],
+            ...(activeFloorLevelRef.current !== null && activeFloorLevelRef.current !== 0
+              ? { floorLevel: activeFloorLevelRef.current }
+              : {}),
           },
         });
         onCommitDocRef.current(next, !onBeginEditBatchRef.current);
