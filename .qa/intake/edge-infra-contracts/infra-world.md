@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `970b3dc696530f8e1d47145e4df47afdd70523ca91e21379736c8ee573815b0e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `31319b5866d698b46c9fa95437211661fae1303fd2911a7ec12979915fb17a90`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1805,14 +1805,8 @@ export class AtlasThreeMultiMapGraph {
         hfMinZ < rootBounds.minZ - 1 ||
         hfMaxX > rootBounds.maxX + 1 ||
         hfMaxZ > rootBounds.maxZ + 1;
-      const aabbExtendsBeyondRoot =
-        entry.worldAabb.minX < rootBounds.minX - 1 ||
-        entry.worldAabb.minY < rootBounds.minZ - 1 ||
-        entry.worldAabb.maxX > rootBounds.maxX + 1 ||
-        entry.worldAabb.maxY > rootBounds.maxZ + 1;
       const isSiblingRegion =
-        hfDisjointFromRoot ||
-        (isIdentityWorldScale && (hfExtendsBeyondRoot || aabbExtendsBeyondRoot));
+        hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot);
       if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
@@ -6834,7 +6828,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
 | `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `8c5a73d0dadf554f116c7ee67194201db0ec74b693502dc1a5219ae021d81118` |
-| `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `6a911adcb1cbdad755fad49e94dadfd571830f8d6496f0bff751e2c451c15481` |
+| `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `f0f3dd76d19f42f3d077f8ac8604456fd08e330d32d50438996a099ab4ad0019` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
 | `src/domains/world/atlas/dornhain-golden-hierarchy.ts` | `80a9d41a65cef12235c4936b21f1ec7540ec28de054c22d4e5e7afd0a3a254f9` |
@@ -6895,7 +6889,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `f63e63b2be555ef8348d15141ed44a01e70670667e3d0946221db2720cc32d8c` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `1fdcb71071392fdd50c6e2715742738911a5c1a46e3c92280d6645f1607695a9` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `975ca3e5e4425b5a39da07fef111695624bc5e75d3b945cfd1159a6cbccb7586` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `ca328841d1ded1bbb9aebe8cfe61119b09e60d0f0d6e6980201773038d28edeb` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a68006408ac810e4d48f25236884fbd7c76fded7844e94a47ab267f6a7e16aa1` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |

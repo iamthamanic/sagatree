@@ -203,13 +203,15 @@ export function sampleCatalogWorldHeight(
   worldZ: number,
   options?: { readonly includeMicroDetail?: boolean },
 ): number {
+  let best = -Infinity;
   for (const region of catalog.regions) {
     const b = regionWorldBounds(region);
     if (!pointInBounds(worldX, worldZ, b)) continue;
     const source = createRegionHeightfieldSource(region);
-    return sampleWorldHeight(source, worldX, worldZ, options);
+    const h = sampleWorldHeight(source, worldX, worldZ, options);
+    if (h > best) best = h;
   }
-  return catalog.waterLevel - 10;
+  return best > -Infinity ? best : catalog.waterLevel - 10;
 }
 
 /**

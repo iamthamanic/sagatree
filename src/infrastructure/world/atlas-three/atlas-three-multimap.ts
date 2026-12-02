@@ -518,14 +518,8 @@ export class AtlasThreeMultiMapGraph {
         hfMinZ < rootBounds.minZ - 1 ||
         hfMaxX > rootBounds.maxX + 1 ||
         hfMaxZ > rootBounds.maxZ + 1;
-      const aabbExtendsBeyondRoot =
-        entry.worldAabb.minX < rootBounds.minX - 1 ||
-        entry.worldAabb.minY < rootBounds.minZ - 1 ||
-        entry.worldAabb.maxX > rootBounds.maxX + 1 ||
-        entry.worldAabb.maxY > rootBounds.maxZ + 1;
       const isSiblingRegion =
-        hfDisjointFromRoot ||
-        (isIdentityWorldScale && (hfExtendsBeyondRoot || aabbExtendsBeyondRoot));
+        hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot);
       if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({

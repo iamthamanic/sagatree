@@ -448,6 +448,45 @@ let passed = 0;
   assert.equal(dupSrc.overlays.length, 0, 'identity-scaled continent sharing root HF must not add duplicate overlay');
   dupGraph.dispose();
 
+  // Overlapping regions (e.g. sibling straddling root border): sampleCatalogWorldHeight returns
+  // highest elevation (matching depth-buffered top terrain mesh instead of first region order).
+  const flatRootHf = atlas.parseAtlasHeightfield({
+    format: isleHf.format,
+    version: isleHf.version,
+    originX: 0,
+    originZ: 0,
+    cellSize: 100,
+    cols: 11,
+    rows: 11,
+    heights: Array.from({ length: 121 }, () => -4),
+    waterLevel: 0,
+  });
+  const straddleHf = atlas.parseAtlasHeightfield({
+    format: isleHf.format,
+    version: isleHf.version,
+    originX: 900,
+    originZ: 400,
+    cellSize: 100,
+    cols: 4,
+    rows: 4,
+    heights: Array.from({ length: 16 }, () => 7.5),
+    waterLevel: 0,
+  });
+  const overlapCatalog = atlas.createAtlasTerrainRegionCatalog({
+    regions: [
+      { regionId: 'terra-cona', revisionKey: 'root', heightfield: flatRootHf },
+      { regionId: 'straddle-east', revisionKey: 'east', heightfield: straddleHf },
+    ],
+    revisionKey: 'overlap-check',
+  });
+  const overlapElev = atlas.sampleCatalogWorldHeight(overlapCatalog, 950, 500, {
+    includeMicroDetail: false,
+  });
+  assert.ok(
+    overlapElev > 5,
+    `overlapping sibling elevation (${overlapElev}) must win over lower root seabed`,
+  );
+
   passed += 1;
 }
 

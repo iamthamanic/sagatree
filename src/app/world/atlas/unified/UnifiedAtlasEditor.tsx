@@ -703,9 +703,17 @@ export function UnifiedAtlasEditor({
   const basemapTileCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const basemapTileFailedAtRef = useRef<Map<string, number>>(new Map());
   const basemapTileInflightRef = useRef<Set<string>>(new Set());
+  const basemapTileRetryTimerRef = useRef<number | null>(null);
   const [basemapTileEpoch, setBasemapTileEpoch] = useState(0);
   pinArmedRef.current = pinArmed;
   marqueeArmedRef.current = marqueeArmed;
+  const scheduleBasemapTileRetry = useCallback((delayMs: number) => {
+    if (typeof window === 'undefined' || basemapTileRetryTimerRef.current !== null) return;
+    basemapTileRetryTimerRef.current = window.setTimeout(() => {
+      basemapTileRetryTimerRef.current = null;
+      setBasemapTileEpoch((n) => n + 1);
+    }, Math.max(50, delayMs));
+  }, []);
   const refresh = useCallback(() => {
     bump((n) => n + 1);
   }, []);
@@ -742,7 +750,17 @@ export function UnifiedAtlasEditor({
     basemapTileCacheRef.current.clear();
     basemapTileFailedAtRef.current.clear();
     basemapTileInflightRef.current.clear();
+    if (basemapTileRetryTimerRef.current !== null) {
+      window.clearTimeout(basemapTileRetryTimerRef.current);
+      basemapTileRetryTimerRef.current = null;
+    }
     setBasemapTileEpoch((n) => n + 1);
+    return () => {
+      if (basemapTileRetryTimerRef.current !== null) {
+        window.clearTimeout(basemapTileRetryTimerRef.current);
+        basemapTileRetryTimerRef.current = null;
+      }
+    };
   }, [basemapTileSpec]);
 
   const workingDoc = useMemo(() => {
@@ -1148,7 +1166,11 @@ export function UnifiedAtlasEditor({
           }
           const failedAt = failedAtMap.get(tile.id);
           if (failedAt !== undefined) {
-            if (nowMs - failedAt < TERRA_CONA_TILE_RETRY_MS) continue;
+            const remainingMs = TERRA_CONA_TILE_RETRY_MS - (nowMs - failedAt);
+            if (remainingMs > 0) {
+              scheduleBasemapTileRetry(remainingMs + 50);
+              continue;
+            }
             failedAtMap.delete(tile.id);
           }
           if (inflight.has(tile.id) || cache.has(tile.id)) continue;
@@ -1170,6 +1192,7 @@ export function UnifiedAtlasEditor({
             inflight.delete(tile.id);
             // TTL backoff on missing/transient tiles so later passes or newly linked packs retry.
             failedAtMap.set(tile.id, Date.now());
+            scheduleBasemapTileRetry(TERRA_CONA_TILE_RETRY_MS + 50);
             setBasemapTileEpoch((n) => n + 1);
           };
           img.src = tile.url;
