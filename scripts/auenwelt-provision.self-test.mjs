@@ -163,6 +163,25 @@ try {
     .get(first.value.worldId).n;
   assert(places2 === places.length, 'no place duplicates');
 
+  // Title-only sync on an up-to-date map must update title without overwriting generator_meta
+  const customVMeta = { ...vMeta, _customManualEditMarker: 'keep-me-intact' };
+  db.prepare(`UPDATE world_atlas_maps SET title = ?, generator_meta = ? WHERE id = ?`).run(
+    'Altes Vlonvhel',
+    JSON.stringify(customVMeta),
+    vlonvhelMap.id,
+  );
+  const titleSyncRes = provision(O, { dryRun: false, fixtureDir });
+  assert(titleSyncRes.ok, `titleSyncRes: ${titleSyncRes.ok ? '' : titleSyncRes.error}`);
+  const vAfterTitleSync = db
+    .prepare(`SELECT title, generator_meta FROM world_atlas_maps WHERE id = ?`)
+    .get(vlonvhelMap.id);
+  assert(vAfterTitleSync?.title === 'Vlonvhel', `title restored to Vlonvhel, got ${vAfterTitleSync?.title}`);
+  const vMetaAfterTitleSync = JSON.parse(vAfterTitleSync.generator_meta);
+  assert(
+    vMetaAfterTitleSync._customManualEditMarker === 'keep-me-intact',
+    'title-only sync preserved generator_meta manual edits',
+  );
+
   // Dornhain default world must not appear from Auenwelt provision
   const dornhainWorlds = db
     .prepare(`SELECT COUNT(*) AS n FROM worlds WHERE title = 'Dornhain'`)

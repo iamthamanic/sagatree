@@ -2363,12 +2363,12 @@ export function AtlasThreeWorkstation({
             {placed.map(({ pin, pres, x, y }) => {
               const targetMapId = mapIdByPlaceId.get(pin.id) ?? null;
               const navNode = navNodeById.get(pin.id);
-              const tierClasses =
+              const tierPillClasses =
                 pres.tier === 1
-                  ? 'min-h-8 rounded-md border border-white/15 bg-slate-950/55 px-2.5 py-1 text-[12px] font-semibold tracking-wide text-slate-100/90 shadow-sm backdrop-blur-sm hover:border-accent/60 hover:bg-accent/80 hover:text-accent-foreground'
+                  ? 'min-h-8 rounded-md border border-white/15 bg-slate-950/55 px-2.5 py-1 text-[12px] font-semibold tracking-wide text-slate-100/90 shadow-sm backdrop-blur-sm group-hover:border-accent/60 group-hover:bg-accent/80 group-hover:text-accent-foreground group-focus-visible:ring-2 group-focus-visible:ring-primary'
                   : pres.tier === 2
-                    ? 'min-h-8 rounded-md border border-primary/40 bg-card/70 px-2 py-0.5 text-[11px] font-medium text-foreground/90 shadow-sm backdrop-blur-sm hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                    : 'min-h-7 rounded-md border border-border/50 bg-card/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm hover:border-accent hover:bg-accent hover:text-accent-foreground';
+                    ? 'min-h-8 rounded-md border border-primary/40 bg-card/70 px-2 py-0.5 text-[11px] font-medium text-foreground/90 shadow-sm backdrop-blur-sm group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground group-focus-visible:ring-2 group-focus-visible:ring-primary'
+                    : 'min-h-7 rounded-md border border-border/50 bg-card/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground group-focus-visible:ring-2 group-focus-visible:ring-primary';
               return (
                 <div
                   key={pin.id}
@@ -2385,7 +2385,7 @@ export function AtlasThreeWorkstation({
                   <button
                     type="button"
                     data-atlas-3d-pin={pin.id}
-                    className={`flex items-center gap-1.5 whitespace-nowrap transition-colors ${tierClasses}`}
+                    className="group inline-flex min-h-11 min-w-11 items-center justify-center p-1.5 focus-visible:outline-none"
                     onClick={() => {
                       const sourcePin = mapPins.find((p) => p.id === pin.id);
                       const isPrimaryOwnerPin = Boolean(
@@ -2420,20 +2420,22 @@ export function AtlasThreeWorkstation({
                       }
                     }}
                   >
-                    {pres.tier === 1 ? null : (
-                      <MapPin
-                        className={
-                          pres.tier === 2
-                            ? 'size-3 shrink-0 text-primary'
-                            : 'size-3 shrink-0 text-muted-foreground'
-                        }
-                        aria-hidden
-                      />
-                    )}
-                    {pres.showText ? <span>{pin.label}</span> : null}
-                    {targetMapId && pres.showText && pres.tier !== 1 ? (
-                      <CaretRight className="size-3 shrink-0 opacity-60" aria-hidden />
-                    ) : null}
+                    <span className={`flex items-center gap-1.5 whitespace-nowrap transition-colors ${tierPillClasses}`}>
+                      {pres.tier === 1 ? null : (
+                        <MapPin
+                          className={
+                            pres.tier === 2
+                              ? 'size-3 shrink-0 text-primary'
+                              : 'size-3 shrink-0 text-muted-foreground'
+                          }
+                          aria-hidden
+                        />
+                      )}
+                      {pres.showText ? <span>{pin.label}</span> : null}
+                      {targetMapId && pres.showText && pres.tier !== 1 ? (
+                        <CaretRight className="size-3 shrink-0 opacity-60" aria-hidden />
+                      ) : null}
+                    </span>
                   </button>
                 </div>
               );

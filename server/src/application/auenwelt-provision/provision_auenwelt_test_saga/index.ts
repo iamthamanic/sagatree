@@ -762,8 +762,8 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           if (existingMap && existingHierRev < AUENWELT_CANVAS_REVISION) {
             upgradedHierarchyAnchors = true;
           }
-          if (refreshCanvas || (existingMap && existingMap.title !== map.title)) {
-            refreshedMapRow = Boolean(refreshCanvas);
+          if (refreshCanvas) {
+            refreshedMapRow = true;
             db.prepare(
               `UPDATE world_atlas_maps
                SET title = ?, parent_map_id = ?, sort_order = ?, generator_meta = ?,
@@ -779,6 +779,19 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
               res.id,
             );
             byKind._canvasRefreshed = (byKind._canvasRefreshed ?? 0) + 1;
+          } else if (existingMap && existingMap.title !== map.title) {
+            db.prepare(
+              `UPDATE world_atlas_maps
+               SET title = ?, parent_map_id = ?, sort_order = ?, revision = ?, updated_at = ?
+               WHERE id = ?`,
+            ).run(
+              map.title,
+              parentMapId,
+              map.sortOrder,
+              existingMap.revision + 1,
+              now,
+              res.id,
+            );
           }
         }
         if (map.placeSeedKey) {
