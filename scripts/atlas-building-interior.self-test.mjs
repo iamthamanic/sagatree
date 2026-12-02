@@ -202,6 +202,29 @@ const strokeSceneEg = sceneMod.buildAtlasThreeScenePlan(strokeDoc, {
 assert.equal(strokeSceneEg.ids.has('s.og1'), false);
 assert.equal(strokeSceneEg.ids.has('s.eg'), true);
 
+// Doors on an upper-floor wall without explicit floorLevel follow their parent wall (#PR1334 P2)
+const doorInheritDoc = {
+  ...reparsed,
+  walls: [
+    ...reparsed.walls,
+    { id: 'w.og1-doorhost', x1: 320, y1: 320, x2: 420, y2: 320, width: 6, floorLevel: 1 },
+  ],
+  doors: [
+    ...(reparsed.doors ?? []),
+    { id: 'd.og1-implicit', wallId: 'w.og1-doorhost', t: 0.5, width: 24 },
+  ],
+};
+assert.equal(
+  atlas.filterDocForActiveFloor(doorInheritDoc, 1, 'active-only').doors.some((d) => d.id === 'd.og1-implicit'),
+  true,
+  'door inherits parent floor 1 when floorLevel omitted',
+);
+assert.equal(
+  atlas.filterDocForActiveFloor(doorInheritDoc, 0, 'active-only').doors.some((d) => d.id === 'd.og1-implicit'),
+  false,
+  'implicit door on floor-1 wall hidden on floor 0',
+);
+
 // 7) Static UI guard checks (#1314 & #1315)
 const editorSrc = readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8');
 const workstationSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8');

@@ -258,6 +258,20 @@ assert.equal(
   'unchanged heightfield settlement has zero false manual-deletion tombstones',
 );
 
+// Clamped-out edge bounds fallback to default bounds instead of producing 0 buildings (#PR1334 P2)
+const clampedOut = mod.normalizeSettlementGenerateParams({
+  seed: 1234,
+  profile: 'village',
+  bounds: { minX: -40, maxX: 40, minY: 100, maxY: 400 },
+});
+assert.equal(clampedOut.bounds, undefined, 'bounds shrunk below 80 after clamping fall back cleanly');
+const fallbackRes = generateSettlementExterior({
+  seed: 1234,
+  profile: 'village',
+  bounds: { minX: -40, maxX: 40, minY: 100, maxY: 400 },
+});
+assert.ok(fallbackRes.meta.buildingCount >= 4, 'fallback bounds produce full village');
+
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
   buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),

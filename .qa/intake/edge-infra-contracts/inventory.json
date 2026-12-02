@@ -37664,7 +37664,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-building-interior.ts",
-            "sha256": "d4fcb3029fd1be21df967ce9d0cf13898d4d8adfec05caa3bfa28ac18fda3b3f"
+            "sha256": "06bfafe81292272e76a53d36ff44d4a76b1129734df06b7d1ae00ec401fa9d8c"
           },
           {
             "path": "src/domains/world/atlas/atlas-canonical-features.ts",
@@ -37872,7 +37872,7 @@
           },
           {
             "path": "src/domains/world/atlas/settlement-generator.ts",
-            "sha256": "8ae491562210ea8f437bc666b3d55c82ace6b8c1b08534e12bfedc8cddbc9d01"
+            "sha256": "73b2a8f938af6003fa012f51b9efd02b5c8bbee25fb46e1325951a9bdaa7cde6"
           },
           {
             "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -38128,7 +38128,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "b0cc02c0c0c1ee2d28aac36f1a63ce60d6d00c8af52e45584098e0f8d58997d1",
+      "sourceContractSha256": "d66431f622bf7aa31f8e4fd26d06efdeee2d396a732598beb31b25eb95133260",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

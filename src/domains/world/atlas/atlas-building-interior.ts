@@ -139,15 +139,18 @@ export function filterDocForActiveFloor(
   const keepLevel = (lvl: number) => (mode === 'cutaway-below' ? lvl <= target : lvl === target);
 
   const walls = doc.walls.filter((w) => keepLevel(itemFloorLevel(w)));
-  const wallIds = new Set(walls.map((w) => w.id));
+  const wallFloorById = new Map(walls.map((w) => [w.id, itemFloorLevel(w)] as const));
   return {
     ...doc,
     strokes: doc.strokes.filter((s) => keepLevel(itemFloorLevel(s))),
     rooms: doc.rooms.filter((r) => keepLevel(itemFloorLevel(r))),
     walls,
-    doors: (doc.doors ?? []).filter(
-      (d) => keepLevel(itemFloorLevel(d)) && wallIds.has(d.wallId),
-    ),
+    doors: (doc.doors ?? []).filter((d) => {
+      const parentFloor = wallFloorById.get(d.wallId);
+      if (parentFloor === undefined) return false;
+      const doorFloor = d.floorLevel !== undefined ? itemFloorLevel(d) : parentFloor;
+      return keepLevel(doorFloor);
+    }),
     objects: doc.objects.filter((o) => keepLevel(itemFloorLevel(o))),
   };
 }

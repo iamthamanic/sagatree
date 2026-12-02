@@ -1900,6 +1900,10 @@ export function UnifiedAtlasEditor({
       const wall = pickWallAt(activeFloorWorkingDoc, p.x, p.y, 14 / camRef.current.pixelsPerUnit);
       if (wall) {
         const t = wallParamAt(wall, p.x, p.y);
+        const doorFloor =
+          typeof wall.floorLevel === 'number' && Number.isFinite(wall.floorLevel)
+            ? Math.round(wall.floorLevel)
+            : (activeFloorLevel ?? 0);
         commit(
           applyMapEdit(workingDoc, {
             op: 'add_door',
@@ -1908,9 +1912,7 @@ export function UnifiedAtlasEditor({
               wallId: wall.id,
               t,
               width: Math.max(brushWidth() * 0.35, 0.6),
-              ...(activeFloorLevel !== null && activeFloorLevel !== 0
-                ? { floorLevel: activeFloorLevel }
-                : {}),
+              ...(doorFloor !== 0 ? { floorLevel: doorFloor } : {}),
             },
           }),
           true,

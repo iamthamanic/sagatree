@@ -237,18 +237,16 @@ export function normalizeSettlementGenerateParams(
   const biome: SettlementBiomeKind =
     params.biome && BIOME_SET.has(params.biome) ? params.biome : 'temperate';
   const b = params.bounds;
-  const bounds: SettlementBounds | undefined =
-    b &&
-    [b.minX, b.minY, b.maxX, b.maxY].every(Number.isFinite) &&
-    b.maxX - b.minX >= 80 &&
-    b.maxY - b.minY >= 80
-      ? {
-          minX: round1(Math.max(40, Math.min(920, b.minX))),
-          minY: round1(Math.max(40, Math.min(920, b.minY))),
-          maxX: round1(Math.max(80, Math.min(960, b.maxX))),
-          maxY: round1(Math.max(80, Math.min(960, b.maxY))),
-        }
-      : undefined;
+  let bounds: SettlementBounds | undefined;
+  if (b && [b.minX, b.minY, b.maxX, b.maxY].every(Number.isFinite)) {
+    const minX = round1(Math.max(40, Math.min(920, b.minX)));
+    const minY = round1(Math.max(40, Math.min(920, b.minY)));
+    const maxX = round1(Math.max(80, Math.min(960, b.maxX)));
+    const maxY = round1(Math.max(80, Math.min(960, b.maxY)));
+    if (maxX - minX >= 80 && maxY - minY >= 80) {
+      bounds = { minX, minY, maxX, maxY };
+    }
+  }
   return {
     seed,
     profile,
