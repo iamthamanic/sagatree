@@ -109,6 +109,7 @@ import {
   filterDocForActiveFloor,
   generateSettlementExterior,
   isHerbergeInteriorContext,
+  isSettlementGeneratedFeatureId,
   mergeSettlementPreviewIntoDoc,
   resolveDocFloors,
   settlementNeedsReforgeConfirm,
@@ -710,6 +711,9 @@ export function UnifiedAtlasEditor({
   dungeonPreviewRef.current = dungeonPreview;
   const [dungeonError, setDungeonError] = useState<string | null>(null);
   const [activeFloorLevel, setActiveFloorLevel] = useState<number | null>(null);
+  const activeFloorLevelRef = useRef(activeFloorLevel);
+  activeFloorLevelRef.current = activeFloorLevel;
+  const [threeMountFailed, setThreeMountFailed] = useState(false);
   const [settlementProfile, setSettlementProfile] = useState<SettlementProfileId>(
     () => settlementMeta?.profile ?? 'village',
   );
@@ -734,6 +738,7 @@ export function UnifiedAtlasEditor({
   }>({ past: [], future: [], batchStart: null });
   useEffect(() => {
     setActiveFloorLevel(null);
+    setThreeMountFailed(false);
     setSettlementPreview(null);
     setSettlementError(null);
     setSettlementSummaryDe(null);
@@ -877,6 +882,11 @@ export function UnifiedAtlasEditor({
     [settlementMeta, workingDoc.heightfield],
   );
 
+  const settlementKnownGeneratedIds = useMemo(
+    () => (settlementMeta?.generatedIds ? new Set(settlementMeta.generatedIds) : null),
+    [settlementMeta?.generatedIds],
+  );
+
   /** Preview overlay — non-canonical until Bestätigen. */
   const forgeDisplayDoc = useMemo(() => {
     let next = workingDoc;
@@ -887,6 +897,7 @@ export function UnifiedAtlasEditor({
       next = mergeSettlementPreviewIntoDoc(next, settlementPreview, {
         baseline: settlementBaseline,
         protectedIds: new Set(settlementMeta?.lockedIds ?? []),
+        knownGeneratedIds: settlementKnownGeneratedIds,
       });
     }
     return next;
@@ -896,6 +907,7 @@ export function UnifiedAtlasEditor({
     settlementPreview,
     settlementBaseline,
     settlementMeta?.lockedIds,
+    settlementKnownGeneratedIds,
   ]);
 
   /**
@@ -3121,7 +3133,17 @@ export function UnifiedAtlasEditor({
       replaceGenerated: true,
       baseline: settlementBaseline,
       protectedIds: new Set(settlementMeta?.lockedIds ?? []),
+      knownGeneratedIds: settlementKnownGeneratedIds,
     });
+    const committedGeneratedIds = Array.from(
+      new Set(
+        [
+          ...outcome.doc.rooms.map((r) => r.id),
+          ...outcome.doc.strokes.map((s) => s.id),
+          ...outcome.doc.objects.map((o) => o.id),
+        ].filter((id) => isSettlementGeneratedFeatureId(id)),
+      ),
+    ).sort();
     const nextMeta = buildSettlementGeneratorMeta(settlementPreview, true, {
       biome: settlementBiome,
       ...(settlementMeta?.population !== undefined
@@ -3129,6 +3151,7 @@ export function UnifiedAtlasEditor({
         : {}),
       manualDirty: outcome.preservedIds.length > 0,
       lockedIds: outcome.preservedIds,
+      generatedIds: committedGeneratedIds,
     });
     pushHistory(docRef.current);
     settlementMetaRef.current = nextMeta;
@@ -3147,6 +3170,7 @@ export function UnifiedAtlasEditor({
     pushHistory,
     settlementBaseline,
     settlementBiome,
+    settlementKnownGeneratedIds,
     settlementMeta,
     settlementPreview,
     workingDoc,
@@ -3252,25 +3276,46 @@ export function UnifiedAtlasEditor({
       </div>
     ) : null;
 
+  /** #1315 active-floor projection for legacy 2.5D WebGL seedState so stories never overlap. */
+  const legacy3dFloorDoc = useMemo(
+    () =>
+      activeFloorLevel !== null
+        ? filterDocForActiveFloor(lodAwareDisplayDoc, activeFloorLevel, 'active-only')
+        : lodAwareDisplayDoc,
+    [activeFloorLevel, lodAwareDisplayDoc],
+  );
+
   /** Always re-project from display doc so 2D deletes + forge preview survive 3D remount. */
   const controlledSeed = useMemo(
     () =>
       syncCanvasDocIntoWebglRuntime(
         webglRuntime ?? legacySeedRef.current ?? emptyWebglRuntime(),
-        lodAwareDisplayDoc,
+        legacy3dFloorDoc,
       ),
-    [webglRuntime, lodAwareDisplayDoc],
+    [webglRuntime, legacy3dFloorDoc],
   );
 
-  /** Remount 3D when preview appears/clears so seedState (forge overlay) is applied. */
+  /** Remount 3D when preview appears/clears (or legacy host changes floor) so seedState is applied. */
   const forge3dMapKey = useMemo(() => {
+    const legacyFloorSuffix =
+      (graphicsPresetId === 'lite' || threeMountFailed) && activeFloorLevel !== null
+        ? `:floor:${activeFloorLevel}`
+        : '';
     if (settlementPreview) {
-      return `${mapKey}:settle-preview:${settlementPreview.fingerprint}:${settlementBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
+      return `${mapKey}${legacyFloorSuffix}:settle-preview:${settlementPreview.fingerprint}:${settlementBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
     }
-    if (!dungeonPreview?.payload) return mapKey;
+    if (!dungeonPreview?.payload) return `${mapKey}${legacyFloorSuffix}`;
     const gen = dungeonPreview.generate;
-    return `${mapKey}:forge-preview:${gen.seed}:${dungeonPreview.payload.rooms.length}:${dungeonPreview.raster.doorwayCount}`;
-  }, [mapKey, dungeonPreview, settlementPreview, settlementBiome]);
+    return `${mapKey}${legacyFloorSuffix}:forge-preview:${gen.seed}:${dungeonPreview.payload.rooms.length}:${dungeonPreview.raster.doorwayCount}`;
+  }, [
+    mapKey,
+    graphicsPresetId,
+    threeMountFailed,
+    activeFloorLevel,
+    dungeonPreview,
+    settlementPreview,
+    settlementBiome,
+  ]);
 
   const handleWebglPersist = useCallback(
     (state: WebglRuntimeState) => {
@@ -3280,7 +3325,42 @@ export function UnifiedAtlasEditor({
       if (!parsed) return;
       webglRuntimeRef.current = parsed;
       onWebglRuntimeChange?.(parsed);
-      const synced = syncWebglPropsIntoCanvasDoc(docRef.current, parsed);
+      const syncedRaw = syncWebglPropsIntoCanvasDoc(docRef.current, parsed);
+      const floor = activeFloorLevelRef.current;
+      let synced = syncedRaw;
+      if (floor !== null) {
+        const current = docRef.current;
+        const wallFloorById = new Map(current.walls.map((w) => [w.id, w.floorLevel ?? 0] as const));
+        const tagFloor = <T extends { readonly floorLevel?: number }>(item: T): T =>
+          floor !== 0 ? { ...item, floorLevel: floor } : item;
+        const tagDoorFloor = <T extends { readonly floorLevel?: number }>(item: T): T =>
+          floor !== 0 ? { ...item, floorLevel: floor } : item;
+        synced = {
+          ...syncedRaw,
+          rooms: [
+            ...current.rooms.filter((r) => (r.floorLevel ?? 0) !== floor),
+            ...syncedRaw.rooms.map(tagFloor),
+          ],
+          walls: [
+            ...current.walls.filter((w) => (w.floorLevel ?? 0) !== floor),
+            ...syncedRaw.walls.map(tagFloor),
+          ],
+          doors: [
+            ...(current.doors ?? []).filter(
+              (d) => (d.floorLevel ?? wallFloorById.get(d.wallId) ?? 0) !== floor,
+            ),
+            ...(syncedRaw.doors ?? []).map(tagDoorFloor),
+          ],
+          objects: [
+            ...current.objects.filter((o) => (o.floorLevel ?? 0) !== floor),
+            ...syncedRaw.objects.map(tagFloor),
+          ],
+          strokes: [
+            ...current.strokes.filter((s) => (s.floorLevel ?? 0) !== floor),
+            ...syncedRaw.strokes.map(tagFloor),
+          ],
+        };
+      }
       docRef.current = synced;
       // Use raw prop — avoid re-deriving runtime from doc (3D state is already authoritative).
       onDocChangeProp(synced);
@@ -3488,7 +3568,10 @@ export function UnifiedAtlasEditor({
               onNavDuplicate={canEdit ? onWebglNavDuplicate : undefined}
               onNavArchive={canEdit ? onWebglNavArchive : undefined}
               onNavReparent={canEdit ? onWebglNavReparent : undefined}
-              onWebglMountError={onWebglMountError}
+              onWebglMountError={(msg) => {
+                if (msg) setThreeMountFailed(true);
+                onWebglMountError?.(msg);
+              }}
               toolsSlot={canEdit ? (
                 <div className="mt-3 space-y-3 border-t border-border pt-3" data-atlas-dungeon-forge-3d>
                   {settlementForgePanel ? (

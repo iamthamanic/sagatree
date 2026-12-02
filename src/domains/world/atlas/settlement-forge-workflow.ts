@@ -33,6 +33,7 @@ export type SettlementGeneratorMeta = {
   readonly confirmed: boolean;
   readonly manualDirty?: boolean;
   readonly lockedIds?: readonly string[];
+  readonly generatedIds?: readonly string[];
   readonly updatedAtIso?: string;
 };
 
@@ -55,6 +56,9 @@ export function extractSettlementGeneratorMeta(
   const lockedIds = Array.isArray(row.lockedIds)
     ? row.lockedIds.filter((id): id is string => typeof id === 'string')
     : undefined;
+  const generatedIds = Array.isArray(row.generatedIds)
+    ? row.generatedIds.filter((id): id is string => typeof id === 'string')
+    : undefined;
   return {
     version: row.version,
     seed: row.seed,
@@ -67,6 +71,7 @@ export function extractSettlementGeneratorMeta(
     confirmed: row.confirmed === true,
     ...(row.manualDirty === true ? { manualDirty: true } : {}),
     ...(lockedIds && lockedIds.length > 0 ? { lockedIds } : {}),
+    ...(generatedIds && generatedIds.length > 0 ? { generatedIds } : {}),
     ...(typeof row.updatedAtIso === 'string' ? { updatedAtIso: row.updatedAtIso } : {}),
   };
 }
@@ -79,8 +84,17 @@ export function buildSettlementGeneratorMeta(
     readonly population?: number;
     readonly manualDirty?: boolean;
     readonly lockedIds?: readonly string[];
+    readonly generatedIds?: readonly string[];
   },
 ): SettlementGeneratorMeta {
+  const defaultGeneratedIds = Array.from(
+    new Set([
+      ...result.rooms.map((r) => r.id),
+      ...result.strokes.map((s) => s.id),
+      ...result.objects.map((o) => o.id),
+    ]),
+  ).sort();
+  const generatedIds = options?.generatedIds ? [...new Set(options.generatedIds)].sort() : defaultGeneratedIds;
   return {
     version: result.version,
     seed: result.seed,
@@ -93,6 +107,7 @@ export function buildSettlementGeneratorMeta(
     ...(options?.lockedIds && options.lockedIds.length > 0
       ? { lockedIds: [...options.lockedIds] }
       : {}),
+    ...(generatedIds.length > 0 ? { generatedIds } : {}),
     updatedAtIso: new Date().toISOString(),
   };
 }
@@ -154,47 +169,59 @@ function strokeDiffers(a: UnifiedCanvasStroke, b: UnifiedCanvasStroke): boolean 
 }
 
 /**
- * Compare current `doc` against its previously generated `baseline` result and return all
- * generated IDs that were manually edited by the GM so selective reforge protects them.
+ * Compare current `doc` against its previously generated `baseline` result and optional
+ * persisted `knownGeneratedIds` set, returning all generated IDs that were manually edited
+ * or deleted by the GM so selective reforge protects them (without tombstoning slots that
+ * were never present in the committed generation and only later became buildable via terrain edits).
  */
 export function detectManuallyModifiedSettlementIds(
   currentDoc: UnifiedCanvasDoc,
   baseline: SettlementGenerateResult | null | undefined,
+  knownGeneratedIds?: ReadonlySet<string> | null,
 ): ReadonlySet<string> {
-  if (!baseline) return new Set();
+  if (!baseline && !knownGeneratedIds) return new Set();
   const modified = new Set<string>();
 
-  const baseObjects = new Map(baseline.objects.map((o) => [o.id, o] as const));
   const currentObjectIds = new Set<string>();
+  const baseObjects = new Map((baseline?.objects ?? []).map((o) => [o.id, o] as const));
   for (const obj of currentDoc.objects) {
     currentObjectIds.add(obj.id);
     const prev = baseObjects.get(obj.id);
     if (prev && objectDiffers(obj, prev)) modified.add(obj.id);
   }
-  for (const baseObj of baseline.objects) {
-    if (!currentObjectIds.has(baseObj.id)) modified.add(baseObj.id);
-  }
 
-  const baseRooms = new Map(baseline.rooms.map((r) => [r.id, r] as const));
   const currentRoomIds = new Set<string>();
+  const baseRooms = new Map((baseline?.rooms ?? []).map((r) => [r.id, r] as const));
   for (const room of currentDoc.rooms) {
     currentRoomIds.add(room.id);
     const prev = baseRooms.get(room.id);
     if (prev && roomDiffers(room, prev)) modified.add(room.id);
   }
-  for (const baseRoom of baseline.rooms) {
-    if (!currentRoomIds.has(baseRoom.id)) modified.add(baseRoom.id);
-  }
 
-  const baseStrokes = new Map(baseline.strokes.map((s) => [s.id, s] as const));
   const currentStrokeIds = new Set<string>();
+  const baseStrokes = new Map((baseline?.strokes ?? []).map((s) => [s.id, s] as const));
   for (const stroke of currentDoc.strokes) {
     currentStrokeIds.add(stroke.id);
     const prev = baseStrokes.get(stroke.id);
     if (prev && strokeDiffers(stroke, prev)) modified.add(stroke.id);
   }
-  for (const baseStroke of baseline.strokes) {
-    if (!currentStrokeIds.has(baseStroke.id)) modified.add(baseStroke.id);
+
+  if (knownGeneratedIds) {
+    for (const id of knownGeneratedIds) {
+      if (!currentObjectIds.has(id) && !currentRoomIds.has(id) && !currentStrokeIds.has(id)) {
+        modified.add(id);
+      }
+    }
+  } else if (baseline) {
+    for (const baseObj of baseline.objects) {
+      if (!currentObjectIds.has(baseObj.id)) modified.add(baseObj.id);
+    }
+    for (const baseRoom of baseline.rooms) {
+      if (!currentRoomIds.has(baseRoom.id)) modified.add(baseRoom.id);
+    }
+    for (const baseStroke of baseline.strokes) {
+      if (!currentStrokeIds.has(baseStroke.id)) modified.add(baseStroke.id);
+    }
   }
 
   return modified;
@@ -225,12 +252,14 @@ export function mergeSettlementPreviewIntoDoc(
   options?: {
     readonly baseline?: SettlementGenerateResult | null;
     readonly protectedIds?: ReadonlySet<string>;
+    readonly knownGeneratedIds?: ReadonlySet<string> | null;
   },
 ): UnifiedCanvasDoc {
   return commitSettlementToDoc(doc, result, {
     replaceGenerated: true,
     baseline: options?.baseline,
     protectedIds: options?.protectedIds,
+    knownGeneratedIds: options?.knownGeneratedIds,
   }).doc;
 }
 
@@ -246,7 +275,7 @@ export type SettlementCommitOutcome = {
  * Protects:
  *  1) Any ID not matching settlement-generated prefixes (all user-authored drawings/rooms/stamps)
  *  2) Any ID explicitly listed in `options.protectedIds`
- *  3) Any generated ID whose geometry/properties differ from `options.baseline`
+ *  3) Any generated ID whose geometry/properties differ from `options.baseline` (or was manually deleted from `knownGeneratedIds`)
  */
 export function commitSettlementToDoc(
   doc: UnifiedCanvasDoc,
@@ -255,11 +284,16 @@ export function commitSettlementToDoc(
     readonly replaceGenerated?: boolean;
     readonly baseline?: SettlementGenerateResult | null;
     readonly protectedIds?: ReadonlySet<string>;
+    readonly knownGeneratedIds?: ReadonlySet<string> | null;
   },
 ): SettlementCommitOutcome {
   const protectedSet = new Set<string>(options?.protectedIds ?? []);
-  if (options?.baseline) {
-    for (const id of detectManuallyModifiedSettlementIds(doc, options.baseline)) {
+  if (options?.baseline || options?.knownGeneratedIds) {
+    for (const id of detectManuallyModifiedSettlementIds(
+      doc,
+      options?.baseline,
+      options?.knownGeneratedIds,
+    )) {
       protectedSet.add(id);
     }
   }

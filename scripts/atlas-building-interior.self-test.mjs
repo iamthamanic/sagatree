@@ -244,10 +244,18 @@ assert.equal(
   'implicit door on floor-1 wall hidden on floor 0',
 );
 
-// 7) Static UI guard checks (#1314 & #1315)
+// 7) Floor elevation & active-only floor isolation + static UI guard checks (#1314 & #1315)
+assert.ok(atlas.floorElevationY(reparsed.floors ?? [], 1) > 0, 'upper floor 1 elevates positively');
+assert.ok(atlas.floorElevationY(reparsed.floors ?? [], -1) < 0, 'basement floor -1 elevates negatively');
+const floor1Only = atlas.filterDocForActiveFloor(reparsed, 1, 'active-only');
+assert.ok(floor1Only.objects.some((o) => o.id === 'og1-bed-west'), 'floor 1 active-only keeps floor 1 bed');
+assert.equal(floor1Only.objects.some((o) => o.id === 'o.table'), false, 'floor 1 active-only isolates EG table');
+
 const editorSrc = readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8');
 const workstationSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8');
+const legacyHostSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasNative3dEditor.tsx'), 'utf8');
 assert.ok(editorSrc.includes('data-atlas-settlement-forge'));
+assert.ok(legacyHostSrc.includes('data-atlas-floor-switcher'), 'legacy 3D host exposes floor switcher');
 assert.ok(editorSrc.includes('data-atlas-floor-switcher'));
 assert.ok(workstationSrc.includes('data-atlas-floor-switcher'));
 assert.ok(!editorSrc.includes('lucide-react'));

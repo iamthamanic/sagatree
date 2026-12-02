@@ -64,6 +64,7 @@ import {
   computeAtlasPinZoomPresentation,
   createAtlasWorldCameraState,
   deriveZoomLayerHierarchyState,
+  floorElevationY,
   formatAtlasSpanLabelDe,
   isAtlasWorldError,
   localToWorld,
@@ -281,6 +282,7 @@ type DragSession =
     readonly origX: number;
     readonly origY: number;
     readonly origSize: number;
+    readonly planeY?: number;
     readonly spatialEntityId?: string | null;
     readonly spatialMapId?: string | null;
     readonly origBoundsWorld?: SpatialBounds2D | null;
@@ -330,6 +332,7 @@ type DragSession =
   | {
     readonly kind: 'biome';
     readonly strokeId: string;
+    readonly planeY?: number;
   };
 
 export function AtlasThreeWorkstation({
@@ -1616,20 +1619,26 @@ export function AtlasThreeWorkstation({
 
       const ground = rt.screenToGround(px, py);
       if (!ground) return;
+      const activeFloor = activeFloorLevelRef.current;
+      const activeFloorPlaneY =
+        activeFloor !== null && activeFloor !== 0
+          ? floorElevationY(docRef.current.floors ?? [], activeFloor)
+          : undefined;
+      const editGround =
+        activeFloorPlaneY !== undefined ? rt.screenToGround(px, py, activeFloorPlaneY) : ground;
 
       if (activeTool === 'stamp' && canEdit) {
+        if (!editGround) return;
         const next = applyMapEdit(docRef.current, {
           op: 'add_object',
           object: {
             id: uid(),
             type: stampKind,
-            x: Math.round(ground.x * 10) / 10,
-            y: Math.round(ground.z * 10) / 10,
+            x: Math.round(editGround.x * 10) / 10,
+            y: Math.round(editGround.z * 10) / 10,
             size: stampSize,
             angle: 0,
-            ...(activeFloorLevelRef.current !== null && activeFloorLevelRef.current !== 0
-              ? { floorLevel: activeFloorLevelRef.current }
-              : {}),
+            ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
           },
         });
         onCommitDocRef.current(next, true);
@@ -1654,6 +1663,7 @@ export function AtlasThreeWorkstation({
       }
 
       if (activeTool === 'biome' && canEdit) {
+        if (!editGround) return;
         // SWS-08 (F1/F2): batch entire biome stroke as ONE undoable entry
         onBeginEditBatchRef.current?.();
         const spec = ATLAS_BIOME_BRUSHES.find((b) => b.id === biomeId) ?? ATLAS_BIOME_BRUSHES[0]!;
@@ -1665,16 +1675,14 @@ export function AtlasThreeWorkstation({
             material: spec.material,
             width: biomeWidth,
             points: [
-              [Math.round(ground.x * 10) / 10, Math.round(ground.z * 10) / 10],
-              [Math.round((ground.x + 1) * 10) / 10, Math.round((ground.z + 1) * 10) / 10],
+              [Math.round(editGround.x * 10) / 10, Math.round(editGround.z * 10) / 10],
+              [Math.round((editGround.x + 1) * 10) / 10, Math.round((editGround.z + 1) * 10) / 10],
             ],
-            ...(activeFloorLevelRef.current !== null && activeFloorLevelRef.current !== 0
-              ? { floorLevel: activeFloorLevelRef.current }
-              : {}),
+            ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
           },
         });
         onCommitDocRef.current(next, !onBeginEditBatchRef.current);
-        dragRef.current = { kind: 'biome', strokeId };
+        dragRef.current = { kind: 'biome', strokeId, planeY: activeFloorPlaneY };
         canvas.setPointerCapture(ev.pointerId);
         return;
       }
@@ -1725,15 +1733,20 @@ export function AtlasThreeWorkstation({
             return;
           }
           if (activeTool === 'move' || activeTool === 'select') {
+            const objFloor = obj.floorLevel ?? 0;
+            const objPlaneY =
+              objFloor !== 0 ? floorElevationY(docRef.current.floors ?? [], objFloor) : undefined;
+            const objHit = objPlaneY !== undefined ? (rt.screenToGround(px, py, objPlaneY) ?? ground) : ground;
             onBeginEditBatchRef.current?.();
             dragRef.current = {
               kind: 'move-object',
               id: obj.id,
-              startGroundX: ground.x,
-              startGroundZ: ground.z,
+              startGroundX: objHit.x,
+              startGroundZ: objHit.z,
               origX: obj.x,
               origY: obj.y,
               origSize: obj.size,
+              planeY: objPlaneY,
               spatialEntityId: spatialEntity?.id ?? null,
               spatialMapId: spatialEntity?.mapId ?? null,
               origBoundsWorld: spatialEntity?.boundsWorld ?? null,
@@ -1810,8 +1823,17 @@ export function AtlasThreeWorkstation({
       const px = ev.clientX - rect.left;
       const py = ev.clientY - rect.top;
       const ground = rt.screenToGround(px, py);
-      if (ground) {
-        setHudCoords(`X ${ground.x.toFixed(1)} · Z ${ground.z.toFixed(1)}`);
+      const activeFloor = activeFloorLevelRef.current;
+      const activeFloorPlaneY =
+        activeFloor !== null && activeFloor !== 0
+          ? floorElevationY(docRef.current.floors ?? [], activeFloor)
+          : undefined;
+      const hudGround =
+        activeTool !== 'height' && activeFloorPlaneY !== undefined
+          ? (rt.screenToGround(px, py, activeFloorPlaneY) ?? ground)
+          : ground;
+      if (hudGround) {
+        setHudCoords(`X ${hudGround.x.toFixed(1)} · Z ${hudGround.z.toFixed(1)}`);
       }
       const drag = dragRef.current;
       if (!drag) return;
@@ -1855,12 +1877,19 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (drag.kind === 'move-object' && ground) {
+      const moveGround =
+        drag.kind === 'move-object' && drag.planeY !== undefined
+          ? rt.screenToGround(px, py, drag.planeY)
+          : ground;
+      if (drag.kind === 'move-object' && moveGround) {
         const mapNodes = spatialContainmentRef.current?.world.mapNodes;
-        let nx = Math.round((drag.origX + (ground.x - drag.startGroundX)) * 10) / 10;
-        let ny = Math.round((drag.origY + (ground.z - drag.startGroundZ)) * 10) / 10;
+        let nx = Math.round((drag.origX + (moveGround.x - drag.startGroundX)) * 10) / 10;
+        let ny = Math.round((drag.origY + (moveGround.z - drag.startGroundZ)) * 10) / 10;
         if (worldSceneGraphActiveRef.current && mapNodes && drag.spatialMapId) {
-          const curLocal = worldToLocal(mapNodes, drag.spatialMapId, { x: ground.x, y: ground.z });
+          const curLocal = worldToLocal(mapNodes, drag.spatialMapId, {
+            x: moveGround.x,
+            y: moveGround.z,
+          });
           const startLocal = worldToLocal(mapNodes, drag.spatialMapId, {
             x: drag.startGroundX,
             y: drag.startGroundZ,
@@ -1877,8 +1906,8 @@ export function AtlasThreeWorkstation({
         if (drag.spatialEntityId && drag.origBoundsWorld) {
           let nextBounds: SpatialBounds2D | null = null;
           if (worldSceneGraphActiveRef.current) {
-            const dx = ground.x - drag.startGroundX;
-            const dz = ground.z - drag.startGroundZ;
+            const dx = moveGround.x - drag.startGroundX;
+            const dz = moveGround.z - drag.startGroundZ;
             nextBounds = {
               minX: drag.origBoundsWorld.minX + dx,
               minY: drag.origBoundsWorld.minY + dz,
@@ -2007,19 +2036,26 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (drag.kind === 'biome' && ground) {
+      const biomeGround =
+        drag.kind === 'biome' && drag.planeY !== undefined
+          ? rt.screenToGround(px, py, drag.planeY)
+          : ground;
+      if (drag.kind === 'biome' && biomeGround) {
         const curDoc = docRef.current;
         const target = curDoc.strokes.find((s) => s.id === drag.strokeId);
         if (!target) return;
         const last = target.points[target.points.length - 1];
-        if (last && Math.hypot(ground.x - last[0], ground.z - last[1]) < 6) return;
+        if (last && Math.hypot(biomeGround.x - last[0], biomeGround.z - last[1]) < 6) return;
         const nextStrokes = curDoc.strokes.map((s) =>
           s.id === drag.strokeId
             ? {
               ...s,
               points: [
                 ...s.points,
-                [Math.round(ground.x * 10) / 10, Math.round(ground.z * 10) / 10] as const,
+                [
+                  Math.round(biomeGround.x * 10) / 10,
+                  Math.round(biomeGround.z * 10) / 10,
+                ] as const,
               ],
             }
             : s,

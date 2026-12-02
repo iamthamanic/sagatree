@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  MAX_BUILDING_FLOOR_LEVEL,
   resolveAtlasDioramaLightProfile,
   resolveAtlasGraphicsPreset,
   type DungeonThemeKey,
@@ -542,6 +543,10 @@ function AtlasNative3dLegacyHost({
   onNavReparent,
   activeNodeKind = null,
   canEdit = true,
+  activeFloorLevel = null,
+  floors = [],
+  onChangeActiveFloorLevel,
+  onAddFloor,
   mapSketchStatus = null,
   mapScale = 'world',
   mapPins = null,
@@ -847,6 +852,12 @@ function AtlasNative3dLegacyHost({
     mount.setMapPins(mapPins ?? null);
   }, [mapPins]);
 
+  const maxFloorLevel =
+    floors && floors.length > 0 ? Math.max(...floors.map((fl) => fl.level)) : 0;
+  const showLegacyFloorSwitcher =
+    Boolean(onChangeActiveFloorLevel) &&
+    (mapScale === 'interior' || (floors && floors.length > 1));
+
   return (
     <div
       className={`flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden ${className ?? ''}`}
@@ -865,7 +876,64 @@ function AtlasNative3dLegacyHost({
         </p>
       ) : null}
       <div ref={hostRef} className="min-h-0 min-w-0 flex-1" data-atlas-native-3d-host />
-      {toolsSlotEl && toolsSlot ? createPortal(toolsSlot, toolsSlotEl) : null}
+      {toolsSlotEl && (showLegacyFloorSwitcher || toolsSlot)
+        ? createPortal(
+            <>
+              {showLegacyFloorSwitcher ? (
+                <div
+                  className="mb-3 space-y-2 border-b border-border/80 pb-3"
+                  data-atlas-floor-switcher
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">Stockwerk</span>
+                    {onAddFloor && canEdit ? (
+                      <button
+                        type="button"
+                        data-atlas-floor-add
+                        disabled={maxFloorLevel >= MAX_BUILDING_FLOOR_LEVEL}
+                        className="min-h-9 rounded border border-border px-2 text-xs font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={onAddFloor}
+                      >
+                        + Stockwerk
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      data-atlas-floor-btn="all"
+                      aria-pressed={activeFloorLevel === null}
+                      className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === null
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border text-muted-foreground hover:border-accent hover:text-accent'
+                        }`}
+                      onClick={() => onChangeActiveFloorLevel?.(null)}
+                    >
+                      Alle
+                    </button>
+                    {(floors ?? []).map((fl) => (
+                      <button
+                        key={fl.level}
+                        type="button"
+                        data-atlas-floor-btn={String(fl.level)}
+                        aria-pressed={activeFloorLevel === fl.level}
+                        className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === fl.level
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border text-muted-foreground hover:border-accent hover:text-accent'
+                          }`}
+                        onClick={() => onChangeActiveFloorLevel?.(fl.level)}
+                      >
+                        {fl.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {toolsSlot}
+            </>,
+            toolsSlotEl,
+          )
+        : null}
     </div>
   );
 }

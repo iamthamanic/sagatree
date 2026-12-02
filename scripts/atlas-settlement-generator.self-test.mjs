@@ -260,6 +260,64 @@ assert.equal(
   'unchanged heightfield settlement has zero false manual-deletion tombstones',
 );
 
+// Drying out / editing terrain between reforges must NOT tombstone newly exposed slots (#PR1334 P2)
+const hfMeta = buildSettlementGeneratorMeta(hfTownV1, true, { biome: 'coastal', population: 80000 });
+const knownIds = new Set(hfMeta.generatedIds ?? []);
+const westSuppressedId = flatTownV1.objects.find(
+  (o) => (o.type === 'haus' || o.type === 'turm') && !knownIds.has(o.id),
+)?.id;
+assert.ok(westSuppressedId, 'found a building slot suppressed by west ocean in initial commit');
+const deletedCommittedId = hfTownV1.objects.find((o) => o.type === 'haus' || o.type === 'turm')?.id;
+assert.ok(deletedCommittedId, 'found a committed building to delete manually');
+const dryHf = {
+  ...westOceanHf,
+  heights: Array.from({ length: 121 }, () => 4),
+};
+const driedBaseline = generateSettlementExterior({
+  seed: 9001,
+  profile: 'city',
+  population: 80000,
+  biome: 'coastal',
+  heightfield: dryHf,
+});
+const docAfterTerrainEdit = {
+  ...docHf,
+  heightfield: dryHf,
+  objects: docHf.objects.filter((o) => o.id !== deletedCommittedId),
+};
+const driedNextCandidate = generateSettlementExterior({
+  seed: 9002,
+  profile: 'city',
+  population: 80000,
+  biome: 'coastal',
+  heightfield: dryHf,
+});
+const driedPreview = mergeSettlementPreviewIntoDoc(docAfterTerrainEdit, driedNextCandidate, {
+  baseline: driedBaseline,
+  knownGeneratedIds: knownIds,
+});
+assert.ok(
+  !driedPreview.objects.some((o) => o.id === deletedCommittedId),
+  'preview still keeps actually deleted committed building tombstoned',
+);
+assert.ok(
+  driedPreview.objects.some((o) => o.id === westSuppressedId),
+  `preview unlocks newly dry slot ${westSuppressedId} without false tombstone`,
+);
+const driedCommit = commitSettlementToDoc(docAfterTerrainEdit, driedNextCandidate, {
+  replaceGenerated: true,
+  baseline: driedBaseline,
+  knownGeneratedIds: knownIds,
+});
+assert.ok(
+  !driedCommit.doc.objects.some((o) => o.id === deletedCommittedId),
+  'commit keeps actually deleted committed building tombstoned',
+);
+assert.ok(
+  driedCommit.doc.objects.some((o) => o.id === westSuppressedId),
+  `commit populates newly dry slot ${westSuppressedId} without false tombstone`,
+);
+
 // Clamped-out edge bounds fallback to default bounds instead of producing 0 buildings (#PR1334 P2)
 const clampedOut = mod.normalizeSettlementGenerateParams({
   seed: 1234,
