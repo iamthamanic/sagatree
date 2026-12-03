@@ -731,6 +731,7 @@ export function UnifiedAtlasEditor({
     useState<SettlementBiomeKind>('temperate');
   const settlementPreviewRef = useRef(settlementPreview);
   settlementPreviewRef.current = settlementPreview;
+  const settlementPreviewHeightfieldRef = useRef<UnifiedCanvasDoc['heightfield'] | null>(null);
   const [settlementError, setSettlementError] = useState<string | null>(null);
   const [settlementSummaryDe, setSettlementSummaryDe] = useState<string | null>(null);
   const [settlementSectionOpen, setSettlementSectionOpen] = useState(false);
@@ -871,6 +872,15 @@ export function UnifiedAtlasEditor({
     if (doc.objects.length > 0 || doc.strokes.length > 0 || !doc.demoSeed) return doc;
     return { ...doc, objects: demoSeedObjects() };
   }, [doc]);
+
+  useEffect(() => {
+    if (
+      settlementPreview &&
+      settlementPreviewHeightfieldRef.current !== (workingDoc.heightfield ?? null)
+    ) {
+      setSettlementPreview(null);
+    }
+  }, [settlementPreview, workingDoc.heightfield]);
 
   const docFloors = useMemo(() => resolveDocFloors(workingDoc), [workingDoc]);
 
@@ -3148,6 +3158,7 @@ export function UnifiedAtlasEditor({
         : {}),
       heightfield: workingDoc.heightfield ?? null,
     });
+    settlementPreviewHeightfieldRef.current = workingDoc.heightfield ?? null;
     setSettlementPreview(result);
     setSettlementPreviewBiome(effectiveSettlementBiome);
   }, [

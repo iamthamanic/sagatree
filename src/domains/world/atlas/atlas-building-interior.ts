@@ -373,7 +373,7 @@ export function buildHerbergeMultiFloorTemplate(existingDoc: UnifiedCanvasDoc): 
       x: Math.round(minX + spanW * 0.72),
       y: Math.round(minY + spanH * 0.72),
       size: 1.0,
-      angle: Math.PI / 2,
+      angle: 90,
       floorLevel: 1,
     },
     {
