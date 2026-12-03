@@ -603,13 +603,13 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
   objects: UnifiedCanvasObject[];
   herbergeId: string | null;
 } {
-  const rng = mulberry32(params.seed ^ fnv1a(`archetype:${params.profile}`));
   const bounds: SettlementBounds = params.bounds ?? { minX: 200, minY: 220, maxX: 780, maxY: 760 };
   const cx = round1((bounds.minX + bounds.maxX) * 0.5);
   const cy = round1((bounds.minY + bounds.maxY) * 0.5);
   const halfW = Math.min(260, (bounds.maxX - bounds.minX) * 0.44);
   const halfH = Math.min(240, (bounds.maxY - bounds.minY) * 0.44);
   const biome = params.biome ?? 'temperate';
+  const rng = mulberry32(params.seed ^ fnv1a(`archetype:${params.profile}:${biome}`));
   const hf = params.heightfield ?? null;
 
   const isBuildablePoint = (x: number, y: number): boolean => {
@@ -627,15 +627,33 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
   };
 
   const baseStreetMat: UnifiedCanvasMaterial =
-    params.profile === 'hamlet' || params.profile === 'village' ? 'erde' : 'pflaster';
+    biome === 'swamp'
+      ? 'holz'
+      : biome === 'arid'
+        ? 'sand'
+        : biome === 'mountain'
+          ? 'stein'
+          : biome === 'coastal'
+            ? params.profile === 'hamlet' || params.profile === 'village'
+              ? 'sand'
+              : 'pflaster'
+            : params.profile === 'hamlet' || params.profile === 'village'
+              ? 'erde'
+              : 'pflaster';
   const plazaMat: UnifiedCanvasMaterial =
-    params.profile === 'hamlet'
-      ? 'erde'
-      : params.profile === 'port'
-        ? 'holz'
-        : biome === 'arid'
-          ? 'sand'
-          : 'pflaster';
+    biome === 'swamp'
+      ? 'holz'
+      : biome === 'arid'
+        ? 'sand'
+        : biome === 'mountain'
+          ? 'stein'
+          : params.profile === 'port'
+            ? 'holz'
+            : params.profile === 'hamlet'
+              ? biome === 'coastal'
+                ? 'sand'
+                : 'erde'
+              : 'pflaster';
 
   const bendA = round1((rng() - 0.5) * 28);
   const bendB = round1((rng() - 0.5) * 24);
@@ -702,6 +720,30 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
         [round1(cx + halfW), round1(quayY + 24)],
       ],
     });
+  } else if (biome === 'coastal') {
+    const shoreY = round1(cy + halfH * 0.84);
+    strokes.push({
+      id: 'settle-water-coast',
+      material: 'wasser',
+      width: 20,
+      points: [
+        [round1(cx - halfW * 0.95), shoreY],
+        [cx, round1(shoreY + 6)],
+        [round1(cx + halfW * 0.95), round1(shoreY - 4)],
+      ],
+    });
+  } else if (biome === 'swamp') {
+    const marshY = round1(cy + halfH * 0.72);
+    strokes.push({
+      id: 'settle-water-marsh',
+      material: 'wasser',
+      width: 14,
+      points: [
+        [round1(cx - halfW * 0.88), marshY],
+        [cx, round1(marshY + 10)],
+        [round1(cx + halfW * 0.86), round1(marshY - 6)],
+      ],
+    });
   }
 
   const baseBuildingCount =
@@ -765,16 +807,72 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
   for (const dist of ringOffsets) {
     const stepX = Math.min(dist, Math.max(20, halfW - 28));
     const stepY = Math.min(dist * 0.85, Math.max(20, halfH - 28));
-    const lanePairs: Array<[number, number, UnifiedCanvasMaterial]> = [
-      [-stepX, -laneOffsetY, 'gras'],
-      [stepX, -laneOffsetY, biome === 'arid' ? 'sand' : 'erde'],
-      [-stepX, laneOffsetY, 'holz'],
-      [stepX, laneOffsetY, 'gras'],
-      [-laneOffsetX, -stepY, 'stein'],
-      [laneOffsetX, -stepY, 'pflaster'],
-      [-laneOffsetX, stepY, 'erde'],
-      [laneOffsetX, stepY, 'gras'],
-    ];
+    const lanePairs: Array<[number, number, UnifiedCanvasMaterial]> =
+      biome === 'swamp'
+        ? [
+            [-stepX, -laneOffsetY, 'erde'],
+            [stepX, -laneOffsetY, 'holz'],
+            [-stepX, laneOffsetY, 'holz'],
+            [stepX, laneOffsetY, 'gras'],
+            [-laneOffsetX, -stepY, 'erde'],
+            [laneOffsetX, -stepY, 'holz'],
+            [-laneOffsetX, stepY, 'holz'],
+            [laneOffsetX, stepY, 'erde'],
+          ]
+        : biome === 'coastal'
+          ? [
+              [-stepX, -laneOffsetY, 'sand'],
+              [stepX, -laneOffsetY, 'pflaster'],
+              [-stepX, laneOffsetY, 'holz'],
+              [stepX, laneOffsetY, 'sand'],
+              [-laneOffsetX, -stepY, 'gras'],
+              [laneOffsetX, -stepY, 'pflaster'],
+              [-laneOffsetX, stepY, 'sand'],
+              [laneOffsetX, stepY, 'gras'],
+            ]
+          : biome === 'mountain'
+            ? [
+                [-stepX, -laneOffsetY, 'stein'],
+                [stepX, -laneOffsetY, 'erde'],
+                [-stepX, laneOffsetY, 'stein'],
+                [stepX, laneOffsetY, 'pflaster'],
+                [-laneOffsetX, -stepY, 'stein'],
+                [laneOffsetX, -stepY, 'pflaster'],
+                [-laneOffsetX, stepY, 'erde'],
+                [laneOffsetX, stepY, 'stein'],
+              ]
+            : biome === 'forest'
+              ? [
+                  [-stepX, -laneOffsetY, 'gras'],
+                  [stepX, -laneOffsetY, 'gras'],
+                  [-stepX, laneOffsetY, 'holz'],
+                  [stepX, laneOffsetY, 'erde'],
+                  [-laneOffsetX, -stepY, 'erde'],
+                  [laneOffsetX, -stepY, 'gras'],
+                  [-laneOffsetX, stepY, 'holz'],
+                  [laneOffsetX, stepY, 'gras'],
+                ]
+              : biome === 'arid'
+                ? [
+                    [-stepX, -laneOffsetY, 'sand'],
+                    [stepX, -laneOffsetY, 'erde'],
+                    [-stepX, laneOffsetY, 'stein'],
+                    [stepX, laneOffsetY, 'sand'],
+                    [-laneOffsetX, -stepY, 'stein'],
+                    [laneOffsetX, -stepY, 'sand'],
+                    [-laneOffsetX, stepY, 'erde'],
+                    [laneOffsetX, stepY, 'sand'],
+                  ]
+                : [
+                    [-stepX, -laneOffsetY, 'gras'],
+                    [stepX, -laneOffsetY, 'erde'],
+                    [-stepX, laneOffsetY, 'holz'],
+                    [stepX, laneOffsetY, 'gras'],
+                    [-laneOffsetX, -stepY, 'stein'],
+                    [laneOffsetX, -stepY, 'pflaster'],
+                    [-laneOffsetX, stepY, 'erde'],
+                    [laneOffsetX, stepY, 'gras'],
+                  ];
     for (const [dx, dy, mat] of lanePairs) {
       slots.push({ dx, dy, mat });
     }
@@ -844,17 +942,36 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
   // Biome-sensitive exterior vegetation around perimeter
   const vegPrefab: SettlementPrefabId =
     biome === 'mountain'
-      ? 'veg.rock'
+      ? rng() > 0.45
+        ? 'veg.rock'
+        : 'veg.pine'
       : biome === 'forest'
         ? rng() > 0.35
           ? 'veg.pine'
           : 'veg.oak'
-        : biome === 'arid'
-          ? 'veg.rock'
-          : rng() > 0.5
-            ? 'veg.oak'
-            : 'veg.pine';
-  const vegTarget = params.profile === 'hamlet' ? 6 : 10;
+        : biome === 'swamp'
+          ? 'veg.oak'
+          : biome === 'coastal'
+            ? rng() > 0.45
+              ? 'veg.rock'
+              : 'veg.oak'
+            : biome === 'arid'
+              ? 'veg.rock'
+              : rng() > 0.5
+                ? 'veg.oak'
+                : 'veg.pine';
+  const vegTarget =
+    biome === 'forest'
+      ? params.profile === 'hamlet'
+        ? 9
+        : 14
+      : biome === 'arid'
+        ? params.profile === 'hamlet'
+          ? 4
+          : 7
+        : params.profile === 'hamlet'
+          ? 6
+          : 10;
   let vegPlaced = 0;
   for (let attempt = 0; attempt < 28 && vegPlaced < vegTarget; attempt += 1) {
     const theta = (attempt / 28) * Math.PI * 2 + rng() * 0.25;
@@ -863,9 +980,10 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
     const vy = round1(cy + Math.sin(theta) * dist);
     if (!isBuildablePoint(vx, vy)) continue;
     if (placedBuildings.some((b) => Math.hypot(b.x - vx, b.y - vy) < 28)) continue;
+    const rockCutoff = biome === 'swamp' ? 6 : 4;
     const tree = placePrefab(
       `settle-veg-${vegPlaced + 1}`,
-      attempt % 4 === 3 ? 'veg.rock' : vegPrefab,
+      attempt % rockCutoff === rockCutoff - 1 ? 'veg.rock' : vegPrefab,
       vx,
       vy,
       round2(0.88 + rng() * 0.24),

@@ -447,7 +447,7 @@
     },
     {
       "path": "src/domains/world/atlas/settlement-generator.ts",
-      "sha256": "305df8a68b479c96d69dfe42c72dd814320247855c97e5b34ba5051ab5e6b53a"
+      "sha256": "9c0812527e6882337e9ee07f71519f7c55d799116b3cfac6ba3c95bbbd59651c"
     },
     {
       "path": "src/domains/world/atlas/unified-canvas-doc.ts",

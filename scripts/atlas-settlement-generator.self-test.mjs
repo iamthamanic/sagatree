@@ -405,6 +405,49 @@ for (const b of compactRes.objects.filter((o) => o.type === 'haus' || o.type ===
 const compactPlaza = compactRes.rooms.find((r) => r.id === 'settle-parcel-plaza');
 assert.ok(compactPlaza && compactPlaza.x >= 100 && compactPlaza.x + compactPlaza.w <= 260, 'plaza fits 160x160 bounds');
 
+// 8. Verify all 6 biomes produce distinct settlements, materials, and water/veg rules
+const allBiomes = ['temperate', 'forest', 'mountain', 'coastal', 'arid', 'swamp'];
+const biomeResults = Object.fromEntries(
+  allBiomes.map((biome) => [
+    biome,
+    mod.generateSettlementExterior({
+      seed: 7331,
+      profile: 'village',
+      biome,
+    }),
+  ]),
+);
+const biomeFingerprints = new Set(allBiomes.map((b) => biomeResults[b].fingerprint));
+assert.equal(
+  biomeFingerprints.size,
+  allBiomes.length,
+  `all 6 biomes must yield distinct settlement fingerprints, got ${[...biomeFingerprints].join(',')}`,
+);
+assert.ok(
+  biomeResults.swamp.doc.strokes.some((s) => s.id === 'settle-water-marsh' && s.material === 'wasser'),
+  'swamp settlement must include settle-water-marsh stroke',
+);
+assert.ok(
+  biomeResults.swamp.doc.strokes.some((s) => s.id === 'settle-street-main' && s.material === 'holz'),
+  'swamp settlement must use holz plank streets',
+);
+assert.ok(
+  biomeResults.swamp.doc.rooms.some((r) => r.material === 'holz'),
+  'swamp settlement must include holz boardwalk ground parcels',
+);
+assert.ok(
+  !biomeResults.swamp.doc.objects.some((o) => o.kind === 'veg.pine'),
+  'swamp settlement must not place veg.pine',
+);
+assert.ok(
+  biomeResults.coastal.doc.strokes.some((s) => s.id === 'settle-water-coast' && s.material === 'wasser'),
+  'coastal settlement must include settle-water-coast stroke',
+);
+assert.ok(
+  biomeResults.coastal.doc.strokes.some((s) => s.id === 'settle-street-main' && s.material === 'sand'),
+  'coastal village settlement must use sand primary street',
+);
+
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
   buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),
