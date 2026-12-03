@@ -722,8 +722,10 @@ export function UnifiedAtlasEditor({
     String(settlementMeta?.seed ?? 1604),
   );
   const [settlementBiome, setSettlementBiome] = useState<SettlementBiomeKind>(
-    () => settlementMeta?.biome ?? 'temperate',
+    () => (settlementMeta?.profile === 'vlonvhel' ? 'temperate' : (settlementMeta?.biome ?? 'temperate')),
   );
+  const effectiveSettlementBiome: SettlementBiomeKind =
+    settlementProfile === 'vlonvhel' ? 'temperate' : settlementBiome;
   const [settlementPreview, setSettlementPreview] = useState<SettlementGenerateResult | null>(null);
   const settlementPreviewRef = useRef(settlementPreview);
   settlementPreviewRef.current = settlementPreview;
@@ -3112,7 +3114,7 @@ export function UnifiedAtlasEditor({
     const result = generateSettlementExterior({
       seed: seedNum,
       profile: settlementProfile,
-      biome: settlementBiome,
+      biome: effectiveSettlementBiome,
       ...(settlementMeta?.population !== undefined
         ? { population: settlementMeta.population }
         : {}),
@@ -3120,7 +3122,7 @@ export function UnifiedAtlasEditor({
     });
     setSettlementPreview(result);
   }, [
-    settlementBiome,
+    effectiveSettlementBiome,
     settlementMeta?.population,
     settlementProfile,
     settlementSeed,
@@ -3152,7 +3154,7 @@ export function UnifiedAtlasEditor({
     ).sort();
     const committedSignatures = buildSettlementBaselineSignatures(outcome.doc);
     const nextMeta = buildSettlementGeneratorMeta(settlementPreview, true, {
-      biome: settlementBiome,
+      biome: effectiveSettlementBiome,
       ...(settlementMeta?.population !== undefined
         ? { population: settlementMeta.population }
         : {}),
@@ -3178,7 +3180,7 @@ export function UnifiedAtlasEditor({
     pushHistory,
     settlementBaseline,
     settlementBaselineSignatures,
-    settlementBiome,
+    effectiveSettlementBiome,
     settlementKnownGeneratedIds,
     settlementMeta,
     settlementPreview,
@@ -3201,7 +3203,13 @@ export function UnifiedAtlasEditor({
           data-atlas-settlement-profile
           className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm"
           value={settlementProfile}
-          onChange={(e) => setSettlementProfile(e.target.value as SettlementProfileId)}
+          onChange={(e) => {
+            const next = e.target.value as SettlementProfileId;
+            setSettlementProfile(next);
+            if (next === 'vlonvhel') {
+              setSettlementBiome('temperate');
+            }
+          }}
         >
           {SETTLEMENT_PROFILE_IDS.map((id) => (
             <option key={id} value={id}>
@@ -3213,8 +3221,9 @@ export function UnifiedAtlasEditor({
         <select
           id="atlas-settlement-biome"
           data-atlas-settlement-biome
-          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm"
-          value={settlementBiome}
+          disabled={settlementProfile === 'vlonvhel'}
+          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+          value={effectiveSettlementBiome}
           onChange={(e) => setSettlementBiome(e.target.value as SettlementBiomeKind)}
         >
           {(Object.keys(SETTLEMENT_BIOME_LABELS) as SettlementBiomeKind[]).map((key) => (
@@ -3223,6 +3232,11 @@ export function UnifiedAtlasEditor({
             </option>
           ))}
         </select>
+        {settlementProfile === 'vlonvhel' ? (
+          <p className="text-[11px] text-muted-foreground">
+            Vlonvhel nutzt das kanonische Biom „Gemäßigt“.
+          </p>
+        ) : null}
         <Label htmlFor="atlas-settlement-seed">Seed</Label>
         <Input
           id="atlas-settlement-seed"
@@ -3311,7 +3325,7 @@ export function UnifiedAtlasEditor({
         ? `:floor:${activeFloorLevel}`
         : '';
     if (settlementPreview) {
-      return `${mapKey}${legacyFloorSuffix}:settle-preview:${settlementPreview.fingerprint}:${settlementBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
+      return `${mapKey}${legacyFloorSuffix}:settle-preview:${settlementPreview.fingerprint}:${effectiveSettlementBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
     }
     if (!dungeonPreview?.payload) return `${mapKey}${legacyFloorSuffix}`;
     const gen = dungeonPreview.generate;
@@ -3323,7 +3337,7 @@ export function UnifiedAtlasEditor({
     activeFloorLevel,
     dungeonPreview,
     settlementPreview,
-    settlementBiome,
+    effectiveSettlementBiome,
   ]);
 
   const handleWebglPersist = useCallback(

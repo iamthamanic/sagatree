@@ -443,11 +443,11 @@
     },
     {
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
-      "sha256": "f94f4921845c138b4f4fb538e7995df3956ab76e1ff07e78eae61f3b9b214af5"
+      "sha256": "a21a70aef6fa43154c248ce7e19992c78f3e138673a2e90ca626a3b4405f058b"
     },
     {
       "path": "src/domains/world/atlas/settlement-generator.ts",
-      "sha256": "c00b3d5db7dd10b722935581681e8c0b8949644bcbf90a6c6e739be8a411cb14"
+      "sha256": "a53b2dbd18e13c446155efb4e2b53b4c14b08fa2786320344d096d28c63932fa"
     },
     {
       "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -3227,8 +3227,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "SettlementCommitOutcome",
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
-      "line": 351,
-      "endLine": 356,
+      "line": 353,
+      "endLine": 358,
       "text": "export type SettlementCommitOutcome = {\n  readonly doc: UnifiedCanvasDoc;\n  readonly preservedIds: readonly string[];\n  readonly replacedCount: number;\n  readonly addedCount: number;\n};"
     },
     {
@@ -3299,8 +3299,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "ParcelSpec",
       "path": "src/domains/world/atlas/settlement-generator.ts",
-      "line": 282,
-      "endLine": 293,
+      "line": 286,
+      "endLine": 297,
       "text": "type ParcelSpec = {\n  readonly id: string;\n  readonly material: UnifiedCanvasMaterial;\n  readonly x: number;\n  readonly y: number;\n  readonly w: number;\n  readonly h: number;\n  readonly building: SettlementPrefabId | null;\n  readonly buildingId: string | null;\n  /** Optional override for building center (Herberge anchor). */\n  readonly buildingAt?: { readonly x: number; readonly y: number };\n};"
     },
     {

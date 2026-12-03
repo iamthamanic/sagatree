@@ -147,11 +147,13 @@ export function buildSettlementGeneratorMeta(
   ).sort();
   const generatedIds = options?.generatedIds ? [...new Set(options.generatedIds)].sort() : defaultGeneratedIds;
   const baselineSignatures = options?.baselineSignatures ?? buildSettlementBaselineSignatures(result);
+  const effectiveBiome: SettlementBiomeKind | undefined =
+    result.profile === 'vlonvhel' ? 'temperate' : options?.biome;
   return {
     version: result.version,
     seed: result.seed,
     profile: result.profile,
-    ...(options?.biome ? { biome: options.biome } : {}),
+    ...(effectiveBiome ? { biome: effectiveBiome } : {}),
     ...(options?.population !== undefined ? { population: options.population } : {}),
     fingerprint: result.fingerprint,
     confirmed,

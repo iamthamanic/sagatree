@@ -235,7 +235,11 @@ export function normalizeSettlementGenerateParams(
       ? Math.max(40, Math.min(80_000, Math.round(popRaw)))
       : undefined;
   const biome: SettlementBiomeKind =
-    params.biome && BIOME_SET.has(params.biome) ? params.biome : 'temperate';
+    profile === 'vlonvhel'
+      ? 'temperate'
+      : params.biome && BIOME_SET.has(params.biome)
+        ? params.biome
+        : 'temperate';
   const b = params.bounds;
   let bounds: SettlementBounds | undefined;
   if (b && [b.minX, b.minY, b.maxX, b.maxY].every(Number.isFinite)) {

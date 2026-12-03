@@ -464,6 +464,16 @@ for (const obj of compactGen.doc.objects) {
   );
 }
 
+// 10. Vlonvhel profile always locks biome to canonical 'temperate'
+const vlonvhelNorm = mod.normalizeSettlementGenerateParams({
+  seed: 1,
+  profile: 'vlonvhel',
+  biome: 'arid',
+});
+assert.equal(vlonvhelNorm.biome, 'temperate');
+const vlonvhelMeta = buildSettlementGeneratorMeta(a, true, { biome: 'arid' });
+assert.equal(vlonvhelMeta.biome, 'temperate');
+
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
   buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),

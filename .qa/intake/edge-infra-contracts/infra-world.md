@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `c758866720c04b9d7bfcdce63e6a927c911400be53c2bf1d8a6920570e7b5fa6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `8a8c1eb85268e41c0e066071351d5fb7394040b427ab0ad7fe4941dfac6aa653`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6928,8 +6928,8 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/map-edit-ops.ts` | `3440965957e4212748d109f74ce202fa7a320840d5c9f1347b0457347c797b95` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
-| `src/domains/world/atlas/settlement-forge-workflow.ts` | `f94f4921845c138b4f4fb538e7995df3956ab76e1ff07e78eae61f3b9b214af5` |
-| `src/domains/world/atlas/settlement-generator.ts` | `c00b3d5db7dd10b722935581681e8c0b8949644bcbf90a6c6e739be8a411cb14` |
+| `src/domains/world/atlas/settlement-forge-workflow.ts` | `a21a70aef6fa43154c248ce7e19992c78f3e138673a2e90ca626a3b4405f058b` |
+| `src/domains/world/atlas/settlement-generator.ts` | `a53b2dbd18e13c446155efb4e2b53b4c14b08fa2786320344d096d28c63932fa` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `717827b9b0ed88ba1bf66078d23dc226df7ee1b2277f85654d355a86b0aa1b55` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
