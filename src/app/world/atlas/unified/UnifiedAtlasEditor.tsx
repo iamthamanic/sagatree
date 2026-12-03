@@ -759,9 +759,15 @@ export function UnifiedAtlasEditor({
     if (settlementMeta) {
       setSettlementProfile(settlementMeta.profile);
       setSettlementSeed(String(settlementMeta.seed));
-      if (settlementMeta.biome) setSettlementBiome(settlementMeta.biome);
+      setSettlementBiome(
+        settlementMeta.profile === 'vlonvhel' ? 'temperate' : (settlementMeta.biome ?? 'temperate'),
+      );
+    } else {
+      setSettlementProfile('village');
+      setSettlementSeed('1604');
+      setSettlementBiome('temperate');
     }
-  }, [settlementMeta]);
+  }, [settlementMeta, mapKey]);
   const [placeBusy, setPlaceBusy] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [toolsExpanded, setToolsExpanded] = useState(false);
