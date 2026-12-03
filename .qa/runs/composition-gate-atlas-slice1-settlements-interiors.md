@@ -1,5 +1,5 @@
 # Composition Gate — atlas-slice1-settlements-interiors
-- HEAD_SHA: daebadde2506fcc1005f6e8238a3525105e45126
+- HEAD_SHA: 9a45c1634b0dca33e089a9181209945c9e9cfc02
 - BASE_SHA: 89301d7b53b51e9ef228935513671d0fa8c29d7e
 - HOP_DIGEST: 5bdeef9a9baa099155b300cb95f1984602dff661ad4506a4d9d473050e09d38d
 - Date: 2026-12-02
