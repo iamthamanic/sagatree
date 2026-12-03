@@ -1081,6 +1081,19 @@ export function useWorldAtlasEditor({
       const sentRuntime = webglRuntimeRef.current;
       const sentDungeon = dungeonMetaRef.current;
       const sentSettlement = settlementMetaRef.current;
+      let effectiveMeta = nextMeta;
+      if (vm.id === activeMapIdRef.current) {
+        if (sentDungeon) {
+          effectiveMeta = mergeDungeonMetaIntoGeneratorMeta(effectiveMeta, sentDungeon);
+        }
+        if (sentSettlement) {
+          effectiveMeta = mergeSettlementMetaIntoGeneratorMeta(effectiveMeta, sentSettlement);
+        } else if (SETTLEMENT_META_KEY in effectiveMeta) {
+          const rest = { ...effectiveMeta };
+          delete rest[SETTLEMENT_META_KEY];
+          effectiveMeta = rest;
+        }
+      }
       const saved = await worldAtlasService.upsertMap({
         worldProfileId: vm.worldProfileId,
         mapId: vm.id,
@@ -1092,7 +1105,7 @@ export function useWorldAtlasEditor({
         layers: vm.layers,
         basemapStoragePath: vm.basemapStoragePath,
         azgaarMapStoragePath: vm.azgaarMapStoragePath,
-        generatorMeta: nextMeta,
+        generatorMeta: effectiveMeta,
         expectedRevision: vm.revision,
       });
       delete prefetchedVmRef.current[saved.id];
