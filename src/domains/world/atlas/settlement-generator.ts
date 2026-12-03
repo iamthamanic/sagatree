@@ -926,14 +926,21 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
     placedIdx += 1;
   }
 
-  // Roadside street lanterns & market props
+  // Roadside street lanterns & market props (scaled & clamped to stay inside compact bounds)
+  const lampInnerX = round1(Math.min(38, halfW * 0.45));
+  const lampOuterX = round1(Math.min(88, halfW * 0.72));
+  const lampInnerY = round1(Math.min(18, halfH * 0.22));
+  const lampOuterY = round1(Math.min(16, halfH * 0.2));
   const lampOffsets: Array<[number, number]> = [
-    [cx - 38, cy - 18],
-    [cx + 38, cy + 18],
-    [cx - 88, cy + 16],
-    [cx + 88, cy - 16],
+    [round1(cx - lampInnerX), round1(cy - lampInnerY)],
+    [round1(cx + lampInnerX), round1(cy + lampInnerY)],
+    [round1(cx - lampOuterX), round1(cy + lampOuterY)],
+    [round1(cx + lampOuterX), round1(cy - lampOuterY)],
   ];
   lampOffsets.forEach(([lx, ly], idx) => {
+    if (lx < bounds.minX + 6 || lx > bounds.maxX - 6 || ly < bounds.minY + 6 || ly > bounds.maxY - 6) {
+      return;
+    }
     if (!isBuildablePoint(lx, ly)) return;
     const lamp = placePrefab(`settle-prop-lamp-${idx + 1}`, 'prop.lamp', lx, ly, 1);
     if (lamp) objects.push(lamp);
@@ -978,6 +985,14 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
     const dist = Math.min(halfW, halfH) * (0.76 + rng() * 0.28);
     const vx = round1(cx + Math.cos(theta) * dist);
     const vy = round1(cy + Math.sin(theta) * dist);
+    if (
+      vx < bounds.minX + 6 ||
+      vx > bounds.maxX - 6 ||
+      vy < bounds.minY + 6 ||
+      vy > bounds.maxY - 6
+    ) {
+      continue;
+    }
     if (!isBuildablePoint(vx, vy)) continue;
     if (placedBuildings.some((b) => Math.hypot(b.x - vx, b.y - vy) < 28)) continue;
     const rockCutoff = biome === 'swamp' ? 6 : 4;

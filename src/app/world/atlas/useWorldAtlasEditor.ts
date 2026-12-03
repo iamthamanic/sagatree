@@ -1080,6 +1080,7 @@ export function useWorldAtlasEditor({
       const sentDoc = canvasDocRef.current;
       const sentRuntime = webglRuntimeRef.current;
       const sentDungeon = dungeonMetaRef.current;
+      const sentSettlement = settlementMetaRef.current;
       const saved = await worldAtlasService.upsertMap({
         worldProfileId: vm.worldProfileId,
         mapId: vm.id,
@@ -1107,7 +1108,8 @@ export function useWorldAtlasEditor({
         const editedDuringSave =
           canvasDocRef.current !== sentDoc ||
           webglRuntimeRef.current !== sentRuntime ||
-          dungeonMetaRef.current !== sentDungeon;
+          dungeonMetaRef.current !== sentDungeon ||
+          settlementMetaRef.current !== sentSettlement;
         if (!editedDuringSave) {
           dirtyCanvasRef.current = false;
           setDirtyCanvas(false);
