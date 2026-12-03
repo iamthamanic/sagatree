@@ -2054,6 +2054,11 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
+  console.log('#1309/#1298 Three.js authoring parity, multi-LOD procedural meshes & slope anchoring...');
+  execFileSync(process.execPath, ['scripts/atlas-three-authoring-lod.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   console.log('Atlas place nav LOD anchors...');
   execFileSync(process.execPath, ['scripts/atlas-place-nav.self-test.mjs'], {
     cwd: root,

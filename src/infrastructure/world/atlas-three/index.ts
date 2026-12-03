@@ -25,6 +25,7 @@ export {
   ATLAS_THREE_SURFACES,
   AtlasThreeGeoBuilder,
   atlasThreeFloorSurface,
+  buildAtlasScatterGeometry,
   buildAtlasThreeScenePlan,
   type AtlasThreeAoDisc,
   type AtlasThreeLook,

@@ -38,6 +38,7 @@ import {
   GridFour,
   Hand,
   HouseLine,
+  Magnet,
   MagnifyingGlass,
   MapPin,
   Moon,
@@ -56,6 +57,8 @@ import {
 import {
   ATLAS_BIOME_BRUSHES,
   ATLAS_TERRAIN_SCULPT_MODES,
+  DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+  DEFAULT_ATLAS_3D_GRID_STEP,
   applyAtlasTerrainSculptDab,
   MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
@@ -72,8 +75,11 @@ import {
   resolveWorldCalibrationMetersPerUnit,
   resolveWorldFocusTarget,
   shouldPromptSpatialOperation,
+  snapAtlasAngleDeg,
+  snapAtlasWorldPoint,
   switchWorldCameraProjection,
   worldToLocal,
+  type AtlasGeometryLodTier,
   type AtlasWorldFocusIntent,
   type AtlasZoomLayerState,
   type SpatialBounds2D,
@@ -283,6 +289,7 @@ type DragSession =
     readonly origY: number;
     readonly origSize: number;
     readonly planeY?: number;
+    readonly axisLock?: 'x' | 'z' | null;
     readonly spatialEntityId?: string | null;
     readonly spatialMapId?: string | null;
     readonly origBoundsWorld?: SpatialBounds2D | null;
@@ -417,6 +424,9 @@ export function AtlasThreeWorkstation({
   const [lightingMode, setLightingMode] = useState<AtlasThreeLightingMode>('day');
   const [styleMode, setStyleMode] = useState<AtlasThreeStyleMode>('pbr');
   const [showGrid, setShowGrid] = useState(false);
+  const [snapEnabled, setSnapEnabled] = useState(false);
+  const snapEnabledRef = useRef(snapEnabled);
+  snapEnabledRef.current = snapEnabled;
   const [hideRoofs, setHideRoofs] = useState(false);
   const [sculptMode, setSculptMode] = useState<AtlasTerrainSculptMode>('raise');
   const [sculptRadius, setSculptRadius] = useState(64);
@@ -984,6 +994,9 @@ export function AtlasThreeWorkstation({
             triangles: number;
             clearRootCount: number;
             activeMapCount: number;
+            lodTier: AtlasGeometryLodTier;
+            scatterInstances: number;
+            snapEnabled: boolean;
             multiMap: AtlasThreeMultiMapStats;
             terrain: AtlasThreeWorldTerrainStats;
             portalTransitionVisible: boolean;
@@ -1036,7 +1049,10 @@ export function AtlasThreeWorkstation({
             readonly rooms: number;
             readonly clearRootCount: number;
             readonly activeMapCount: number;
+            readonly lodTier: AtlasGeometryLodTier;
+            readonly scatterInstances: number;
           };
+          setSnapEnabled: (enabled: boolean) => void;
           pickAt: (px: number, py: number) => string | null;
           getRendererInfo: () => {
             readonly webglRenderer: string;
@@ -1101,6 +1117,8 @@ export function AtlasThreeWorkstation({
             rooms: 0,
             clearRootCount: 0,
             activeMapCount: 0,
+            lodTier: 'mid' as AtlasGeometryLodTier,
+            scatterInstances: 0,
           };
           const emptyTerrain: AtlasThreeWorldTerrainStats = {
             enabled: false,
@@ -1151,6 +1169,9 @@ export function AtlasThreeWorkstation({
             triangles: stats.triangles,
             clearRootCount: stats.clearRootCount,
             activeMapCount: stats.activeMapCount,
+            lodTier: stats.lodTier,
+            scatterInstances: stats.scatterInstances,
+            snapEnabled: snapEnabledRef.current,
             multiMap,
             terrain: multiMap.terrain,
             portalTransitionVisible: Boolean(portalTransitionRef.current),
@@ -1195,7 +1216,10 @@ export function AtlasThreeWorkstation({
             rooms: 0,
             clearRootCount: 0,
             activeMapCount: 0,
+            lodTier: 'mid' as AtlasGeometryLodTier,
+            scatterInstances: 0,
           },
+        setSnapEnabled: (enabled) => setSnapEnabled(enabled),
         pickAt: (px, py) => rt?.pickCanonicalId(px, py) ?? null,
         getRendererInfo: () =>
           rt?.getRendererInfo() ?? {
@@ -1432,13 +1456,22 @@ export function AtlasThreeWorkstation({
   // Keyboard shortcuts (W/E/T/Q, G=Grid, Cmd/Ctrl+Z, Escape, Delete)
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      const tag = (ev.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const targetEl = ev.target as HTMLElement | null;
+      const tag = targetEl?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || targetEl?.isContentEditable) {
+        return;
+      }
       const meta = ev.metaKey || ev.ctrlKey;
-      if (meta && ev.key.toLowerCase() === 'z') {
+      const k = ev.key.toLowerCase();
+      if (meta && k === 'z') {
         ev.preventDefault();
         if (ev.shiftKey) onRedo();
         else onUndo();
+        return;
+      }
+      if (meta && k === 'y') {
+        ev.preventDefault();
+        onRedo();
         return;
       }
       if (ev.key === 'Escape') {
@@ -1446,9 +1479,12 @@ export function AtlasThreeWorkstation({
         setTool('hand');
         return;
       }
-      const k = ev.key.toLowerCase();
       if (k === 'g') {
         setShowGrid((v) => !v);
+        return;
+      }
+      if (k === 'm') {
+        setSnapEnabled((v) => !v);
         return;
       }
       if (!canEdit) return;
@@ -1456,7 +1492,25 @@ export function AtlasThreeWorkstation({
       else if (k === 'w') setTool('move');
       else if (k === 'e') setTool('rotate');
       else if (k === 't') setTool('scale');
-      else if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
+      else if (k === 'r' && selectedId) {
+        const current = docRef.current;
+        const selObj = current.objects.find((o) => o.id === selectedId);
+        if (selObj) {
+          const nextAngle = snapAtlasAngleDeg(
+            (selObj.angle ?? 0) + DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+            DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+            true,
+          );
+          onCommitDocRef.current(
+            applyMapEdit(current, {
+              op: 'transform_object',
+              id: selObj.id,
+              patch: { angle: nextAngle },
+            }),
+            true,
+          );
+        }
+      } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
         const current = docRef.current;
         const cutoff = activeFloorLevelRef.current;
         const target = current.objects.find((o) => o.id === selectedId);
@@ -1631,13 +1685,15 @@ export function AtlasThreeWorkstation({
 
       if (activeTool === 'stamp' && canEdit) {
         if (!editGround) return;
+        const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
+        const snapped = snapAtlasWorldPoint(editGround.x, editGround.z, DEFAULT_ATLAS_3D_GRID_STEP, effectiveSnap);
         const next = applyMapEdit(docRef.current, {
           op: 'add_object',
           object: {
             id: uid(),
             type: stampKind,
-            x: Math.round(editGround.x * 10) / 10,
-            y: Math.round(editGround.z * 10) / 10,
+            x: snapped.x,
+            y: snapped.y,
             size: stampSize,
             angle: 0,
             ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
@@ -1687,6 +1743,41 @@ export function AtlasThreeWorkstation({
         dragRef.current = { kind: 'biome', strokeId, planeY: activeFloorPlaneY };
         canvas.setPointerCapture(ev.pointerId);
         return;
+      }
+
+      const pickedGizmoAxis =
+        canEdit && selectedId && (activeTool === 'move' || activeTool === 'select')
+          ? rt.pickGizmoAxis(px, py)
+          : null;
+      if (pickedGizmoAxis && selectedId) {
+        const selectedObj = docRef.current.objects.find((o) => o.id === selectedId);
+        if (selectedObj) {
+          const objFloor = selectedObj.floorLevel ?? 0;
+          const objPlaneY =
+            objFloor !== 0 ? floorElevationY(docRef.current.floors ?? [], objFloor) : undefined;
+          const objHit =
+            objPlaneY !== undefined ? (rt.screenToGround(px, py, objPlaneY) ?? ground) : ground;
+          const spatialEntity = findSpatialEntityForFeature(selectedObj.id);
+          rt.setActiveGizmoAxis(pickedGizmoAxis);
+          onBeginEditBatchRef.current?.();
+          dragRef.current = {
+            kind: 'move-object',
+            id: selectedObj.id,
+            startGroundX: objHit.x,
+            startGroundZ: objHit.z,
+            origX: selectedObj.x,
+            origY: selectedObj.y,
+            origSize: selectedObj.size,
+            planeY: objPlaneY,
+            axisLock: pickedGizmoAxis,
+            spatialEntityId: spatialEntity?.id ?? null,
+            spatialMapId: spatialEntity?.mapId ?? null,
+            origBoundsWorld: spatialEntity?.boundsWorld ?? null,
+            lastBoundsWorld: null,
+          };
+          canvas.setPointerCapture(ev.pointerId);
+          return;
+        }
       }
 
       const picked = rt.pickCanonicalId(px, py);
@@ -1885,8 +1976,8 @@ export function AtlasThreeWorkstation({
           : ground;
       if (drag.kind === 'move-object' && moveGround) {
         const mapNodes = spatialContainmentRef.current?.world.mapNodes;
-        let nx = Math.round((drag.origX + (moveGround.x - drag.startGroundX)) * 10) / 10;
-        let ny = Math.round((drag.origY + (moveGround.z - drag.startGroundZ)) * 10) / 10;
+        let rawX = drag.origX + (moveGround.x - drag.startGroundX);
+        let rawY = drag.origY + (moveGround.z - drag.startGroundZ);
         if (worldSceneGraphActiveRef.current && mapNodes && drag.spatialMapId) {
           const curLocal = worldToLocal(mapNodes, drag.spatialMapId, {
             x: moveGround.x,
@@ -1897,10 +1988,16 @@ export function AtlasThreeWorkstation({
             y: drag.startGroundZ,
           });
           if (!isAtlasWorldError(curLocal) && !isAtlasWorldError(startLocal)) {
-            nx = Math.round((drag.origX + (curLocal.value.x - startLocal.value.x)) * 10) / 10;
-            ny = Math.round((drag.origY + (curLocal.value.y - startLocal.value.y)) * 10) / 10;
+            rawX = drag.origX + (curLocal.value.x - startLocal.value.x);
+            rawY = drag.origY + (curLocal.value.y - startLocal.value.y);
           }
         }
+        if (drag.axisLock === 'x') rawY = drag.origY;
+        else if (drag.axisLock === 'z') rawX = drag.origX;
+        const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
+        const snapped = snapAtlasWorldPoint(rawX, rawY, DEFAULT_ATLAS_3D_GRID_STEP, effectiveSnap);
+        const nx = drag.axisLock === 'z' ? drag.origX : snapped.x;
+        const ny = drag.axisLock === 'x' ? drag.origY : snapped.y;
         onCommitDocRef.current(
           applyMapEdit(docRef.current, { op: 'move_object', id: drag.id, x: nx, y: ny }),
           false,
@@ -1967,7 +2064,12 @@ export function AtlasThreeWorkstation({
       }
 
       if (drag.kind === 'rotate-object') {
-        const nextAngle = Math.round((drag.origAngle + (px - drag.startPx) * 0.8 + 720) % 360);
+        const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
+        const nextAngle = snapAtlasAngleDeg(
+          drag.origAngle + (px - drag.startPx) * 0.8,
+          DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+          effectiveSnap,
+        );
         onCommitDocRef.current(
           applyMapEdit(docRef.current, {
             op: 'transform_object',
@@ -2134,6 +2236,7 @@ export function AtlasThreeWorkstation({
         onCommitDocRef.current(docRef.current, true);
       }
     }
+    runtimeRef.current?.setActiveGizmoAxis(null);
     dragRef.current = null;
     try {
       canvasRef.current?.releasePointerCapture(ev.pointerId);
@@ -2146,6 +2249,7 @@ export function AtlasThreeWorkstation({
     const drag = dragRef.current;
     if (!drag) return;
     setDragBoundaryBreach(null);
+    runtimeRef.current?.setActiveGizmoAxis(null);
     if (
       drag.kind === 'move-object' ||
       drag.kind === 'rotate-object' ||
@@ -3457,6 +3561,23 @@ export function AtlasThreeWorkstation({
         >
           <GridFour className="size-4" aria-hidden />
         </button>
+
+        {canEdit ? (
+          <button
+            type="button"
+            data-atlas-snap-toggle
+            aria-pressed={snapEnabled}
+            title="Raster- & Winkel-Snap ein-/ausschalten (M · Shift invertiert)"
+            aria-label="Raster-Snap ein-/ausschalten"
+            className={`flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors ${snapEnabled
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent/20 hover:text-accent'
+              }`}
+            onClick={() => setSnapEnabled((v) => !v)}
+          >
+            <Magnet className="size-4" aria-hidden />
+          </button>
+        ) : null}
 
         {/* Interactive 360° Rotating Compass Dial — drag to rotate, click to snap smoothly to 0° North! */}
         <button
