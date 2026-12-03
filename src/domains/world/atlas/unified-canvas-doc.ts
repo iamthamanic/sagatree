@@ -56,7 +56,17 @@ export type UnifiedCanvasStampType =
   | 'bett'
   | 'kiste'
   | 'lampe'
-  | 'teppich';
+  | 'teppich'
+  | 'treppe';
+
+export type UnifiedCanvasOpeningKind = 'door' | 'window' | 'arch';
+
+export type UnifiedCanvasFloorDef = {
+  readonly level: number;
+  readonly label: string;
+  readonly height?: number;
+  readonly secret?: boolean;
+};
 
 export type UnifiedCanvasLayerId =
   | 'terrain'
@@ -73,6 +83,9 @@ export type UnifiedCanvasStroke = {
   readonly material: UnifiedCanvasMaterial;
   readonly width: number;
   readonly points: readonly (readonly [number, number])[];
+  /** Floor index (#1315): undefined / 0 = ground floor, >0 = upper, <0 = basement. */
+  readonly floorLevel?: number;
+  readonly secret?: boolean;
 };
 
 export type UnifiedCanvasObject = {
@@ -86,6 +99,10 @@ export type UnifiedCanvasObject = {
   readonly angle?: number;
   /** Optional extruded height for 3D building/prop representation. */
   readonly height?: number;
+  /** Optional floor story index (-5..10; missing = 0 ground floor). */
+  readonly floorLevel?: number;
+  /** Optional owning building / structure identifier (#1315). */
+  readonly buildingId?: string;
   /** GM-only; stripped from party/player projections. */
   readonly secret?: boolean;
 };
@@ -102,6 +119,10 @@ export type UnifiedCanvasRoom = {
    * `x/y/w/h` is the axis-aligned bounding box (compat + LOD).
    */
   readonly points?: readonly (readonly [number, number])[];
+  /** Optional floor story index (-5..10; missing = 0 ground floor). */
+  readonly floorLevel?: number;
+  /** Optional owning building / structure identifier (#1315). */
+  readonly buildingId?: string;
   /** GM-only; stripped from party/player projections. */
   readonly secret?: boolean;
 };
@@ -113,10 +134,16 @@ export type UnifiedCanvasWall = {
   readonly x2: number;
   readonly y2: number;
   readonly width: number;
+  /** Optional floor story index (-5..10; missing = 0 ground floor). */
+  readonly floorLevel?: number;
+  /** Optional custom wall height in world units (#1315). */
+  readonly height?: number;
+  /** GM-only secret wall; stripped from party/player projections. */
+  readonly secret?: boolean;
 };
 
 /**
- * Door opening on a wall (ATL2-C02). `t` is parametric [0,1] along the wall segment.
+ * Door / window / arch opening on a wall (ATL2-C02 / #1315). `t` is parametric [0,1] along the wall segment.
  * Canvas geometry only — never auto-creates a WorldNode.
  */
 export type UnifiedCanvasDoor = {
@@ -124,6 +151,12 @@ export type UnifiedCanvasDoor = {
   readonly wallId: string;
   readonly t: number;
   readonly width: number;
+  /** Optional floor story index (-5..10; missing = 0 ground floor). */
+  readonly floorLevel?: number;
+  /** Optional opening kind ('door' default, 'window', 'arch'). */
+  readonly openingKind?: UnifiedCanvasOpeningKind;
+  /** GM-only secret opening (e.g. secret door); stripped from party projections. */
+  readonly secret?: boolean;
 };
 
 export type UnifiedCanvasLayersVisible = Readonly<Record<UnifiedCanvasLayerId, boolean>>;
@@ -136,6 +169,8 @@ export type UnifiedCanvasDoc = {
   readonly layers: UnifiedCanvasLayersVisible;
   /** Optional; parsers default to {}. Locked layers reject edit hits. */
   readonly layerLocks?: UnifiedCanvasLayerLocks;
+  /** Optional multi-story building floor definitions (#1315). */
+  readonly floors?: readonly UnifiedCanvasFloorDef[];
   readonly strokes: readonly UnifiedCanvasStroke[];
   readonly objects: readonly UnifiedCanvasObject[];
   readonly rooms: readonly UnifiedCanvasRoom[];
@@ -173,7 +208,16 @@ const STAMPS: ReadonlySet<string> = new Set([
   'kiste',
   'lampe',
   'teppich',
+  'treppe',
 ]);
+
+const OPENING_KINDS: ReadonlySet<string> = new Set(['door', 'window', 'arch']);
+
+function parseFloorLevel(raw: unknown): number | undefined {
+  if (!isFiniteNum(raw)) return undefined;
+  const rounded = Math.round(raw);
+  return Math.max(-5, Math.min(10, rounded));
+}
 
 export function defaultUnifiedCanvasLayers(): UnifiedCanvasLayersVisible {
   return {
@@ -258,6 +302,28 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
   }
   const layerLocks: UnifiedCanvasLayerLocks = layerLocksMut;
 
+  let floors: UnifiedCanvasFloorDef[] | undefined;
+  if (docRaw.floors !== undefined) {
+    if (!Array.isArray(docRaw.floors)) return null;
+    floors = [];
+    const seenLevels = new Set<number>();
+    for (const f of docRaw.floors) {
+      if (!f || typeof f !== 'object') return null;
+      const row = f as Record<string, unknown>;
+      const level = parseFloorLevel(row.level);
+      if (level === undefined || typeof row.label !== 'string') return null;
+      if (seenLevels.has(level)) continue;
+      seenLevels.add(level);
+      floors.push({
+        level,
+        label: row.label.trim() || (level === 0 ? 'Erdgeschoss (EG)' : `${level}. Stock`),
+        ...(isFiniteNum(row.height) && row.height > 0 ? { height: row.height } : {}),
+        ...(row.secret === true ? { secret: true } : {}),
+      });
+    }
+    floors.sort((a, b) => a.level - b.level);
+  }
+
   const strokes: UnifiedCanvasStroke[] = [];
   for (const s of docRaw.strokes) {
     if (!s || typeof s !== 'object') return null;
@@ -266,11 +332,14 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     if (!isFiniteNum(row.width)) return null;
     const points = parsePoints(row.points);
     if (!points) return null;
+    const floorLevel = parseFloorLevel(row.floorLevel);
     strokes.push({
       id: row.id,
       material: row.material as UnifiedCanvasMaterial,
       width: row.width,
       points,
+      ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      ...(row.secret === true ? { secret: true } : {}),
     });
   }
 
@@ -280,6 +349,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     const row = o as Record<string, unknown>;
     if (typeof row.id !== 'string' || !STAMPS.has(String(row.type))) return null;
     if (!isFiniteNum(row.x) || !isFiniteNum(row.y) || !isFiniteNum(row.size)) return null;
+    const floorLevel = parseFloorLevel(row.floorLevel);
     objects.push({
       id: row.id,
       type: row.type as UnifiedCanvasStampType,
@@ -289,6 +359,10 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
       angle: isFiniteNum(row.angle) ? row.angle : 0,
       ...(isFiniteNum(row.z) ? { z: row.z } : {}),
       ...(isFiniteNum(row.height) && row.height > 0 ? { height: row.height } : {}),
+      ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      ...(typeof row.buildingId === 'string' && row.buildingId.length > 0
+        ? { buildingId: row.buildingId }
+        : {}),
       ...(row.secret === true ? { secret: true } : {}),
     });
   }
@@ -298,6 +372,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     if (!r || typeof r !== 'object') return null;
     const row = r as Record<string, unknown>;
     if (typeof row.id !== 'string' || !MATERIALS.has(String(row.material))) return null;
+    const floorLevel = parseFloorLevel(row.floorLevel);
     let points: readonly (readonly [number, number])[] | undefined;
     if (row.points !== undefined) {
       const rawPts = parsePoints(row.points);
@@ -317,6 +392,10 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
         h: box.h,
         material: row.material as UnifiedCanvasMaterial,
         points,
+        ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+        ...(typeof row.buildingId === 'string' && row.buildingId.length > 0
+          ? { buildingId: row.buildingId }
+          : {}),
         ...(row.secret === true ? { secret: true } : {}),
       });
       continue;
@@ -329,6 +408,10 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
       w: row.w as number,
       h: row.h as number,
       material: row.material as UnifiedCanvasMaterial,
+      ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      ...(typeof row.buildingId === 'string' && row.buildingId.length > 0
+        ? { buildingId: row.buildingId }
+        : {}),
       ...(row.secret === true ? { secret: true } : {}),
     });
   }
@@ -339,6 +422,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     const row = w as Record<string, unknown>;
     if (typeof row.id !== 'string') return null;
     if (![row.x1, row.y1, row.x2, row.y2, row.width].every(isFiniteNum)) return null;
+    const floorLevel = parseFloorLevel(row.floorLevel);
     walls.push({
       id: row.id,
       x1: row.x1 as number,
@@ -346,6 +430,9 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
       x2: row.x2 as number,
       y2: row.y2 as number,
       width: row.width as number,
+      ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      ...(isFiniteNum(row.height) && row.height > 0 ? { height: row.height } : {}),
+      ...(row.secret === true ? { secret: true } : {}),
     });
   }
 
@@ -362,7 +449,20 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
       const t = row.t as number;
       const width = row.width as number;
       if (!(t >= 0 && t <= 1) || !(width > 0)) return null;
-      doors.push({ id: row.id, wallId: row.wallId, t, width });
+      const floorLevel = parseFloorLevel(row.floorLevel);
+      const openingKind =
+        typeof row.openingKind === 'string' && OPENING_KINDS.has(row.openingKind)
+          ? (row.openingKind as UnifiedCanvasOpeningKind)
+          : undefined;
+      doors.push({
+        id: row.id,
+        wallId: row.wallId,
+        t,
+        width,
+        ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+        ...(openingKind && openingKind !== 'door' ? { openingKind } : {}),
+        ...(row.secret === true ? { secret: true } : {}),
+      });
     }
   }
 
@@ -374,6 +474,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     format: UNIFIED_CANVAS_FORMAT,
     layers,
     layerLocks,
+    ...(floors ? { floors } : {}),
     strokes,
     objects,
     rooms,
@@ -389,11 +490,27 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
     format: UNIFIED_CANVAS_FORMAT,
     layers: { ...doc.layers },
     layerLocks: { ...(doc.layerLocks ?? {}) },
+    ...(doc.floors && doc.floors.length > 0
+      ? {
+          floors: doc.floors.map((f) => ({
+            level: f.level,
+            label: f.label,
+            ...(typeof f.height === 'number' && Number.isFinite(f.height) && f.height > 0
+              ? { height: f.height }
+              : {}),
+            ...(f.secret === true ? { secret: true } : {}),
+          })),
+        }
+      : {}),
     strokes: doc.strokes.map((s) => ({
       id: s.id,
       material: s.material,
       width: s.width,
       points: s.points.map((p) => [p[0], p[1]] as const),
+      ...(typeof s.floorLevel === 'number' && Number.isFinite(s.floorLevel) && s.floorLevel !== 0
+        ? { floorLevel: Math.round(s.floorLevel) }
+        : {}),
+      ...(s.secret === true ? { secret: true } : {}),
     })),
     objects: doc.objects.map((o) => ({
       id: o.id,
@@ -405,6 +522,12 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       ...(typeof o.z === 'number' && Number.isFinite(o.z) ? { z: o.z } : {}),
       ...(typeof o.height === 'number' && Number.isFinite(o.height) && o.height > 0
         ? { height: o.height }
+        : {}),
+      ...(typeof o.floorLevel === 'number' && Number.isFinite(o.floorLevel) && o.floorLevel !== 0
+        ? { floorLevel: Math.round(o.floorLevel) }
+        : {}),
+      ...(typeof o.buildingId === 'string' && o.buildingId.length > 0
+        ? { buildingId: o.buildingId }
         : {}),
       ...(o.secret === true ? { secret: true } : {}),
     })),
@@ -418,14 +541,39 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       ...(r.points && r.points.length >= 3
         ? { points: r.points.map((p) => [p[0], p[1]] as const) }
         : {}),
+      ...(typeof r.floorLevel === 'number' && Number.isFinite(r.floorLevel) && r.floorLevel !== 0
+        ? { floorLevel: Math.round(r.floorLevel) }
+        : {}),
+      ...(typeof r.buildingId === 'string' && r.buildingId.length > 0
+        ? { buildingId: r.buildingId }
+        : {}),
       ...(r.secret === true ? { secret: true } : {}),
     })),
-    walls: [...doc.walls],
+    walls: doc.walls.map((w) => ({
+      id: w.id,
+      x1: w.x1,
+      y1: w.y1,
+      x2: w.x2,
+      y2: w.y2,
+      width: w.width,
+      ...(typeof w.floorLevel === 'number' && Number.isFinite(w.floorLevel) && w.floorLevel !== 0
+        ? { floorLevel: Math.round(w.floorLevel) }
+        : {}),
+      ...(typeof w.height === 'number' && Number.isFinite(w.height) && w.height > 0
+        ? { height: w.height }
+        : {}),
+      ...(w.secret === true ? { secret: true } : {}),
+    })),
     doors: (doc.doors ?? []).map((d) => ({
       id: d.id,
       wallId: d.wallId,
       t: d.t,
       width: d.width,
+      ...(typeof d.floorLevel === 'number' && Number.isFinite(d.floorLevel) && d.floorLevel !== 0
+        ? { floorLevel: Math.round(d.floorLevel) }
+        : {}),
+      ...(d.openingKind && d.openingKind !== 'door' ? { openingKind: d.openingKind } : {}),
+      ...(d.secret === true ? { secret: true } : {}),
     })),
     ...(doc.heightfield
       ? { heightfield: serializeAtlasHeightfield(doc.heightfield) }

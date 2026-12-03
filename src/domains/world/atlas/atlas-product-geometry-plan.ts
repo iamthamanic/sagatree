@@ -7,9 +7,19 @@
  * rooms/props/building footprints. Does not duplicate persisted geometry.
  */
 
+import {
+  floorElevationY,
+  resolveDocFloors,
+} from './atlas-building-interior';
 import { heightfieldContentFingerprint } from './atlas-heightfield';
 import { triangulatePolygon } from './canvas-polygon';
-import { wallPointAt, type UnifiedCanvasDoc, type UnifiedCanvasDoor, type UnifiedCanvasWall } from './unified-canvas-doc';
+import {
+  wallPointAt,
+  type UnifiedCanvasDoc,
+  type UnifiedCanvasDoor,
+  type UnifiedCanvasOpeningKind,
+  type UnifiedCanvasWall,
+} from './unified-canvas-doc';
 import { classifyUnifiedCanvasDoc, type AtlasCanonicalFeatureKind } from './atlas-canonical-features';
 
 export type AtlasProductGeometryKind =
@@ -29,6 +39,8 @@ export type AtlasProductGeometryPrimitive =
       readonly triangles: readonly (readonly [number, number, number])[];
       readonly points: readonly (readonly [number, number])[];
       readonly elevation: number;
+      readonly floorLevel: number;
+      readonly floorElevationY: number;
     }
   | {
       readonly kind: 'path';
@@ -36,6 +48,8 @@ export type AtlasProductGeometryPrimitive =
       readonly canonicalKind: AtlasCanonicalFeatureKind | null;
       readonly points: readonly (readonly [number, number])[];
       readonly width: number;
+      readonly floorLevel: number;
+      readonly floorElevationY: number;
     }
   | {
       readonly kind: 'wall';
@@ -44,7 +58,10 @@ export type AtlasProductGeometryPrimitive =
       readonly start: readonly [number, number];
       readonly end: readonly [number, number];
       readonly width: number;
+      readonly height?: number;
       readonly doorIds: readonly string[];
+      readonly floorLevel: number;
+      readonly floorElevationY: number;
     }
   | {
       readonly kind: 'door';
@@ -53,9 +70,12 @@ export type AtlasProductGeometryPrimitive =
       readonly wallId: string;
       readonly t: number;
       readonly width: number;
+      readonly openingKind: UnifiedCanvasOpeningKind;
       readonly position: readonly [number, number];
       readonly tangent: readonly [number, number];
       readonly normal: readonly [number, number];
+      readonly floorLevel: number;
+      readonly floorElevationY: number;
     }
   | {
       readonly kind: 'prop' | 'building_footprint';
@@ -67,6 +87,8 @@ export type AtlasProductGeometryPrimitive =
       readonly elevation: number;
       readonly height: number;
       readonly stamp: string;
+      readonly floorLevel: number;
+      readonly floorElevationY: number;
     };
 
 export type AtlasProductGeometryPlan = {
@@ -131,6 +153,8 @@ export function buildAtlasProductGeometryPlan(
     doorsByWall.set(d.wallId, list);
   }
 
+  const floors = resolveDocFloors(doc);
+  const floorY = (lvl: number | undefined): number => floorElevationY(floors, lvl ?? 0);
   const primitives: AtlasProductGeometryPrimitive[] = [];
   const counts = emptyCounts();
 
@@ -149,6 +173,7 @@ export function buildAtlasProductGeometryPlan(
           ] as const);
     const triangles = triangulatePolygon(points) ?? [];
     const kind: 'area' | 'room' = isInteriorRoom ? 'room' : 'area';
+    const fl = typeof room.floorLevel === 'number' && Number.isFinite(room.floorLevel) ? Math.round(room.floorLevel) : 0;
     primitives.push({
       kind,
       id: room.id,
@@ -156,22 +181,31 @@ export function buildAtlasProductGeometryPlan(
       triangles,
       points,
       elevation: 0,
+      floorLevel: fl,
+      floorElevationY: floorY(fl),
     });
     counts[kind] += 1;
   }
 
   for (const stroke of doc.strokes) {
+    const fl =
+      typeof stroke.floorLevel === 'number' && Number.isFinite(stroke.floorLevel)
+        ? Math.round(stroke.floorLevel)
+        : 0;
     primitives.push({
       kind: 'path',
       id: stroke.id,
       canonicalKind: byId.get(stroke.id) ?? null,
       points: stroke.points.map((p) => [p[0], p[1]] as const),
       width: stroke.width,
+      floorLevel: fl,
+      floorElevationY: floorY(fl),
     });
     counts.path += 1;
   }
 
   for (const wall of doc.walls) {
+    const fl = typeof wall.floorLevel === 'number' && Number.isFinite(wall.floorLevel) ? Math.round(wall.floorLevel) : 0;
     primitives.push({
       kind: 'wall',
       id: wall.id,
@@ -179,7 +213,10 @@ export function buildAtlasProductGeometryPlan(
       start: [wall.x1, wall.y1],
       end: [wall.x2, wall.y2],
       width: wall.width,
+      ...(typeof wall.height === 'number' && wall.height > 0 ? { height: wall.height } : {}),
       doorIds: doorsByWall.get(wall.id) ?? [],
+      floorLevel: fl,
+      floorElevationY: floorY(fl),
     });
     counts.wall += 1;
   }
@@ -189,6 +226,11 @@ export function buildAtlasProductGeometryPlan(
     if (!wall) continue;
     const place = doorPlacement(wall, door);
     if (!place) continue;
+    const rawFl =
+      typeof door.floorLevel === 'number' && Number.isFinite(door.floorLevel)
+        ? door.floorLevel
+        : wall.floorLevel;
+    const fl = typeof rawFl === 'number' && Number.isFinite(rawFl) ? Math.round(rawFl) : 0;
     primitives.push({
       kind: 'door',
       id: door.id,
@@ -196,9 +238,12 @@ export function buildAtlasProductGeometryPlan(
       wallId: door.wallId,
       t: door.t,
       width: door.width,
+      openingKind: door.openingKind ?? 'door',
       position: place.position,
       tangent: place.tangent,
       normal: place.normal,
+      floorLevel: fl,
+      floorElevationY: floorY(fl),
     });
     counts.door += 1;
   }
@@ -208,6 +253,7 @@ export function buildAtlasProductGeometryPlan(
     const isFootprint =
       canonicalKind === 'building_footprint' || obj.type === 'haus' || obj.type === 'turm';
     const kind: 'prop' | 'building_footprint' = isFootprint ? 'building_footprint' : 'prop';
+    const fl = typeof obj.floorLevel === 'number' && Number.isFinite(obj.floorLevel) ? Math.round(obj.floorLevel) : 0;
     primitives.push({
       kind,
       id: obj.id,
@@ -218,11 +264,14 @@ export function buildAtlasProductGeometryPlan(
       elevation: typeof obj.z === 'number' && Number.isFinite(obj.z) ? obj.z : 0,
       height: typeof obj.height === 'number' && obj.height > 0 ? obj.height : 1,
       stamp: obj.type,
+      floorLevel: fl,
+      floorElevationY: floorY(fl),
     });
     counts[kind] += 1;
   }
 
   const contentFingerprint = [
+    `f${floors.map((fl) => `${fl.level}:${fl.height ?? 34}`).join(',')}`,
     `r${doc.rooms.length}`,
     `s${doc.strokes.length}`,
     `w${doc.walls.length}`,
@@ -231,19 +280,19 @@ export function buildAtlasProductGeometryPlan(
     heightfieldContentFingerprint(doc.heightfield),
     ...primitives.map((p) => {
       if (p.kind === 'door') {
-        return `door:${p.id}:${p.wallId}:${p.t.toFixed(4)}:${p.width}`;
+        return `door:${p.id}:${p.wallId}:${p.t.toFixed(4)}:${p.width}:${p.openingKind}@${p.floorLevel}`;
       }
       if (p.kind === 'wall') {
-        return `wall:${p.id}:${p.start.join(',')}:${p.end.join(',')}:${p.width}:doors=${p.doorIds.join('+')}`;
+        return `wall:${p.id}:${p.start.join(',')}:${p.end.join(',')}:${p.width}:h=${p.height ?? ''}:doors=${p.doorIds.join('+')}@${p.floorLevel}`;
       }
       if (p.kind === 'path') {
-        return `path:${p.id}:${p.points.length}:${p.width}`;
+        return `path:${p.id}:${p.points.length}:${p.width}@${p.floorLevel}`;
       }
       if (p.kind === 'area' || p.kind === 'room') {
-        return `${p.kind}:${p.id}:tris=${p.triangles.length}`;
+        return `${p.kind}:${p.id}:tris=${p.triangles.length}@${p.floorLevel}`;
       }
       if (p.kind === 'prop' || p.kind === 'building_footprint') {
-        return `${p.kind}:${p.id}:${p.x},${p.y}:${p.size}:${p.elevation}:${p.height}:${p.stamp}`;
+        return `${p.kind}:${p.id}:${p.x},${p.y}:${p.size}:${p.elevation}:${p.height}:${p.stamp}@${p.floorLevel}`;
       }
       return `${p.kind}:${p.id}`;
     }),

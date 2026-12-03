@@ -358,6 +358,14 @@ function propInto(
     case 'teppich':
       box('floor-dirt', x, elev + u, z, 80 * u, 2 * u, 48 * u);
       break;
+    case 'treppe': {
+      for (let step = 0; step < 6; step += 1) {
+        const yStep = elev + (step * 4.2 + 2.1) * u;
+        const zStep = z + (step - 2.5) * 9 * u;
+        box('wood', x, yStep, zStep, 34 * u, 4.2 * u, 10 * u);
+      }
+      break;
+    }
     case 'lampe': {
       box('wood-dark', x, elev + 20 * u, z, 6 * u, 40 * u, 6 * u);
       octa('flame', x, elev + 44 * u, z, 8 * u);

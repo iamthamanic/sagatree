@@ -54,16 +54,32 @@ export {
   wallPointAt,
   type UnifiedCanvasDoc,
   type UnifiedCanvasDoor,
+  type UnifiedCanvasFloorDef,
   type UnifiedCanvasLayerId,
   type UnifiedCanvasLayerLocks,
   type UnifiedCanvasMaterial,
   type UnifiedCanvasObject,
+  type UnifiedCanvasOpeningKind,
   type UnifiedCanvasRoom,
   type UnifiedCanvasStampType,
   type UnifiedCanvasStroke,
   type UnifiedCanvasTool,
   type UnifiedCanvasWall,
 } from './unified-canvas-doc';
+
+export {
+  DEFAULT_BUILDING_FLOOR_HEIGHT,
+  MAX_BUILDING_FLOOR_LEVEL,
+  MIN_BUILDING_FLOOR_LEVEL,
+  addFloorToDoc,
+  buildHerbergeMultiFloorTemplate,
+  defaultFloorLabelDe,
+  filterDocForActiveFloor,
+  floorElevationY,
+  isHerbergeInteriorContext,
+  resolveDocFloors,
+  type AddFloorOptions,
+} from './atlas-building-interior';
 
 export {
   bboxFromPoints,
@@ -228,21 +244,42 @@ export {
 export {
   SETTLEMENT_GENERATOR_VERSION,
   SETTLEMENT_PREFAB_CATALOG,
+  SETTLEMENT_PROFILE_IDS,
   VLONVHEL_HERBERGE_ANCHOR,
   VLONVHEL_SETTLEMENT_SEED,
   VLONVHEL_SETTLEMENT_SEED_KEY,
   buildVlonvhelSettlementCanvasDoc,
   fingerprintSettlementLayout,
   generateSettlementExterior,
+  inferSettlementProfile,
   normalizeSettlementGenerateParams,
   settlementPrefabById,
   settlementSeedFromKey,
+  type SettlementBiomeKind,
+  type SettlementBounds,
   type SettlementGenerateParams,
   type SettlementGenerateResult,
+  type SettlementInferInput,
   type SettlementPrefabDef,
   type SettlementPrefabId,
   type SettlementProfileId,
 } from './settlement-generator';
+
+export {
+  SETTLEMENT_META_KEY,
+  buildSettlementBaselineSignatures,
+  buildSettlementGeneratorMeta,
+  commitSettlementToDoc,
+  detectManuallyModifiedSettlementIds,
+  extractSettlementGeneratorMeta,
+  isSettlementGeneratedFeatureId,
+  mergeSettlementMetaIntoGeneratorMeta,
+  mergeSettlementPreviewIntoDoc,
+  settlementNeedsReforgeConfirm,
+  stripSettlementGeneratedFeatures,
+  type SettlementCommitOutcome,
+  type SettlementGeneratorMeta,
+} from './settlement-forge-workflow';
 
 export {
   DUNGEON_CELL_FLOOR,

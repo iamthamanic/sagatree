@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  MAX_BUILDING_FLOOR_LEVEL,
   resolveAtlasDioramaLightProfile,
   resolveAtlasGraphicsPreset,
   type DungeonThemeKey,
@@ -98,6 +99,8 @@ export type AtlasNative3dEditorProps = {
   readonly activeNodeKind?: WorldNodeKind | null;
   /** Client-side mutation gate; RPC/RLS remain authority. */
   readonly canEdit?: boolean;
+  /** Lock interactive mutations & floor creation while a forge preview overlay is shown. */
+  readonly previewLocked?: boolean;
   /** Active map sketch status for honest empty / drill gates (#752). */
   readonly mapSketchStatus?: 'unlocated' | 'unsketched' | 'ready' | null;
   /** Content scale of the active product map (terrain vs floor plan rendering). */
@@ -131,6 +134,10 @@ export type AtlasNative3dEditorProps = {
   readonly toolsSlot?: ReactNode;
   /** Canonical UnifiedCanvasDoc driving the productive Three.js PBR Workstation (ADR-ST-11). */
   readonly doc?: UnifiedCanvasDoc | null;
+  readonly activeFloorLevel?: number | null;
+  readonly floors?: readonly { readonly level: number; readonly label: string }[];
+  readonly onChangeActiveFloorLevel?: (level: number | null) => void;
+  readonly onAddFloor?: () => void;
   readonly canUndo?: boolean;
   readonly canRedo?: boolean;
   readonly onUndo?: () => void;
@@ -419,6 +426,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onNavSelect,
     onNavAdd,
     canEdit = true,
+    previewLocked = false,
     mapScale = 'world',
     mapPins = null,
     metersPerUnit = null,
@@ -428,6 +436,10 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onWebglMountError,
     toolsSlot = null,
     doc = null,
+    activeFloorLevel = null,
+    floors = [],
+    onChangeActiveFloorLevel,
+    onAddFloor,
     canUndo = false,
     canRedo = false,
     onUndo,
@@ -450,6 +462,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onRestoreWorldFocusConsumed,
   } = props;
   const [threeFailed, setThreeFailed] = useState(false);
+  const effectiveCanEdit = canEdit !== false && !previewLocked;
 
   // ADR-ST-11: Three.js PBR Workstation is the productive 3D engine for high/balanced;
   // lite preset or WebGL failure falls back cleanly to Custom WebGL / AtlasLite3D.
@@ -468,7 +481,11 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
       >
         <AtlasThreeWorkstation
           doc={doc}
-          canEdit={canEdit}
+          activeFloorLevel={activeFloorLevel}
+          floors={floors}
+          onChangeActiveFloorLevel={onChangeActiveFloorLevel}
+          onAddFloor={onAddFloor}
+          canEdit={effectiveCanEdit}
           mapKey={mapKey}
           mapScale={mapScale}
           graphicsPresetId={graphicsPresetId}
@@ -510,7 +527,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     );
   }
 
-  return <AtlasNative3dLegacyHost {...props} />;
+  return <AtlasNative3dLegacyHost {...props} canEdit={effectiveCanEdit} />;
 }
 
 function AtlasNative3dLegacyHost({
@@ -530,6 +547,11 @@ function AtlasNative3dLegacyHost({
   onNavReparent,
   activeNodeKind = null,
   canEdit = true,
+  previewLocked = false,
+  activeFloorLevel = null,
+  floors = [],
+  onChangeActiveFloorLevel,
+  onAddFloor,
   mapSketchStatus = null,
   mapScale = 'world',
   mapPins = null,
@@ -569,8 +591,9 @@ function AtlasNative3dLegacyHost({
   activePlaceIdRef.current = activePlaceId;
   const activeNodeKindRef = useRef(activeNodeKind);
   activeNodeKindRef.current = activeNodeKind;
-  const canEditRef = useRef(canEdit);
-  canEditRef.current = canEdit;
+  const effectiveCanEdit = canEdit !== false && !previewLocked;
+  const canEditRef = useRef(effectiveCanEdit);
+  canEditRef.current = effectiveCanEdit;
   const mapSketchStatusRef = useRef(mapSketchStatus);
   mapSketchStatusRef.current = mapSketchStatus;
   const mapScaleRef = useRef(mapScale);
@@ -814,8 +837,8 @@ function AtlasNative3dLegacyHost({
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    mount.setCanEdit(canEdit !== false);
-  }, [canEdit]);
+    mount.setCanEdit(effectiveCanEdit);
+  }, [effectiveCanEdit]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -835,6 +858,12 @@ function AtlasNative3dLegacyHost({
     mount.setMapPins(mapPins ?? null);
   }, [mapPins]);
 
+  const maxFloorLevel =
+    floors && floors.length > 0 ? Math.max(...floors.map((fl) => fl.level)) : 0;
+  const showLegacyFloorSwitcher =
+    Boolean(onChangeActiveFloorLevel) &&
+    (mapScale === 'interior' || (floors && floors.length > 1));
+
   return (
     <div
       className={`flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden ${className ?? ''}`}
@@ -853,7 +882,64 @@ function AtlasNative3dLegacyHost({
         </p>
       ) : null}
       <div ref={hostRef} className="min-h-0 min-w-0 flex-1" data-atlas-native-3d-host />
-      {toolsSlotEl && toolsSlot ? createPortal(toolsSlot, toolsSlotEl) : null}
+      {toolsSlotEl && (showLegacyFloorSwitcher || toolsSlot)
+        ? createPortal(
+            <>
+              {showLegacyFloorSwitcher ? (
+                <div
+                  className="mb-3 space-y-2 border-b border-border/80 pb-3"
+                  data-atlas-floor-switcher
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">Stockwerk</span>
+                    {onAddFloor && effectiveCanEdit ? (
+                      <button
+                        type="button"
+                        data-atlas-floor-add
+                        disabled={maxFloorLevel >= MAX_BUILDING_FLOOR_LEVEL}
+                        className="min-h-11 rounded border border-border px-2.5 text-xs font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={onAddFloor}
+                      >
+                        + Stockwerk
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      data-atlas-floor-btn="all"
+                      aria-pressed={activeFloorLevel === null}
+                      className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === null
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border text-muted-foreground hover:border-accent hover:text-accent'
+                        }`}
+                      onClick={() => onChangeActiveFloorLevel?.(null)}
+                    >
+                      Alle
+                    </button>
+                    {(floors ?? []).map((fl) => (
+                      <button
+                        key={fl.level}
+                        type="button"
+                        data-atlas-floor-btn={String(fl.level)}
+                        aria-pressed={activeFloorLevel === fl.level}
+                        className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === fl.level
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border text-muted-foreground hover:border-accent hover:text-accent'
+                          }`}
+                        onClick={() => onChangeActiveFloorLevel?.(fl.level)}
+                      >
+                        {fl.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {toolsSlot}
+            </>,
+            toolsSlotEl,
+          )
+        : null}
     </div>
   );
 }

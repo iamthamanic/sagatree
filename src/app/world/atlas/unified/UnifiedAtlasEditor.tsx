@@ -21,8 +21,11 @@ import {
   PaintBrush,
   Mountains,
   Path,
+  Plus,
   Polygon,
   Square,
+  Stack,
+  Stairs,
   Stamp,
   Wrench,
   type IconProps
@@ -59,6 +62,7 @@ import {
   parseWebglRuntimeState,
   atlasInteractionModeLabelDe,
   resolveAtlasGestureDisambiguation,
+  ATLAS_EDIT_HISTORY_LIMIT,
   beginAtlasEditBatch,
   createAtlasWorldCameraState,
   type AtlasWorldCameraState,
@@ -97,7 +101,26 @@ import {
   wallPointAt,
   syncCanvasDocIntoWebglRuntime,
   syncWebglPropsIntoCanvasDoc,
+  addFloorToDoc,
+  MAX_BUILDING_FLOOR_LEVEL,
+  buildHerbergeMultiFloorTemplate,
+  buildSettlementBaselineSignatures,
+  buildSettlementGeneratorMeta,
+  commitSettlementToDoc,
+  filterDocForActiveFloor,
+  generateSettlementExterior,
+  isHerbergeInteriorContext,
+  isSettlementGeneratedFeatureId,
+  mergeSettlementPreviewIntoDoc,
+  resolveDocFloors,
+  settlementNeedsReforgeConfirm,
+  SETTLEMENT_PROFILE_IDS,
   type DungeonGeneratorMeta,
+  type SettlementBiomeKind,
+  type SettlementGenerateResult,
+  type SettlementGeneratorMeta,
+  type SettlementProfileId,
+  type UnifiedCanvasFloorDef,
   type UnifiedCanvasDoc,
   type UnifiedCanvasLayerId,
   type UnifiedCanvasMaterial,
@@ -201,6 +224,9 @@ export type UnifiedAtlasEditorProps = {
   /** Persisted generator_meta.dungeon for reforge guard. */
   readonly dungeonMeta?: DungeonGeneratorMeta | null;
   readonly onDungeonMetaChange?: (next: DungeonGeneratorMeta | null) => void;
+  /** Persisted generator_meta.settlement for #1314 selective reforge & seed defaults. */
+  readonly settlementMeta?: SettlementGeneratorMeta | null;
+  readonly onSettlementMetaChange?: (next: SettlementGeneratorMeta | null) => void;
   /**
    * Persist a world_place then return; editor adds the canvas stamp after success.
    * Omit for read-only / library preview without place API.
@@ -292,6 +318,8 @@ export type UnifiedAtlasEditorProps = {
   readonly canvasLeftRail?: ReactNode;
   /** Active map identity for controlled WebGL remount (#721). */
   readonly mapKey?: string;
+  /** Authoritative map title for context-gated templates (e.g. Herberge preset). */
+  readonly mapTitle?: string | null;
   /** Persisted WebGL runtime (generator_meta.webglRuntimeV3). */
   readonly webglRuntime?: WebglRuntimeState | null;
   readonly onWebglRuntimeChange?: (next: WebglRuntimeState) => void;
@@ -504,6 +532,22 @@ function drawStamp(
   } else if (type === 'teppich') {
     c.fillStyle = '#854b42';
     c.fillRect(-40, -24, 80, 48);
+  } else if (type === 'treppe') {
+    c.fillStyle = '#5c3c24';
+    c.fillRect(-24, -36, 48, 72);
+    c.fillStyle = '#b48356';
+    for (let i = 0; i < 6; i += 1) {
+      c.fillRect(-19, -31 + i * 11, 38, 7);
+    }
+    c.strokeStyle = '#fef3c7';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(0, 26);
+    c.lineTo(0, -24);
+    c.lineTo(-8, -14);
+    c.moveTo(0, -24);
+    c.lineTo(8, -14);
+    c.stroke();
   } else {
     c.fillStyle = '#77827f';
     c.beginPath();
@@ -525,6 +569,8 @@ export function UnifiedAtlasEditor({
   onDocChange: onDocChangeProp,
   dungeonMeta = null,
   onDungeonMetaChange,
+  settlementMeta = null,
+  onSettlementMetaChange,
   onCreatePlace,
   placeNav = [],
   webglNavTree = null,
@@ -550,6 +596,7 @@ export function UnifiedAtlasEditor({
   surfaceActions = null,
   canvasLeftRail = null,
   mapKey = 'map',
+  mapTitle = null,
   webglRuntime = null,
   onWebglRuntimeChange,
   locateSession = null,
@@ -664,6 +711,64 @@ export function UnifiedAtlasEditor({
   const dungeonPreviewRef = useRef(dungeonPreview);
   dungeonPreviewRef.current = dungeonPreview;
   const [dungeonError, setDungeonError] = useState<string | null>(null);
+  const [activeFloorLevel, setActiveFloorLevel] = useState<number | null>(null);
+  const activeFloorLevelRef = useRef(activeFloorLevel);
+  activeFloorLevelRef.current = activeFloorLevel;
+  const [threeMountFailed, setThreeMountFailed] = useState(false);
+  const [settlementProfile, setSettlementProfile] = useState<SettlementProfileId>(
+    () => settlementMeta?.profile ?? 'village',
+  );
+  const [settlementSeed, setSettlementSeed] = useState(() =>
+    String(settlementMeta?.seed ?? 1604),
+  );
+  const [settlementBiome, setSettlementBiome] = useState<SettlementBiomeKind>(
+    () => (settlementMeta?.profile === 'vlonvhel' ? 'temperate' : (settlementMeta?.biome ?? 'temperate')),
+  );
+  const effectiveSettlementBiome: SettlementBiomeKind =
+    settlementProfile === 'vlonvhel' ? 'temperate' : settlementBiome;
+  const [settlementPreview, setSettlementPreview] = useState<SettlementGenerateResult | null>(null);
+  const [settlementPreviewBiome, setSettlementPreviewBiome] =
+    useState<SettlementBiomeKind>('temperate');
+  const settlementPreviewRef = useRef(settlementPreview);
+  settlementPreviewRef.current = settlementPreview;
+  const settlementPreviewHeightfieldRef = useRef<UnifiedCanvasDoc['heightfield'] | null>(null);
+  const [settlementError, setSettlementError] = useState<string | null>(null);
+  const [settlementSummaryDe, setSettlementSummaryDe] = useState<string | null>(null);
+  const [settlementSectionOpen, setSettlementSectionOpen] = useState(false);
+  const settlementMetaRef = useRef(settlementMeta);
+  settlementMetaRef.current = settlementMeta;
+  const settlementMetaHistoryRef = useRef<{
+    past: (SettlementGeneratorMeta | null)[];
+    future: (SettlementGeneratorMeta | null)[];
+    batchStart: SettlementGeneratorMeta | null;
+    batchActive: boolean;
+  }>({ past: [], future: [], batchStart: null, batchActive: false });
+  useEffect(() => {
+    setActiveFloorLevel(null);
+    setThreeMountFailed(false);
+    setSettlementPreview(null);
+    setSettlementError(null);
+    setSettlementSummaryDe(null);
+    settlementMetaHistoryRef.current = {
+      past: [],
+      future: [],
+      batchStart: null,
+      batchActive: false,
+    };
+  }, [mapKey]);
+  useEffect(() => {
+    if (settlementMeta) {
+      setSettlementProfile(settlementMeta.profile);
+      setSettlementSeed(String(settlementMeta.seed));
+      setSettlementBiome(
+        settlementMeta.profile === 'vlonvhel' ? 'temperate' : (settlementMeta.biome ?? 'temperate'),
+      );
+    } else {
+      setSettlementProfile('village');
+      setSettlementSeed('1604');
+      setSettlementBiome('temperate');
+    }
+  }, [settlementMeta, mapKey]);
   const [placeBusy, setPlaceBusy] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [toolsExpanded, setToolsExpanded] = useState(false);
@@ -768,11 +873,76 @@ export function UnifiedAtlasEditor({
     return { ...doc, objects: demoSeedObjects() };
   }, [doc]);
 
+  useEffect(() => {
+    if (
+      settlementPreview &&
+      settlementPreviewHeightfieldRef.current !== (workingDoc.heightfield ?? null)
+    ) {
+      setSettlementPreview(null);
+    }
+  }, [settlementPreview, workingDoc.heightfield]);
+
+  const docFloors = useMemo(() => resolveDocFloors(workingDoc), [workingDoc]);
+
+  /** #1315 active-floor projection for 2D hit testing, snapping & marquee (mutations still write to `workingDoc`). */
+  const activeFloorWorkingDoc = useMemo(
+    () =>
+      activeFloorLevel !== null
+        ? filterDocForActiveFloor(workingDoc, activeFloorLevel, 'active-only')
+        : workingDoc,
+    [activeFloorLevel, workingDoc],
+  );
+
+  const settlementBaselineSignatures = settlementMeta?.baselineSignatures ?? null;
+
+  const settlementBaseline = useMemo(
+    () =>
+      settlementMeta && !settlementMeta.baselineSignatures
+        ? generateSettlementExterior({
+            seed: settlementMeta.seed,
+            profile: settlementMeta.profile,
+            biome: settlementMeta.biome ?? 'temperate',
+            ...(settlementMeta.population !== undefined
+              ? { population: settlementMeta.population }
+              : {}),
+            heightfield: workingDoc.heightfield ?? null,
+          })
+        : null,
+    [settlementMeta, workingDoc.heightfield],
+  );
+
+  const settlementKnownGeneratedIds = useMemo(
+    () => (settlementMeta?.generatedIds ? new Set(settlementMeta.generatedIds) : null),
+    [settlementMeta?.generatedIds],
+  );
+
   /** Preview overlay — non-canonical until Bestätigen. */
   const forgeDisplayDoc = useMemo(() => {
-    if (!dungeonPreview?.payload) return workingDoc;
-    return mergeDungeonPreviewIntoDoc(workingDoc, dungeonPreview.payload);
-  }, [workingDoc, dungeonPreview]);
+    let next = workingDoc;
+    if (dungeonPreview?.payload) {
+      next = mergeDungeonPreviewIntoDoc(next, dungeonPreview.payload);
+    }
+    if (settlementPreview) {
+      next = mergeSettlementPreviewIntoDoc(next, settlementPreview, {
+        baseline: settlementBaseline,
+        protectedIds: new Set(settlementMeta?.lockedIds ?? []),
+        knownGeneratedIds: settlementKnownGeneratedIds,
+        baselineSignatures: settlementBaselineSignatures,
+      });
+    }
+    return next;
+  }, [
+    workingDoc,
+    dungeonPreview,
+    settlementPreview,
+    settlementBaseline,
+    settlementMeta?.lockedIds,
+    settlementKnownGeneratedIds,
+    settlementBaselineSignatures,
+  ]);
+
+  const forgePreviewActive = Boolean(dungeonPreview?.payload || settlementPreview);
+  const effective3dCanEdit = canEdit && !forgePreviewActive;
 
   /**
    * ATL2-E04: semantic LOD ∧ editor layers for both 2D paint and 3D controlledSeed
@@ -795,25 +965,60 @@ export function UnifiedAtlasEditor({
   }, [forgeDisplayDoc, hierarchyLodBand]);
 
   const pushHistory = useCallback((prev: UnifiedCanvasDoc) => {
-    setEditHistory((h) => pushAtlasEdit(h, prev));
+    const nextHistory = pushAtlasEdit(editHistoryRef.current, prev);
+    editHistoryRef.current = nextHistory;
+    setEditHistory(nextHistory);
+    const metaHist = settlementMetaHistoryRef.current;
+    if (metaHist.batchActive || nextHistory.batchBase !== null) {
+      metaHist.future = [];
+      return;
+    }
+    metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(
+      -ATLAS_EDIT_HISTORY_LIMIT,
+    );
+    metaHist.future = [];
   }, []);
 
   const startEditBatch = useCallback(() => {
-    setEditHistory((h) => beginAtlasEditBatch(h, docRef.current));
+    const metaHist = settlementMetaHistoryRef.current;
+    if (!metaHist.batchActive && editHistoryRef.current.batchBase === null) {
+      metaHist.batchStart = settlementMetaRef.current ?? null;
+    }
+    metaHist.batchActive = true;
+    const nextHistory = beginAtlasEditBatch(editHistoryRef.current, docRef.current);
+    editHistoryRef.current = nextHistory;
+    setEditHistory(nextHistory);
   }, []);
 
   const endEditBatch = useCallback(() => {
-    setEditHistory((h) => commitAtlasEditBatch(h, docRef.current));
+    const prev = editHistoryRef.current;
+    const committed = commitAtlasEditBatch(prev, docRef.current);
+    editHistoryRef.current = committed;
+    setEditHistory(committed);
+    const metaHist = settlementMetaHistoryRef.current;
+    if (committed.past.length > prev.past.length) {
+      metaHist.past = [...metaHist.past, metaHist.batchStart].slice(-ATLAS_EDIT_HISTORY_LIMIT);
+      metaHist.future = [];
+    }
+    metaHist.batchActive = false;
+    metaHist.batchStart = null;
   }, []);
 
   const abortEditBatch = useCallback(() => {
-    setEditHistory((h) => {
-      const cancelled = cancelAtlasEditBatch(h);
-      if (!cancelled) return h;
-      onDocChange(cancelled.doc);
-      return cancelled.history;
-    });
-  }, [onDocChange]);
+    const metaHist = settlementMetaHistoryRef.current;
+    const batchStart = metaHist.batchStart;
+    metaHist.batchActive = false;
+    metaHist.batchStart = null;
+    const cancelled = cancelAtlasEditBatch(editHistoryRef.current);
+    if (!cancelled) return;
+    editHistoryRef.current = cancelled.history;
+    setEditHistory(cancelled.history);
+    onDocChange(cancelled.doc);
+    if (batchStart !== (settlementMetaRef.current ?? null)) {
+      settlementMetaRef.current = batchStart;
+      onSettlementMetaChange?.(batchStart);
+    }
+  }, [onDocChange, onSettlementMetaChange]);
 
   const commit = useCallback(
     (next: UnifiedCanvasDoc, recordHistory: boolean) => {
@@ -838,16 +1043,41 @@ export function UnifiedAtlasEditor({
     if (!stepped) return;
     setEditHistory(stepped.history);
     onDocChange(stepped.doc);
+    const metaHist = settlementMetaHistoryRef.current;
+    if (metaHist.past.length > 0) {
+      const prevMeta = metaHist.past[metaHist.past.length - 1] ?? null;
+      metaHist.past = metaHist.past.slice(0, -1);
+      metaHist.future = [settlementMetaRef.current ?? null, ...metaHist.future].slice(
+        0,
+        ATLAS_EDIT_HISTORY_LIMIT,
+      );
+      if (prevMeta !== (settlementMetaRef.current ?? null)) {
+        settlementMetaRef.current = prevMeta;
+        onSettlementMetaChange?.(prevMeta);
+      }
+    }
     setHistoryLive('Rückgängig ausgeführt');
-  }, [onDocChange]);
+  }, [onDocChange, onSettlementMetaChange]);
 
   const redo = useCallback(() => {
     const stepped = redoAtlasEdit(editHistoryRef.current, docRef.current);
     if (!stepped) return;
     setEditHistory(stepped.history);
     onDocChange(stepped.doc);
+    const metaHist = settlementMetaHistoryRef.current;
+    if (metaHist.future.length > 0) {
+      const nextMeta = metaHist.future[0] ?? null;
+      metaHist.future = metaHist.future.slice(1);
+      metaHist.past = [...metaHist.past, settlementMetaRef.current ?? null].slice(
+        -ATLAS_EDIT_HISTORY_LIMIT,
+      );
+      if (nextMeta !== (settlementMetaRef.current ?? null)) {
+        settlementMetaRef.current = nextMeta;
+        onSettlementMetaChange?.(nextMeta);
+      }
+    }
     setHistoryLive('Wiederherstellen ausgeführt');
-  }, [onDocChange]);
+  }, [onDocChange, onSettlementMetaChange]);
 
   /** Min scale (max zoom-out). Basemap worlds may go wider than fit so ~1100 WE overview is reachable. */
   const minPixelsPerUnit = useCallback(() => {
@@ -1025,7 +1255,10 @@ export function UnifiedAtlasEditor({
 
     const cam = camRef.current;
     const scale = cam.pixelsPerUnit;
-    const renderDoc = lodAwareDisplayDoc;
+    const renderDoc =
+      activeFloorLevel !== null
+        ? filterDocForActiveFloor(lodAwareDisplayDoc, activeFloorLevel, 'active-only')
+        : lodAwareDisplayDoc;
     const layers = renderDoc.layers;
     const isDemo = renderDoc.demoSeed !== false;
     // Touch tile epoch so loaded hi-res tiles re-paint after async Image.onload.
@@ -1713,7 +1946,17 @@ export function UnifiedAtlasEditor({
       commit(
         applyMapEdit(workingDoc, {
           op: 'add_object',
-          object: { id: uid(), type: stamp, x: p.x, y: p.y, size: stampSizeNow(), angle: 0 },
+          object: {
+            id: uid(),
+            type: stamp,
+            x: p.x,
+            y: p.y,
+            size: stampSizeNow(),
+            angle: 0,
+            ...(activeFloorLevel !== null && activeFloorLevel !== 0
+              ? { floorLevel: activeFloorLevel }
+              : {}),
+          },
         }),
         true,
       );
@@ -1723,9 +1966,13 @@ export function UnifiedAtlasEditor({
 
     if (tool === 'door') {
       if (!canEditFeatureKind(workingDoc, 'door')) return;
-      const wall = pickWallAt(workingDoc, p.x, p.y, 14 / camRef.current.pixelsPerUnit);
+      const wall = pickWallAt(activeFloorWorkingDoc, p.x, p.y, 14 / camRef.current.pixelsPerUnit);
       if (wall) {
         const t = wallParamAt(wall, p.x, p.y);
+        const doorFloor =
+          typeof wall.floorLevel === 'number' && Number.isFinite(wall.floorLevel)
+            ? Math.round(wall.floorLevel)
+            : (activeFloorLevel ?? 0);
         commit(
           applyMapEdit(workingDoc, {
             op: 'add_door',
@@ -1734,6 +1981,7 @@ export function UnifiedAtlasEditor({
               wallId: wall.id,
               t,
               width: Math.max(brushWidth() * 0.35, 0.6),
+              ...(doorFloor !== 0 ? { floorLevel: doorFloor } : {}),
             },
           }),
           true,
@@ -1743,20 +1991,25 @@ export function UnifiedAtlasEditor({
     }
 
     if (tool === 'erase') {
-      const hit = pickObjectAt(workingDoc, p.x, p.y);
+      const hit = pickObjectAt(activeFloorWorkingDoc, p.x, p.y);
       if (hit) {
         if (!canEditFeatureKind(workingDoc, 'object')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_object', id: hit.id }), true);
         return;
       }
-      const doorHit = pickDoorAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const doorHit = pickDoorAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (doorHit) {
         if (!canEditFeatureKind(workingDoc, 'door')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_door', id: doorHit.id }), true);
         return;
       }
       const strokeHit = pickStrokeAt(
-        workingDoc,
+        activeFloorWorkingDoc,
         p.x,
         p.y,
         15 / camRef.current.pixelsPerUnit,
@@ -1766,13 +2019,18 @@ export function UnifiedAtlasEditor({
         commit(applyMapEdit(workingDoc, { op: 'remove_stroke', id: strokeHit.id }), true);
         return;
       }
-      const wallHit = pickWallAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const wallHit = pickWallAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (wallHit) {
         if (!canEditFeatureKind(workingDoc, 'wall')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_wall', id: wallHit.id }), true);
         return;
       }
-      const roomHit = pickRoomAt(workingDoc, p.x, p.y);
+      const roomHit = pickRoomAt(activeFloorWorkingDoc, p.x, p.y);
       if (roomHit && roomHit.id !== 'w.ocean') {
         if (!canEditFeatureKind(workingDoc, 'room')) return;
         commit(applyMapEdit(workingDoc, { op: 'remove_room', id: roomHit.id }), true);
@@ -1825,7 +2083,11 @@ export function UnifiedAtlasEditor({
                 : 'Fläche ungültig — mindestens 3 Punkte mit Fläche nötig.',
             );
           } else {
-            commit(applyMapEdit(workingDoc, { op: 'add_room', room: built.room }), true);
+            const roomNext =
+              activeFloorLevel !== null && activeFloorLevel !== 0
+                ? { ...built.room, floorLevel: activeFloorLevel }
+                : built.room;
+            commit(applyMapEdit(workingDoc, { op: 'add_room', room: roomNext }), true);
             setAreaDraft([]);
             setAreaHint(null);
           }
@@ -1853,22 +2115,22 @@ export function UnifiedAtlasEditor({
     if (tool === 'select') {
       const additive = e.shiftKey;
       // Empty drag starts multi-select marquee (ATL2-C03).
-      // Hit probe must ignore hidden layers so marquee / under-hits stay reachable.
+      // Hit probe must ignore hidden layers and inactive floors so marquee / under-hits stay reachable.
       const thr = 12 / camRef.current.pixelsPerUnit;
       const layers = workingDoc.layers;
       const hitProbe =
-        (canHitFeature(layers, null, 'object') && pickObjectAt(workingDoc, p.x, p.y)) ||
-        (canHitFeature(layers, null, 'door') && pickDoorAt(workingDoc, p.x, p.y, thr)) ||
-        (canHitFeature(layers, null, 'wall') && pickWallAt(workingDoc, p.x, p.y, thr)) ||
-        (canHitFeature(layers, null, 'stroke') && pickStrokeAt(workingDoc, p.x, p.y, thr)) ||
-        (canHitFeature(layers, null, 'room') && pickRoomAt(workingDoc, p.x, p.y));
+        (canHitFeature(layers, null, 'object') && pickObjectAt(activeFloorWorkingDoc, p.x, p.y)) ||
+        (canHitFeature(layers, null, 'door') && pickDoorAt(activeFloorWorkingDoc, p.x, p.y, thr)) ||
+        (canHitFeature(layers, null, 'wall') && pickWallAt(activeFloorWorkingDoc, p.x, p.y, thr)) ||
+        (canHitFeature(layers, null, 'stroke') && pickStrokeAt(activeFloorWorkingDoc, p.x, p.y, thr)) ||
+        (canHitFeature(layers, null, 'room') && pickRoomAt(activeFloorWorkingDoc, p.x, p.y));
       if (!hitProbe && canEdit) {
         dragRef.current = { mode: 'marquee', start: { x: p.x, y: p.y } };
         setMarqueeLive({ x: p.x, y: p.y, w: 0, h: 0 });
         if (!additive) setSelectedIds([]);
         return;
       }
-      const hit = pickObjectAt(workingDoc, p.x, p.y);
+      const hit = pickObjectAt(activeFloorWorkingDoc, p.x, p.y);
       if (hit) {
         if (!canHitFeature(workingDoc.layers, workingDoc.layerLocks, 'object', { forEdit: true })) {
           return;
@@ -1889,8 +2151,8 @@ export function UnifiedAtlasEditor({
       }
       // Vertex first (explicit handle), then strokes over containing areas (Codex P1).
       const vtxThreshold = 14 / camRef.current.pixelsPerUnit;
-      for (let ri = workingDoc.rooms.length - 1; ri >= 0; ri -= 1) {
-        const room = workingDoc.rooms[ri];
+      for (let ri = activeFloorWorkingDoc.rooms.length - 1; ri >= 0; ri -= 1) {
+        const room = activeFloorWorkingDoc.rooms[ri];
         if (room.id === 'w.ocean' || !canEdit) continue;
         if (!canHitFeature(workingDoc.layers, workingDoc.layerLocks, 'room', { forEdit: true })) {
           break;
@@ -1906,7 +2168,7 @@ export function UnifiedAtlasEditor({
         }
       }
       const strokeHit = pickStrokeAt(
-        workingDoc,
+        activeFloorWorkingDoc,
         p.x,
         p.y,
         12 / camRef.current.pixelsPerUnit,
@@ -1936,7 +2198,12 @@ export function UnifiedAtlasEditor({
         }
         return;
       }
-      const doorHit = pickDoorAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const doorHit = pickDoorAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (
         doorHit &&
         canHitFeature(workingDoc.layers, workingDoc.layerLocks, 'door', { forEdit: true })
@@ -1944,7 +2211,12 @@ export function UnifiedAtlasEditor({
         selectFeature(doorHit.id, additive);
         return;
       }
-      const wallHit = pickWallAt(workingDoc, p.x, p.y, 12 / camRef.current.pixelsPerUnit);
+      const wallHit = pickWallAt(
+        activeFloorWorkingDoc,
+        p.x,
+        p.y,
+        12 / camRef.current.pixelsPerUnit,
+      );
       if (
         wallHit &&
         canEdit &&
@@ -1963,7 +2235,7 @@ export function UnifiedAtlasEditor({
         }
         return;
       }
-      const roomHit = pickRoomAt(workingDoc, p.x, p.y);
+      const roomHit = pickRoomAt(activeFloorWorkingDoc, p.x, p.y);
       if (
         roomHit &&
         roomHit.id !== 'w.ocean' &&
@@ -2024,6 +2296,9 @@ export function UnifiedAtlasEditor({
         material: strokeMaterial as UnifiedCanvasMaterial,
         width: tool === 'road' ? brushWidth() * 0.62 : brushWidth(),
         points: [[p.x, p.y] as const],
+        ...(activeFloorLevel !== null && activeFloorLevel !== 0
+          ? { floorLevel: activeFloorLevel }
+          : {}),
       };
       startEditBatch();
       commit(applyMapEdit(workingDoc, { op: 'add_stroke', stroke }), true);
@@ -2034,7 +2309,7 @@ export function UnifiedAtlasEditor({
     if (tool === 'room' || tool === 'wall') {
       if (!canEditFeatureKind(workingDoc, tool === 'room' ? 'room' : 'wall')) return;
       const snapT = 12 / camRef.current.pixelsPerUnit;
-      const start = snapStructurePoint(workingDoc, [p.x, p.y], snapT);
+      const start = snapStructurePoint(activeFloorWorkingDoc, [p.x, p.y], snapT);
       dragRef.current = {
         mode: 'shape',
         start: { x: start[0], y: start[1] },
@@ -2100,10 +2375,10 @@ export function UnifiedAtlasEditor({
       return;
     }
     if (drag.mode === 'move_wall_endpoint') {
-      const wall = workingDoc.walls.find((w) => w.id === drag.id);
+      const wall = activeFloorWorkingDoc.walls.find((w) => w.id === drag.id);
       if (!wall) return;
       const snapped = snapStructurePoint(
-        workingDoc,
+        activeFloorWorkingDoc,
         [p.x, p.y],
         12 / camRef.current.pixelsPerUnit,
       );
@@ -2207,7 +2482,11 @@ export function UnifiedAtlasEditor({
       if (tool === 'select' && !marqueeArmedRef.current) {
         // Multi-select marquee (ATL2-C03) — not place-pin marquee.
         if (w > min && h > min) {
-          const hits = featuresInRect(workingDoc, { x, y, w, h }, workingDoc.layers);
+          const hits = featuresInRect(
+            activeFloorWorkingDoc,
+            { x, y, w, h },
+            activeFloorWorkingDoc.layers,
+          );
           setSelectedIds(hits.map((f) => f.id));
         }
         setMarqueeLive(null);
@@ -2254,7 +2533,17 @@ export function UnifiedAtlasEditor({
             commit(
               applyMapEdit(workingDoc, {
                 op: 'add_room',
-                room: { id: uid(), x, y, w, h, material },
+                room: {
+                  id: uid(),
+                  x,
+                  y,
+                  w,
+                  h,
+                  material,
+                  ...(activeFloorLevel !== null && activeFloorLevel !== 0
+                    ? { floorLevel: activeFloorLevel }
+                    : {}),
+                },
               }),
               true,
             );
@@ -2262,8 +2551,8 @@ export function UnifiedAtlasEditor({
         }
       } else if (canEditFeatureKind(workingDoc, 'wall')) {
         if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > min) {
-          const a = snapStructurePoint(workingDoc, [drag.start.x, drag.start.y], snapT);
-          const b = snapStructurePoint(workingDoc, [p.x, p.y], snapT);
+          const a = snapStructurePoint(activeFloorWorkingDoc, [drag.start.x, drag.start.y], snapT);
+          const b = snapStructurePoint(activeFloorWorkingDoc, [p.x, p.y], snapT);
           commit(
             applyMapEdit(workingDoc, {
               op: 'add_wall',
@@ -2274,6 +2563,9 @@ export function UnifiedAtlasEditor({
                 x2: b[0],
                 y2: b[1],
                 width: brushWidth() * 0.18,
+                ...(activeFloorLevel !== null && activeFloorLevel !== 0
+                  ? { floorLevel: activeFloorLevel }
+                  : {}),
               },
             }),
             true,
@@ -2400,7 +2692,11 @@ export function UnifiedAtlasEditor({
           );
           return;
         }
-        commit(applyMapEdit(docRef.current, { op: 'add_room', room: built.room }), true);
+        const roomNext =
+          activeFloorLevel !== null && activeFloorLevel !== 0
+            ? { ...built.room, floorLevel: activeFloorLevel }
+            : built.room;
+        commit(applyMapEdit(docRef.current, { op: 'add_room', room: roomNext }), true);
         setAreaDraft([]);
         setAreaHint(null);
         return;
@@ -2711,32 +3007,493 @@ export function UnifiedAtlasEditor({
       </div>
     ) : null;
 
+  const maxFloorLevel = useMemo(
+    () => (docFloors.length > 0 ? Math.max(...docFloors.map((f) => f.level)) : 0),
+    [docFloors],
+  );
+  const canAddNextFloor = maxFloorLevel < MAX_BUILDING_FLOOR_LEVEL;
+
+  const handleSelectFloorLevel = useCallback((nextLevel: number | null) => {
+    setActiveFloorLevel(nextLevel);
+    if (nextLevel === null) return;
+    const filtered = filterDocForActiveFloor(docRef.current, nextLevel, 'active-only');
+    const visibleIds = new Set<string>([
+      ...filtered.rooms.map((r) => r.id),
+      ...filtered.walls.map((w) => w.id),
+      ...(filtered.doors ?? []).map((d) => d.id),
+      ...filtered.strokes.map((s) => s.id),
+      ...filtered.objects.map((o) => o.id),
+    ]);
+    setSelectedIds((prev) => prev.filter((id) => visibleIds.has(id)));
+  }, []);
+
+  const handleAddNextFloor = useCallback(() => {
+    if (!canEdit || !canAddNextFloor) return;
+    const current = workingDoc;
+    const nextLevel = Math.min(MAX_BUILDING_FLOOR_LEVEL, maxFloorLevel + 1);
+    const next =
+      nextLevel === 1 &&
+      mapScale === 'interior' &&
+      !current.rooms.some((r) => (r.floorLevel ?? 0) === 1) &&
+      isHerbergeInteriorContext(current, mapTitle)
+        ? buildHerbergeMultiFloorTemplate(current)
+        : addFloorToDoc(current, {
+            level: nextLevel,
+            clonePerimeterFromLevel: Math.max(0, maxFloorLevel),
+            addStairFromLevel: Math.max(0, maxFloorLevel),
+          });
+    commit(next, true);
+    handleSelectFloorLevel(nextLevel);
+  }, [
+    canAddNextFloor,
+    canEdit,
+    commit,
+    handleSelectFloorLevel,
+    mapScale,
+    mapTitle,
+    maxFloorLevel,
+    workingDoc,
+  ]);
+
+  const floorSwitcherPanel =
+    mapScale === 'interior' || docFloors.length > 1 ? (
+      <div className="space-y-2 rounded-md border border-border p-2" data-atlas-floor-switcher>
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-semibold">
+            <Stack className="size-3.5 text-primary" aria-hidden />
+            Stockwerke ({docFloors.length})
+          </span>
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 gap-1 px-2.5 text-xs hover:border-accent hover:text-accent"
+              data-atlas-floor-add
+              disabled={!canAddNextFloor}
+              title={
+                canAddNextFloor
+                  ? 'Nächstes Stockwerk hinzufügen'
+                  : `Maximal ${MAX_BUILDING_FLOOR_LEVEL}. OG erreicht`
+              }
+              onClick={handleAddNextFloor}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Stockwerk
+            </Button>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Stockwerk wählen">
+          <button
+            type="button"
+            data-atlas-floor-btn="all"
+            aria-pressed={activeFloorLevel === null}
+            className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === null
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+              }`}
+            onClick={() => handleSelectFloorLevel(null)}
+          >
+            Alle
+          </button>
+          {docFloors.map((fl) => (
+            <button
+              key={fl.level}
+              type="button"
+              data-atlas-floor-btn={String(fl.level)}
+              aria-pressed={activeFloorLevel === fl.level}
+              className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === fl.level
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                }`}
+              onClick={() => handleSelectFloorLevel(fl.level)}
+            >
+              {fl.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : null;
+
+  const SETTLEMENT_PROFILE_LABELS: Readonly<Record<SettlementProfileId, string>> = {
+    vlonvhel: 'Vlonvhel (Hauptstadt)',
+    hamlet: 'Weiler (Hamlet)',
+    village: 'Dorf (Village)',
+    town: 'Kleinstadt (Town)',
+    city: 'Stadt (City)',
+    port: 'Hafenstadt (Port)',
+    fortress: 'Festung (Fortress)',
+  };
+
+  const SETTLEMENT_BIOME_LABELS: Readonly<Record<SettlementBiomeKind, string>> = {
+    temperate: 'Gemäßigt',
+    coastal: 'Küste',
+    mountain: 'Gebirge',
+    forest: 'Wald',
+    arid: 'Trocken / Steppe',
+    swamp: 'Moor / Sumpf',
+  };
+
+  const runSettlementPreview = useCallback(() => {
+    setSettlementError(null);
+    setSettlementSummaryDe(null);
+    const seedRaw = settlementSeed.trim();
+    if (!/^\d+$/.test(seedRaw)) {
+      setSettlementPreview(null);
+      setSettlementError('Ungültiger Seed — bitte nur Ziffern eingeben.');
+      return;
+    }
+    const seedNum = Number.parseInt(seedRaw, 10);
+    if (!Number.isFinite(seedNum)) {
+      setSettlementPreview(null);
+      setSettlementError('Ungültiger Seed.');
+      return;
+    }
+    const result = generateSettlementExterior({
+      seed: seedNum,
+      profile: settlementProfile,
+      biome: effectiveSettlementBiome,
+      ...(settlementMeta?.population !== undefined
+        ? { population: settlementMeta.population }
+        : {}),
+      heightfield: workingDoc.heightfield ?? null,
+    });
+    settlementPreviewHeightfieldRef.current = workingDoc.heightfield ?? null;
+    setSettlementPreview(result);
+    setSettlementPreviewBiome(effectiveSettlementBiome);
+  }, [
+    effectiveSettlementBiome,
+    settlementMeta?.population,
+    settlementProfile,
+    settlementSeed,
+    workingDoc.heightfield,
+  ]);
+
+  const cancelSettlementPreview = useCallback(() => {
+    setSettlementPreview(null);
+    setSettlementError(null);
+  }, []);
+
+  const commitSettlementPreview = useCallback(() => {
+    if (!settlementPreview) return;
+    const outcome = commitSettlementToDoc(workingDoc, settlementPreview, {
+      replaceGenerated: true,
+      baseline: settlementBaseline,
+      protectedIds: new Set(settlementMeta?.lockedIds ?? []),
+      knownGeneratedIds: settlementKnownGeneratedIds,
+      baselineSignatures: settlementBaselineSignatures,
+    });
+    const committedGeneratedIds = Array.from(
+      new Set(
+        [
+          ...outcome.doc.rooms.map((r) => r.id),
+          ...outcome.doc.strokes.map((s) => s.id),
+          ...outcome.doc.objects.map((o) => o.id),
+        ].filter((id) => isSettlementGeneratedFeatureId(id)),
+      ),
+    ).sort();
+    const committedSignatures = buildSettlementBaselineSignatures(outcome.doc);
+    const nextMeta = buildSettlementGeneratorMeta(settlementPreview, true, {
+      biome: settlementPreviewBiome,
+      ...(settlementMeta?.population !== undefined
+        ? { population: settlementMeta.population }
+        : {}),
+      manualDirty: outcome.preservedIds.length > 0,
+      lockedIds: outcome.preservedIds,
+      generatedIds: committedGeneratedIds,
+      baselineSignatures: committedSignatures,
+    });
+    pushHistory(docRef.current);
+    settlementMetaRef.current = nextMeta;
+    onSettlementMetaChange?.(nextMeta);
+    onDocChange(outcome.doc);
+    setSettlementPreview(null);
+    setSettlementError(null);
+    setSettlementSummaryDe(
+      outcome.preservedIds.length > 0
+        ? `Übernommen (${outcome.addedCount} neu, ${outcome.preservedIds.length} manuelle Edits geschützt).`
+        : `Siedlung übernommen (${settlementPreview.meta.buildingCount} Gebäude).`,
+    );
+  }, [
+    onDocChange,
+    onSettlementMetaChange,
+    pushHistory,
+    settlementBaseline,
+    settlementBaselineSignatures,
+    settlementKnownGeneratedIds,
+    settlementMeta,
+    settlementPreview,
+    settlementPreviewBiome,
+    workingDoc,
+  ]);
+
+  const settlementForgePanel =
+    canEdit && mapScale === 'settlement' ? (
+      <div className="space-y-2 rounded-md border border-border p-2" data-atlas-settlement-forge>
+        <p className="flex items-center gap-1.5 text-xs font-semibold">
+          <Stairs className="size-3.5 text-primary" aria-hidden />
+          Siedlungs-Generator
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          Straßen → Parzellen → Gebäude (deterministisch; manuelle Edits bleiben beim Reforge erhalten).
+        </p>
+        <Label htmlFor="atlas-settlement-profile">Siedlungstyp</Label>
+        <select
+          id="atlas-settlement-profile"
+          data-atlas-settlement-profile
+          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm"
+          value={settlementProfile}
+          onChange={(e) => {
+            const next = e.target.value as SettlementProfileId;
+            setSettlementProfile(next);
+            if (next === 'vlonvhel') {
+              setSettlementBiome('temperate');
+            }
+            setSettlementPreview(null);
+            setSettlementError(null);
+          }}
+        >
+          {SETTLEMENT_PROFILE_IDS.map((id) => (
+            <option key={id} value={id}>
+              {SETTLEMENT_PROFILE_LABELS[id]}
+            </option>
+          ))}
+        </select>
+        <Label htmlFor="atlas-settlement-biome">Biom</Label>
+        <select
+          id="atlas-settlement-biome"
+          data-atlas-settlement-biome
+          disabled={settlementProfile === 'vlonvhel'}
+          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+          value={effectiveSettlementBiome}
+          onChange={(e) => {
+            setSettlementBiome(e.target.value as SettlementBiomeKind);
+            setSettlementPreview(null);
+            setSettlementError(null);
+          }}
+        >
+          {(Object.keys(SETTLEMENT_BIOME_LABELS) as SettlementBiomeKind[]).map((key) => (
+            <option key={key} value={key}>
+              {SETTLEMENT_BIOME_LABELS[key]}
+            </option>
+          ))}
+        </select>
+        {settlementProfile === 'vlonvhel' ? (
+          <p className="text-[11px] text-muted-foreground">
+            Vlonvhel nutzt das kanonische Biom „Gemäßigt“.
+          </p>
+        ) : null}
+        <Label htmlFor="atlas-settlement-seed">Seed</Label>
+        <Input
+          id="atlas-settlement-seed"
+          data-atlas-settlement-seed
+          className="min-h-11"
+          value={settlementSeed}
+          onChange={(e) => {
+            setSettlementSeed(e.target.value);
+            setSettlementPreview(null);
+            setSettlementError(null);
+          }}
+        />
+        {settlementNeedsReforgeConfirm(settlementMeta) ? (
+          <p className="text-[11px] text-amber-600 dark:text-amber-400" data-atlas-settlement-dirty>
+            Generierte Siedlung aktiv — Reforge schützt manuell verschobene/eigene Objekte.
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full hover:border-accent hover:text-accent"
+          data-atlas-settlement-generate
+          onClick={runSettlementPreview}
+        >
+          Vorschau erzeugen
+        </Button>
+        {settlementError ? (
+          <p className="text-xs text-destructive" role="alert" data-atlas-settlement-error>
+            {settlementError}
+          </p>
+        ) : null}
+        {settlementSummaryDe ? (
+          <p className="text-xs text-primary" role="status" data-atlas-settlement-summary>
+            {settlementSummaryDe}
+          </p>
+        ) : null}
+        {settlementPreview ? (
+          <>
+            <p className="text-xs text-muted-foreground" data-atlas-settlement-preview-stats>
+              Vorschau · {settlementPreview.meta.buildingCount} Gebäude ·{' '}
+              {settlementPreview.meta.streetCount} Straßen · FP {settlementPreview.fingerprint}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                className="min-h-11 w-full"
+                data-atlas-settlement-commit
+                onClick={commitSettlementPreview}
+              >
+                Übernehmen / Reforge
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 w-full"
+                data-atlas-settlement-cancel
+                onClick={cancelSettlementPreview}
+              >
+                Abbrechen
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </div>
+    ) : null;
+
+  /** #1315 active-floor projection for legacy 2.5D WebGL seedState so stories never overlap. */
+  const legacy3dFloorDoc = useMemo(
+    () =>
+      activeFloorLevel !== null
+        ? filterDocForActiveFloor(lodAwareDisplayDoc, activeFloorLevel, 'active-only')
+        : lodAwareDisplayDoc,
+    [activeFloorLevel, lodAwareDisplayDoc],
+  );
+
   /** Always re-project from display doc so 2D deletes + forge preview survive 3D remount. */
   const controlledSeed = useMemo(
     () =>
       syncCanvasDocIntoWebglRuntime(
         webglRuntime ?? legacySeedRef.current ?? emptyWebglRuntime(),
-        lodAwareDisplayDoc,
+        legacy3dFloorDoc,
       ),
-    [webglRuntime, lodAwareDisplayDoc],
+    [webglRuntime, legacy3dFloorDoc],
   );
 
-  /** Remount 3D when preview appears/clears so seedState (forge overlay) is applied. */
+  /** Remount 3D when preview appears/clears (or legacy host changes floor) so seedState is applied. */
   const forge3dMapKey = useMemo(() => {
-    if (!dungeonPreview?.payload) return mapKey;
+    const legacyFloorSuffix =
+      (graphicsPresetId === 'lite' || threeMountFailed) && activeFloorLevel !== null
+        ? `:floor:${activeFloorLevel}`
+        : '';
+    if (settlementPreview) {
+      return `${mapKey}${legacyFloorSuffix}:settle-preview:${settlementPreview.fingerprint}:${settlementPreviewBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
+    }
+    if (!dungeonPreview?.payload) return `${mapKey}${legacyFloorSuffix}`;
     const gen = dungeonPreview.generate;
-    return `${mapKey}:forge-preview:${gen.seed}:${dungeonPreview.payload.rooms.length}:${dungeonPreview.raster.doorwayCount}`;
-  }, [mapKey, dungeonPreview]);
+    return `${mapKey}${legacyFloorSuffix}:forge-preview:${gen.seed}:${dungeonPreview.payload.rooms.length}:${dungeonPreview.raster.doorwayCount}`;
+  }, [
+    mapKey,
+    graphicsPresetId,
+    threeMountFailed,
+    activeFloorLevel,
+    dungeonPreview,
+    settlementPreview,
+    settlementPreviewBiome,
+  ]);
 
   const handleWebglPersist = useCallback(
     (state: WebglRuntimeState) => {
       // Preview is non-canonical — never persist forge overlay into the map SoT.
-      if (dungeonPreviewRef.current?.payload) return;
+      if (dungeonPreviewRef.current?.payload || settlementPreviewRef.current) return;
       const parsed = parseWebglRuntimeState(state);
       if (!parsed) return;
       webglRuntimeRef.current = parsed;
       onWebglRuntimeChange?.(parsed);
-      const synced = syncWebglPropsIntoCanvasDoc(docRef.current, parsed);
+      const current = docRef.current;
+      const prevRoomById = new Map(current.rooms.map((r) => [r.id, r] as const));
+      const prevWallById = new Map(current.walls.map((w) => [w.id, w] as const));
+      const prevDoorById = new Map((current.doors ?? []).map((d) => [d.id, d] as const));
+      const prevObjById = new Map(current.objects.map((o) => [o.id, o] as const));
+      const prevStrokeById = new Map(current.strokes.map((s) => [s.id, s] as const));
+      const syncedRaw = syncWebglPropsIntoCanvasDoc(current, parsed);
+      const floor = activeFloorLevelRef.current;
+
+      const preserveRoom = (r: typeof syncedRaw.rooms[number]) => {
+        const prev = prevRoomById.get(r.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...r,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.buildingId ? { buildingId: prev.buildingId } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveWall = (w: typeof syncedRaw.walls[number]) => {
+        const prev = prevWallById.get(w.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...w,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.height !== undefined ? { height: prev.height } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveDoor = (d: NonNullable<typeof syncedRaw.doors>[number]) => {
+        const prev = prevDoorById.get(d.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...d,
+          ...(prev?.openingKind ? { openingKind: prev.openingKind } : {}),
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveObj = (o: typeof syncedRaw.objects[number]) => {
+        const prev = prevObjById.get(o.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...o,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.buildingId ? { buildingId: prev.buildingId } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveStroke = (s: typeof syncedRaw.strokes[number]) => {
+        const prev = prevStrokeById.get(s.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...s,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+
+      let synced: typeof syncedRaw = {
+        ...syncedRaw,
+        ...(current.floors ? { floors: current.floors } : {}),
+        rooms: syncedRaw.rooms.map(preserveRoom),
+        walls: syncedRaw.walls.map(preserveWall),
+        doors: (syncedRaw.doors ?? []).map(preserveDoor),
+        objects: syncedRaw.objects.map(preserveObj),
+        strokes: syncedRaw.strokes.map(preserveStroke),
+      };
+      if (floor !== null) {
+        const wallFloorById = new Map(current.walls.map((w) => [w.id, w.floorLevel ?? 0] as const));
+        synced = {
+          ...synced,
+          rooms: [
+            ...current.rooms.filter((r) => (r.floorLevel ?? 0) !== floor),
+            ...synced.rooms,
+          ],
+          walls: [
+            ...current.walls.filter((w) => (w.floorLevel ?? 0) !== floor),
+            ...synced.walls,
+          ],
+          doors: [
+            ...(current.doors ?? []).filter(
+              (d) => (d.floorLevel ?? wallFloorById.get(d.wallId) ?? 0) !== floor,
+            ),
+            ...(synced.doors ?? []),
+          ],
+          objects: [
+            ...current.objects.filter((o) => (o.floorLevel ?? 0) !== floor),
+            ...synced.objects,
+          ],
+          strokes: [
+            ...current.strokes.filter((s) => (s.floorLevel ?? 0) !== floor),
+            ...synced.strokes,
+          ],
+        };
+      }
       docRef.current = synced;
       // Use raw prop — avoid re-deriving runtime from doc (3D state is already authoritative).
       onDocChangeProp(synced);
@@ -2855,13 +3612,15 @@ export function UnifiedAtlasEditor({
             </div>
           </div>
         ) : null}
-        {dungeonPreview?.payload ? (
+        {dungeonPreview?.payload || settlementPreview ? (
           <p
             className="pointer-events-none absolute left-1/2 top-16 z-[3] -translate-x-1/2 rounded-md border border-primary/50 bg-card/95 px-3 py-1 text-xs font-semibold text-primary shadow"
             data-atlas-dungeon-preview-badge
             role="status"
           >
-            Dungeon-Vorschau (nicht gespeichert)
+            {settlementPreview
+              ? `Siedlungs-Vorschau · ${settlementPreview.meta.buildingCount} Gebäude (nicht gespeichert)`
+              : 'Dungeon-Vorschau (nicht gespeichert)'}
           </p>
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
@@ -2886,35 +3645,40 @@ export function UnifiedAtlasEditor({
           ) : null}
           <div className="flex min-h-0 min-w-0 flex-1">
             <AtlasNative3dEditor
-              mapKey={forge3dMapKey}
-              controlled
-              seedState={controlledSeed}
-              onPersist={canEdit && !dungeonPreview?.payload ? handleWebglPersist : undefined}
-              doc={lodAwareDisplayDoc}
-              canUndo={canAtlasUndo(editHistory)}
-              canRedo={canAtlasRedo(editHistory)}
-              onUndo={undo}
-              onRedo={redo}
-              onCommitDoc={commit}
-              onBeginEditBatch={startEditBatch}
-              onCommitEditBatch={endEditBatch}
-              onCancelEditBatch={abortEditBatch}
-              sharedWorldCamera={sharedWorldCamera}
-              onSharedWorldCameraChange={setSharedWorldCamera}
-              worldSceneGraph={worldSceneGraph}
-              spatialContainment={spatialContainment}
-              isChildDocumentEditMode={isChildDocumentEditMode}
-              onRequestEditMap={onRequestEditMap}
-              onReturnToWorld={onReturnToWorld}
-              restoreWorldFocus={restoreWorldFocus}
-              onRestoreWorldFocusConsumed={onRestoreWorldFocusConsumed}
-              onHierarchyBack={onHierarchyBack}
-              forcedTopDown={topDownSurface}
-              topBarExtra={isLiteFallback ? null : surfaceControls}
-              externalNav={webglNavTree}
-              activePlaceId={activePlaceId}
-              activeNodeKind={activeNodeKind ?? null}
-              canEdit={canEdit}
+                  mapKey={forge3dMapKey}
+                  controlled
+                  seedState={controlledSeed}
+                  onPersist={effective3dCanEdit ? handleWebglPersist : undefined}
+                  doc={lodAwareDisplayDoc}
+                  activeFloorLevel={activeFloorLevel}
+                  floors={docFloors}
+                  onChangeActiveFloorLevel={handleSelectFloorLevel}
+                  onAddFloor={effective3dCanEdit ? handleAddNextFloor : undefined}
+                  canUndo={effective3dCanEdit && canAtlasUndo(editHistory)}
+                  canRedo={effective3dCanEdit && canAtlasRedo(editHistory)}
+                  onUndo={effective3dCanEdit ? undo : undefined}
+                  onRedo={effective3dCanEdit ? redo : undefined}
+                  onCommitDoc={effective3dCanEdit ? commit : undefined}
+                  onBeginEditBatch={effective3dCanEdit ? startEditBatch : undefined}
+                  onCommitEditBatch={effective3dCanEdit ? endEditBatch : undefined}
+                  onCancelEditBatch={effective3dCanEdit ? abortEditBatch : undefined}
+                  sharedWorldCamera={sharedWorldCamera}
+                  onSharedWorldCameraChange={setSharedWorldCamera}
+                  worldSceneGraph={worldSceneGraph}
+                  spatialContainment={spatialContainment}
+                  isChildDocumentEditMode={isChildDocumentEditMode}
+                  onRequestEditMap={onRequestEditMap}
+                  onReturnToWorld={onReturnToWorld}
+                  restoreWorldFocus={restoreWorldFocus}
+                  onRestoreWorldFocusConsumed={onRestoreWorldFocusConsumed}
+                  onHierarchyBack={onHierarchyBack}
+                  forcedTopDown={topDownSurface}
+                  topBarExtra={isLiteFallback ? null : surfaceControls}
+                  externalNav={webglNavTree}
+                  activePlaceId={activePlaceId}
+                  activeNodeKind={activeNodeKind ?? null}
+                  canEdit={canEdit}
+                  previewLocked={forgePreviewActive}
               mapSketchStatus={mapSketchStatus ?? null}
               mapScale={mapScale}
               mapPins={mapPins}
@@ -2934,9 +3698,28 @@ export function UnifiedAtlasEditor({
               onNavDuplicate={canEdit ? onWebglNavDuplicate : undefined}
               onNavArchive={canEdit ? onWebglNavArchive : undefined}
               onNavReparent={canEdit ? onWebglNavReparent : undefined}
-              onWebglMountError={onWebglMountError}
+              onWebglMountError={(msg) => {
+                if (msg) setThreeMountFailed(true);
+                onWebglMountError?.(msg);
+              }}
               toolsSlot={canEdit ? (
-                <div className="mt-3 border-t border-border pt-3" data-atlas-dungeon-forge-3d>
+                <div className="mt-3 space-y-3 border-t border-border pt-3" data-atlas-dungeon-forge-3d>
+                  {settlementForgePanel ? (
+                    <details
+                      className="group"
+                      open={settlementSectionOpen || Boolean(settlementPreview)}
+                      onToggle={(e) => setSettlementSectionOpen(e.currentTarget.open)}
+                    >
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md px-2 text-xs font-semibold text-foreground hover:bg-muted">
+                        <span>Siedlungs-Generator</span>
+                        <CaretDown
+                          className="size-3.5 text-muted-foreground transition-transform group-open:rotate-180"
+                          aria-hidden
+                        />
+                      </summary>
+                      <div className="pt-2">{settlementForgePanel}</div>
+                    </details>
+                  ) : null}
                   <details
                     className="group"
                     open={mapScale === 'interior' || Boolean(dungeonPreview)}
@@ -3631,6 +4414,8 @@ export function UnifiedAtlasEditor({
               </Button>
             ) : null}
           </div>
+          {floorSwitcherPanel}
+          {settlementForgePanel}
           {dungeonForgePanel}
           <p className="text-xs font-semibold">Textur</p>
           <div className="grid grid-cols-3 gap-1">

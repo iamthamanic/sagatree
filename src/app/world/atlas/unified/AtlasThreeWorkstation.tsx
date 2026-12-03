@@ -57,12 +57,14 @@ import {
   ATLAS_BIOME_BRUSHES,
   ATLAS_TERRAIN_SCULPT_MODES,
   applyAtlasTerrainSculptDab,
+  MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
   checkContainment,
   classifyAtlasPortalKind,
   computeAtlasPinZoomPresentation,
   createAtlasWorldCameraState,
   deriveZoomLayerHierarchyState,
+  floorElevationY,
   formatAtlasSpanLabelDe,
   isAtlasWorldError,
   localToWorld,
@@ -149,6 +151,7 @@ const STAMP_OPTIONS: readonly StampOption[] = [
   { id: 'fass', label: 'Fass', defaultSize: 0.4 },
   { id: 'lampe', label: 'Fackel', defaultSize: 0.45 },
   { id: 'kiste', label: 'Truhe', defaultSize: 0.4 },
+  { id: 'treppe', label: 'Treppe', defaultSize: 0.9 },
 ];
 
 const LAYER_ROWS: readonly { readonly id: UnifiedCanvasLayerId; readonly label: string }[] = [
@@ -182,6 +185,10 @@ function defaultSpanForScale(scale: AtlasMapScale): number {
 
 export type AtlasThreeWorkstationProps = {
   readonly doc: UnifiedCanvasDoc;
+  readonly activeFloorLevel?: number | null;
+  readonly floors?: readonly { readonly level: number; readonly label: string }[];
+  readonly onChangeActiveFloorLevel?: (level: number | null) => void;
+  readonly onAddFloor?: () => void;
   readonly canEdit: boolean;
   readonly mapKey: string;
   readonly mapScale: AtlasMapScale;
@@ -275,6 +282,7 @@ type DragSession =
     readonly origX: number;
     readonly origY: number;
     readonly origSize: number;
+    readonly planeY?: number;
     readonly spatialEntityId?: string | null;
     readonly spatialMapId?: string | null;
     readonly origBoundsWorld?: SpatialBounds2D | null;
@@ -324,10 +332,15 @@ type DragSession =
   | {
     readonly kind: 'biome';
     readonly strokeId: string;
+    readonly planeY?: number;
   };
 
 export function AtlasThreeWorkstation({
   doc,
+  activeFloorLevel = null,
+  floors = [],
+  onChangeActiveFloorLevel,
+  onAddFloor,
   canEdit,
   mapKey,
   mapScale,
@@ -430,6 +443,10 @@ export function AtlasThreeWorkstation({
   canUndoRef.current = canUndo;
   const canRedoRef = useRef(canRedo);
   canRedoRef.current = canRedo;
+  const activeFloorLevelRef = useRef(activeFloorLevel);
+  activeFloorLevelRef.current = activeFloorLevel;
+  const floorsRef = useRef(floors);
+  floorsRef.current = floors;
 
   // SCM-04: Persistent spatial edit confirmation preferences (`spatialEdit.confirmGrow/Cascade`)
   const {
@@ -684,6 +701,20 @@ export function AtlasThreeWorkstation({
     }
   }, [layersOpen, zoomLayerState.activePlaceId]);
   const hasParentMap = Boolean(activePlaceId && activePlaceId !== externalNav?.worldId);
+
+  useEffect(() => {
+    if (activeFloorLevel === null) return;
+    setSelectedId((prev) => {
+      if (!prev) return prev;
+      const obj = docRef.current.objects.find((o) => o.id === prev);
+      if (!obj) return null;
+      const fl =
+        typeof obj.floorLevel === 'number' && Number.isFinite(obj.floorLevel)
+          ? Math.round(obj.floorLevel)
+          : 0;
+      return fl <= activeFloorLevel ? prev : null;
+    });
+  }, [activeFloorLevel]);
 
   useEffect(
     () => () => {
@@ -956,6 +987,8 @@ export function AtlasThreeWorkstation({
             multiMap: AtlasThreeMultiMapStats;
             terrain: AtlasThreeWorldTerrainStats;
             portalTransitionVisible: boolean;
+            activeFloorLevel: number | null;
+            floorLevels: readonly number[];
             canUndo: boolean;
             canRedo: boolean;
             layersOpen: boolean;
@@ -1121,6 +1154,8 @@ export function AtlasThreeWorkstation({
             multiMap,
             terrain: multiMap.terrain,
             portalTransitionVisible: Boolean(portalTransitionRef.current),
+            activeFloorLevel: activeFloorLevelRef.current,
+            floorLevels: floorsRef.current.map((f) => f.level),
             canUndo: canUndoRef.current,
             canRedo: canRedoRef.current,
             layersOpen: layersOpenRef.current,
@@ -1304,6 +1339,7 @@ export function AtlasThreeWorkstation({
       look,
       seed: mapKey,
       hideRoofs,
+      activeFloorLevel,
       // Hand tool = play/explore: hide path/border wire clutter.
       hideRoads: activeTool === 'hand' || !canEdit,
       lightingMode,
@@ -1322,6 +1358,7 @@ export function AtlasThreeWorkstation({
     look,
     mapKey,
     hideRoofs,
+    activeFloorLevel,
     lightingMode,
     styleMode,
     showGrid,
@@ -1421,7 +1458,9 @@ export function AtlasThreeWorkstation({
       else if (k === 't') setTool('scale');
       else if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
         const current = docRef.current;
-        if (current.objects.some((o) => o.id === selectedId)) {
+        const cutoff = activeFloorLevelRef.current;
+        const target = current.objects.find((o) => o.id === selectedId);
+        if (target && (cutoff === null || (target.floorLevel ?? 0) <= cutoff)) {
           onCommitDocRef.current(applyMapEdit(current, { op: 'remove_object', id: selectedId }), true);
           setSelectedId(null);
         }
@@ -1582,17 +1621,26 @@ export function AtlasThreeWorkstation({
 
       const ground = rt.screenToGround(px, py);
       if (!ground) return;
+      const activeFloor = activeFloorLevelRef.current;
+      const activeFloorPlaneY =
+        activeFloor !== null && activeFloor !== 0
+          ? floorElevationY(docRef.current.floors ?? [], activeFloor)
+          : undefined;
+      const editGround =
+        activeFloorPlaneY !== undefined ? rt.screenToGround(px, py, activeFloorPlaneY) : ground;
 
       if (activeTool === 'stamp' && canEdit) {
+        if (!editGround) return;
         const next = applyMapEdit(docRef.current, {
           op: 'add_object',
           object: {
             id: uid(),
             type: stampKind,
-            x: Math.round(ground.x * 10) / 10,
-            y: Math.round(ground.z * 10) / 10,
+            x: Math.round(editGround.x * 10) / 10,
+            y: Math.round(editGround.z * 10) / 10,
             size: stampSize,
             angle: 0,
+            ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
           },
         });
         onCommitDocRef.current(next, true);
@@ -1617,6 +1665,7 @@ export function AtlasThreeWorkstation({
       }
 
       if (activeTool === 'biome' && canEdit) {
+        if (!editGround) return;
         // SWS-08 (F1/F2): batch entire biome stroke as ONE undoable entry
         onBeginEditBatchRef.current?.();
         const spec = ATLAS_BIOME_BRUSHES.find((b) => b.id === biomeId) ?? ATLAS_BIOME_BRUSHES[0]!;
@@ -1628,13 +1677,14 @@ export function AtlasThreeWorkstation({
             material: spec.material,
             width: biomeWidth,
             points: [
-              [Math.round(ground.x * 10) / 10, Math.round(ground.z * 10) / 10],
-              [Math.round((ground.x + 1) * 10) / 10, Math.round((ground.z + 1) * 10) / 10],
+              [Math.round(editGround.x * 10) / 10, Math.round(editGround.z * 10) / 10],
+              [Math.round((editGround.x + 1) * 10) / 10, Math.round((editGround.z + 1) * 10) / 10],
             ],
+            ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
           },
         });
         onCommitDocRef.current(next, !onBeginEditBatchRef.current);
-        dragRef.current = { kind: 'biome', strokeId };
+        dragRef.current = { kind: 'biome', strokeId, planeY: activeFloorPlaneY };
         canvas.setPointerCapture(ev.pointerId);
         return;
       }
@@ -1685,15 +1735,20 @@ export function AtlasThreeWorkstation({
             return;
           }
           if (activeTool === 'move' || activeTool === 'select') {
+            const objFloor = obj.floorLevel ?? 0;
+            const objPlaneY =
+              objFloor !== 0 ? floorElevationY(docRef.current.floors ?? [], objFloor) : undefined;
+            const objHit = objPlaneY !== undefined ? (rt.screenToGround(px, py, objPlaneY) ?? ground) : ground;
             onBeginEditBatchRef.current?.();
             dragRef.current = {
               kind: 'move-object',
               id: obj.id,
-              startGroundX: ground.x,
-              startGroundZ: ground.z,
+              startGroundX: objHit.x,
+              startGroundZ: objHit.z,
               origX: obj.x,
               origY: obj.y,
               origSize: obj.size,
+              planeY: objPlaneY,
               spatialEntityId: spatialEntity?.id ?? null,
               spatialMapId: spatialEntity?.mapId ?? null,
               origBoundsWorld: spatialEntity?.boundsWorld ?? null,
@@ -1770,8 +1825,17 @@ export function AtlasThreeWorkstation({
       const px = ev.clientX - rect.left;
       const py = ev.clientY - rect.top;
       const ground = rt.screenToGround(px, py);
-      if (ground) {
-        setHudCoords(`X ${ground.x.toFixed(1)} · Z ${ground.z.toFixed(1)}`);
+      const activeFloor = activeFloorLevelRef.current;
+      const activeFloorPlaneY =
+        activeFloor !== null && activeFloor !== 0
+          ? floorElevationY(docRef.current.floors ?? [], activeFloor)
+          : undefined;
+      const hudGround =
+        activeTool !== 'height' && activeFloorPlaneY !== undefined
+          ? (rt.screenToGround(px, py, activeFloorPlaneY) ?? ground)
+          : ground;
+      if (hudGround) {
+        setHudCoords(`X ${hudGround.x.toFixed(1)} · Z ${hudGround.z.toFixed(1)}`);
       }
       const drag = dragRef.current;
       if (!drag) return;
@@ -1815,12 +1879,19 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (drag.kind === 'move-object' && ground) {
+      const moveGround =
+        drag.kind === 'move-object' && drag.planeY !== undefined
+          ? rt.screenToGround(px, py, drag.planeY)
+          : ground;
+      if (drag.kind === 'move-object' && moveGround) {
         const mapNodes = spatialContainmentRef.current?.world.mapNodes;
-        let nx = Math.round((drag.origX + (ground.x - drag.startGroundX)) * 10) / 10;
-        let ny = Math.round((drag.origY + (ground.z - drag.startGroundZ)) * 10) / 10;
+        let nx = Math.round((drag.origX + (moveGround.x - drag.startGroundX)) * 10) / 10;
+        let ny = Math.round((drag.origY + (moveGround.z - drag.startGroundZ)) * 10) / 10;
         if (worldSceneGraphActiveRef.current && mapNodes && drag.spatialMapId) {
-          const curLocal = worldToLocal(mapNodes, drag.spatialMapId, { x: ground.x, y: ground.z });
+          const curLocal = worldToLocal(mapNodes, drag.spatialMapId, {
+            x: moveGround.x,
+            y: moveGround.z,
+          });
           const startLocal = worldToLocal(mapNodes, drag.spatialMapId, {
             x: drag.startGroundX,
             y: drag.startGroundZ,
@@ -1837,8 +1908,8 @@ export function AtlasThreeWorkstation({
         if (drag.spatialEntityId && drag.origBoundsWorld) {
           let nextBounds: SpatialBounds2D | null = null;
           if (worldSceneGraphActiveRef.current) {
-            const dx = ground.x - drag.startGroundX;
-            const dz = ground.z - drag.startGroundZ;
+            const dx = moveGround.x - drag.startGroundX;
+            const dz = moveGround.z - drag.startGroundZ;
             nextBounds = {
               minX: drag.origBoundsWorld.minX + dx,
               minY: drag.origBoundsWorld.minY + dz,
@@ -1967,19 +2038,26 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (drag.kind === 'biome' && ground) {
+      const biomeGround =
+        drag.kind === 'biome' && drag.planeY !== undefined
+          ? rt.screenToGround(px, py, drag.planeY)
+          : ground;
+      if (drag.kind === 'biome' && biomeGround) {
         const curDoc = docRef.current;
         const target = curDoc.strokes.find((s) => s.id === drag.strokeId);
         if (!target) return;
         const last = target.points[target.points.length - 1];
-        if (last && Math.hypot(ground.x - last[0], ground.z - last[1]) < 6) return;
+        if (last && Math.hypot(biomeGround.x - last[0], biomeGround.z - last[1]) < 6) return;
         const nextStrokes = curDoc.strokes.map((s) =>
           s.id === drag.strokeId
             ? {
               ...s,
               points: [
                 ...s.points,
-                [Math.round(ground.x * 10) / 10, Math.round(ground.z * 10) / 10] as const,
+                [
+                  Math.round(biomeGround.x * 10) / 10,
+                  Math.round(biomeGround.z * 10) / 10,
+                ] as const,
               ],
             }
             : s,
@@ -2085,18 +2163,26 @@ export function AtlasThreeWorkstation({
     }
   }, []);
 
+  const visibleObjects = useMemo(
+    () =>
+      activeFloorLevel === null
+        ? doc.objects
+        : doc.objects.filter((o) => (o.floorLevel ?? 0) <= activeFloorLevel),
+    [activeFloorLevel, doc.objects],
+  );
+
   const selectedObject = useMemo(
-    () => (selectedId ? doc.objects.find((o) => o.id === selectedId) ?? null : null),
-    [doc.objects, selectedId],
+    () => (selectedId ? visibleObjects.find((o) => o.id === selectedId) ?? null : null),
+    [selectedId, visibleObjects],
   );
 
   const filteredObjects = useMemo(() => {
     const q = featureQuery.trim().toLowerCase();
-    if (!q) return doc.objects.slice(0, 24);
-    return doc.objects
+    if (!q) return visibleObjects.slice(0, 24);
+    return visibleObjects
       .filter((o) => o.id.toLowerCase().includes(q) || o.type.toLowerCase().includes(q))
       .slice(0, 40);
-  }, [doc.objects, featureQuery]);
+  }, [featureQuery, visibleObjects]);
 
   const toggleLayer = useCallback(
     (layerId: UnifiedCanvasLayerId, checked: boolean) => {
@@ -3183,6 +3269,66 @@ export function AtlasThreeWorkstation({
                   <span>{hideRoofs ? 'Innenräume sichtbar (Dächer aus)' : 'Dächer ausblenden / Innenräume'}</span>
                 </button>
               </div>
+
+              {/* #1315 Multi-Floor Switcher & Floor Creator */}
+              {(mapScale === 'interior' || floors.length > 1) && onChangeActiveFloorLevel ? (
+                <div className="space-y-2 border-t border-border/80 pt-3" data-atlas-floor-switcher>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold">
+                      <Stack className="size-3.5 text-primary" aria-hidden />
+                      Stockwerke ({floors.length})
+                    </span>
+                    {canEdit && onAddFloor ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 gap-1 px-2.5 text-xs hover:border-accent hover:text-accent"
+                        data-atlas-floor-add
+                        disabled={floors.some((f) => f.level >= MAX_BUILDING_FLOOR_LEVEL)}
+                        title={
+                          floors.some((f) => f.level >= MAX_BUILDING_FLOOR_LEVEL)
+                            ? `Maximal ${MAX_BUILDING_FLOOR_LEVEL}. OG erreicht`
+                            : 'Nächstes Stockwerk hinzufügen'
+                        }
+                        onClick={onAddFloor}
+                      >
+                        <Plus className="size-3.5" aria-hidden />
+                        Stockwerk
+                      </Button>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="Stockwerk wählen">
+                    <button
+                      type="button"
+                      data-atlas-floor-btn="all"
+                      aria-pressed={activeFloorLevel === null}
+                      className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === null
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                        }`}
+                      onClick={() => onChangeActiveFloorLevel(null)}
+                    >
+                      Alle
+                    </button>
+                    {floors.map((fl) => (
+                      <button
+                        key={fl.level}
+                        type="button"
+                        data-atlas-floor-btn={String(fl.level)}
+                        aria-pressed={activeFloorLevel === fl.level}
+                        className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${activeFloorLevel === fl.level
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                          }`}
+                        onClick={() => onChangeActiveFloorLevel(fl.level)}
+                      >
+                        {fl.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               {/* SCM-04: Persistent Werkzeug-Einstellungen for Auto-Grow & Soft-Cascade prompts */}
               <SpatialEditPreferencesSection

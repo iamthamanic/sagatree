@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import {
   buildAtlasWorldScenePlan,
   createAtlasWorldCameraState,
+  floorElevationY,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
   type AtlasMapScale,
@@ -500,6 +501,8 @@ export class AtlasThreeRuntime {
   private readonly pickables: THREE.Mesh[] = [];
   private readonly raycaster = new THREE.Raycaster();
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private readonly editPlaneNormal = new THREE.Vector3(0, 1, 0);
+  private readonly editPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   private presetId: AtlasGraphicsPresetId;
   private doc: UnifiedCanvasDoc | null = null;
@@ -510,6 +513,7 @@ export class AtlasThreeRuntime {
   private seed = 'dornhain.unified.v4';
   private hideRoofs = false;
   private hideRoads = false;
+  private activeFloorLevel: number | null = null;
   private lightingMode: AtlasThreeLightingMode = 'day';
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
@@ -844,6 +848,7 @@ export class AtlasThreeRuntime {
     readonly pins: readonly AtlasMapPin[];
     readonly selectedId: string | null;
     readonly gizmoVisible: boolean;
+    readonly activeFloorLevel?: number | null;
   }): void {
     const docChanged = this.doc !== input.doc;
     const scaleChanged = this.mapScale !== input.mapScale;
@@ -852,6 +857,8 @@ export class AtlasThreeRuntime {
     const roofChanged = this.hideRoofs !== input.hideRoofs;
     const nextHideRoads = Boolean(input.hideRoads);
     const roadsChanged = this.hideRoads !== nextHideRoads;
+    const nextFloorLevel = input.activeFloorLevel === undefined ? this.activeFloorLevel : input.activeFloorLevel;
+    const floorChanged = this.activeFloorLevel !== nextFloorLevel;
     const lightChanged = this.lightingMode !== input.lightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
@@ -861,6 +868,7 @@ export class AtlasThreeRuntime {
     this.seed = input.seed;
     this.hideRoofs = input.hideRoofs;
     this.hideRoads = nextHideRoads;
+    this.activeFloorLevel = nextFloorLevel;
     this.lightingMode = input.lightingMode;
     this.styleMode = nextStyle;
     this.showGrid = Boolean(input.showGrid);
@@ -882,12 +890,22 @@ export class AtlasThreeRuntime {
       seedChanged ||
       roofChanged ||
       roadsChanged ||
+      floorChanged ||
       lightChanged
     ) {
       this.docRevision += 1;
       this.sceneKey = '';
     }
     this.updateSelectionGizmo();
+  }
+
+  setActiveFloorLevel(level: number | null): void {
+    const normalized = level === null ? null : Math.round(level);
+    if (this.activeFloorLevel === normalized) return;
+    this.activeFloorLevel = normalized;
+    this.docRevision += 1;
+    this.sceneKey = '';
+    this.renderDirty = true;
   }
 
   private applyStyleToMaterials(): void {
@@ -1354,14 +1372,18 @@ export class AtlasThreeRuntime {
     );
   }
 
-  /** Raycast screen coordinates (px relative to canvas) to ground plane (x, z). */
-  screenToGround(px: number, py: number): { readonly x: number; readonly z: number } | null {
+  /** Raycast screen coordinates (px relative to canvas) to ground or elevated floor plane (x, z). */
+  screenToGround(px: number, py: number, elevationY?: number): { readonly x: number; readonly z: number } | null {
     const w = this.config.canvas.clientWidth || 1;
     const h = this.config.canvas.clientHeight || 1;
     const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const out = new THREE.Vector3();
-    if (!this.raycaster.ray.intersectPlane(this.groundPlane, out)) return null;
+    const plane =
+      typeof elevationY === 'number' && Number.isFinite(elevationY)
+        ? this.editPlane.set(this.editPlaneNormal, -elevationY)
+        : this.groundPlane;
+    if (!this.raycaster.ray.intersectPlane(plane, out)) return null;
     return { x: out.x, z: out.z };
   }
 
@@ -1636,6 +1658,7 @@ export class AtlasThreeRuntime {
         dtSec,
         // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).
         suspendWorldTerrain: indoorFocus,
+        activeFloorLevel: this.activeFloorLevel,
       });
       this.applyStyleToMaterials();
       this.updateSelectionGizmo();
@@ -1654,7 +1677,7 @@ export class AtlasThreeRuntime {
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
     const effectiveHideRoofs = this.hideRoofs || autoCutaway;
     // SWS-04 (D2): do NOT key on zoom lodBucket — zooming never triggers clearRoot()!
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}`;
+    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}`;
     if (key === this.sceneKey && this.plan) return;
 
     this.clearRoot();
@@ -1668,6 +1691,7 @@ export class AtlasThreeRuntime {
       hideRoofs: effectiveHideRoofs,
       hideRoads: this.hideRoads,
       warmWindows,
+      activeFloorLevel: this.mapScale === 'interior' ? this.activeFloorLevel : null,
     });
 
     for (const [surfaceKey, builder] of plan.builders) {
@@ -1819,8 +1843,14 @@ export class AtlasThreeRuntime {
       this.gizmoGroup.visible = false;
       return;
     }
+    const objFloor = obj.floorLevel ?? 0;
+    if (this.activeFloorLevel !== null && objFloor > this.activeFloorLevel) {
+      this.gizmoGroup.visible = false;
+      return;
+    }
+    const floorY = floorElevationY(this.doc.floors ?? [], objFloor);
     const radius = Math.max(16, obj.size * 44);
-    this.gizmoGroup.position.set(obj.x, (obj.z ?? 0) + 1.2, obj.y);
+    this.gizmoGroup.position.set(obj.x, floorY + (obj.z ?? 0) + 1.2, obj.y);
     this.selectionRing.scale.set(radius, 1, radius);
     this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
     this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);

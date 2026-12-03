@@ -2049,6 +2049,11 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
+  console.log('#1315 Multi-floor building interiors, stairs, windows & redaction...');
+  execFileSync(process.execPath, ['scripts/atlas-building-interior.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   console.log('Atlas place nav LOD anchors...');
   execFileSync(process.execPath, ['scripts/atlas-place-nav.self-test.mjs'], {
     cwd: root,
