@@ -267,6 +267,7 @@ export {
 
 export {
   SETTLEMENT_META_KEY,
+  buildSettlementBaselineSignatures,
   buildSettlementGeneratorMeta,
   commitSettlementToDoc,
   detectManuallyModifiedSettlementIds,

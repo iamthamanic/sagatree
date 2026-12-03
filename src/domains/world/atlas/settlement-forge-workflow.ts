@@ -34,8 +34,45 @@ export type SettlementGeneratorMeta = {
   readonly manualDirty?: boolean;
   readonly lockedIds?: readonly string[];
   readonly generatedIds?: readonly string[];
+  readonly baselineSignatures?: Readonly<Record<string, string>>;
   readonly updatedAtIso?: string;
 };
+
+const c100 = (n: number | undefined): number => Math.round((n ?? 0) * 100);
+
+function objectSignature(o: UnifiedCanvasObject): string {
+  return `o:${o.type}:${c100(o.x)}:${c100(o.y)}:${c100(o.z)}:${c100(o.size)}:${c100(o.angle)}:${c100(o.height)}:${o.secret ? 1 : 0}`;
+}
+
+function roomSignature(r: UnifiedCanvasRoom): string {
+  return `r:${r.material}:${c100(r.x)}:${c100(r.y)}:${c100(r.w)}:${c100(r.h)}:${r.points?.length ?? 0}:${r.secret ? 1 : 0}`;
+}
+
+function strokeSignature(s: UnifiedCanvasStroke): string {
+  return `s:${s.material}:${c100(s.width)}:${s.points.map(([px, py]) => `${c100(px)},${c100(py)}`).join(';')}`;
+}
+
+/**
+ * Capture compact immutable baseline signatures for settlement-generated features
+ * so future reforges compare against the confirmed generation rather than mutable terrain.
+ */
+export function buildSettlementBaselineSignatures(docOrResult: {
+  readonly rooms: readonly UnifiedCanvasRoom[];
+  readonly strokes: readonly UnifiedCanvasStroke[];
+  readonly objects: readonly UnifiedCanvasObject[];
+}): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of docOrResult.rooms) {
+    if (isSettlementGeneratedFeatureId(r.id)) out[r.id] = roomSignature(r);
+  }
+  for (const s of docOrResult.strokes) {
+    if (isSettlementGeneratedFeatureId(s.id)) out[s.id] = strokeSignature(s);
+  }
+  for (const o of docOrResult.objects) {
+    if (isSettlementGeneratedFeatureId(o.id)) out[o.id] = objectSignature(o);
+  }
+  return out;
+}
 
 export function extractSettlementGeneratorMeta(
   meta: Readonly<Record<string, unknown>> | null | undefined,
@@ -59,6 +96,18 @@ export function extractSettlementGeneratorMeta(
   const generatedIds = Array.isArray(row.generatedIds)
     ? row.generatedIds.filter((id): id is string => typeof id === 'string')
     : undefined;
+  let baselineSignatures: Record<string, string> | undefined;
+  if (
+    row.baselineSignatures &&
+    typeof row.baselineSignatures === 'object' &&
+    !Array.isArray(row.baselineSignatures)
+  ) {
+    const parsed: Record<string, string> = {};
+    for (const [k, v] of Object.entries(row.baselineSignatures)) {
+      if (typeof v === 'string') parsed[k] = v;
+    }
+    if (Object.keys(parsed).length > 0) baselineSignatures = parsed;
+  }
   return {
     version: row.version,
     seed: row.seed,
@@ -72,6 +121,7 @@ export function extractSettlementGeneratorMeta(
     ...(row.manualDirty === true ? { manualDirty: true } : {}),
     ...(lockedIds && lockedIds.length > 0 ? { lockedIds } : {}),
     ...(generatedIds && generatedIds.length > 0 ? { generatedIds } : {}),
+    ...(baselineSignatures ? { baselineSignatures } : {}),
     ...(typeof row.updatedAtIso === 'string' ? { updatedAtIso: row.updatedAtIso } : {}),
   };
 }
@@ -85,6 +135,7 @@ export function buildSettlementGeneratorMeta(
     readonly manualDirty?: boolean;
     readonly lockedIds?: readonly string[];
     readonly generatedIds?: readonly string[];
+    readonly baselineSignatures?: Readonly<Record<string, string>>;
   },
 ): SettlementGeneratorMeta {
   const defaultGeneratedIds = Array.from(
@@ -95,6 +146,7 @@ export function buildSettlementGeneratorMeta(
     ]),
   ).sort();
   const generatedIds = options?.generatedIds ? [...new Set(options.generatedIds)].sort() : defaultGeneratedIds;
+  const baselineSignatures = options?.baselineSignatures ?? buildSettlementBaselineSignatures(result);
   return {
     version: result.version,
     seed: result.seed,
@@ -108,6 +160,7 @@ export function buildSettlementGeneratorMeta(
       ? { lockedIds: [...options.lockedIds] }
       : {}),
     ...(generatedIds.length > 0 ? { generatedIds } : {}),
+    ...(Object.keys(baselineSignatures).length > 0 ? { baselineSignatures } : {}),
     updatedAtIso: new Date().toISOString(),
   };
 }
@@ -169,16 +222,46 @@ function strokeDiffers(a: UnifiedCanvasStroke, b: UnifiedCanvasStroke): boolean 
 }
 
 /**
- * Compare current `doc` against its previously generated `baseline` result and optional
- * persisted `knownGeneratedIds` set, returning all generated IDs that were manually edited
- * or deleted by the GM so selective reforge protects them (without tombstoning slots that
- * were never present in the committed generation and only later became buildable via terrain edits).
+ * Compare current `doc` against its confirmed `baselineSignatures` (preferred, immune to
+ * terrain mutations between reforges) or legacy `baseline` + `knownGeneratedIds`, returning
+ * all generated IDs that were manually edited or deleted by the GM so selective reforge protects them.
  */
 export function detectManuallyModifiedSettlementIds(
   currentDoc: UnifiedCanvasDoc,
   baseline: SettlementGenerateResult | null | undefined,
   knownGeneratedIds?: ReadonlySet<string> | null,
+  baselineSignatures?: Readonly<Record<string, string>> | null,
 ): ReadonlySet<string> {
+  if (baselineSignatures && Object.keys(baselineSignatures).length > 0) {
+    const modified = new Set<string>();
+    const presentIds = new Set<string>();
+    for (const obj of currentDoc.objects) {
+      presentIds.add(obj.id);
+      const expected = baselineSignatures[obj.id];
+      if (expected !== undefined && objectSignature(obj) !== expected) {
+        modified.add(obj.id);
+      }
+    }
+    for (const room of currentDoc.rooms) {
+      presentIds.add(room.id);
+      const expected = baselineSignatures[room.id];
+      if (expected !== undefined && roomSignature(room) !== expected) {
+        modified.add(room.id);
+      }
+    }
+    for (const stroke of currentDoc.strokes) {
+      presentIds.add(stroke.id);
+      const expected = baselineSignatures[stroke.id];
+      if (expected !== undefined && strokeSignature(stroke) !== expected) {
+        modified.add(stroke.id);
+      }
+    }
+    for (const id of Object.keys(baselineSignatures)) {
+      if (!presentIds.has(id)) modified.add(id);
+    }
+    return modified;
+  }
+
   if (!baseline && !knownGeneratedIds) return new Set();
   const modified = new Set<string>();
 
@@ -253,6 +336,7 @@ export function mergeSettlementPreviewIntoDoc(
     readonly baseline?: SettlementGenerateResult | null;
     readonly protectedIds?: ReadonlySet<string>;
     readonly knownGeneratedIds?: ReadonlySet<string> | null;
+    readonly baselineSignatures?: Readonly<Record<string, string>> | null;
   },
 ): UnifiedCanvasDoc {
   return commitSettlementToDoc(doc, result, {
@@ -260,6 +344,7 @@ export function mergeSettlementPreviewIntoDoc(
     baseline: options?.baseline,
     protectedIds: options?.protectedIds,
     knownGeneratedIds: options?.knownGeneratedIds,
+    baselineSignatures: options?.baselineSignatures,
   }).doc;
 }
 
@@ -275,7 +360,7 @@ export type SettlementCommitOutcome = {
  * Protects:
  *  1) Any ID not matching settlement-generated prefixes (all user-authored drawings/rooms/stamps)
  *  2) Any ID explicitly listed in `options.protectedIds`
- *  3) Any generated ID whose geometry/properties differ from `options.baseline` (or was manually deleted from `knownGeneratedIds`)
+ *  3) Any generated ID whose geometry/properties differ from confirmed `baselineSignatures` / `baseline`
  */
 export function commitSettlementToDoc(
   doc: UnifiedCanvasDoc,
@@ -285,14 +370,16 @@ export function commitSettlementToDoc(
     readonly baseline?: SettlementGenerateResult | null;
     readonly protectedIds?: ReadonlySet<string>;
     readonly knownGeneratedIds?: ReadonlySet<string> | null;
+    readonly baselineSignatures?: Readonly<Record<string, string>> | null;
   },
 ): SettlementCommitOutcome {
   const protectedSet = new Set<string>(options?.protectedIds ?? []);
-  if (options?.baseline || options?.knownGeneratedIds) {
+  if (options?.baseline || options?.knownGeneratedIds || options?.baselineSignatures) {
     for (const id of detectManuallyModifiedSettlementIds(
       doc,
       options?.baseline,
       options?.knownGeneratedIds,
+      options?.baselineSignatures,
     )) {
       protectedSet.add(id);
     }

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6270614d3ab6fe5846cdeea63e50767e6925ea2b93519ad496f2e874561b8768`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `17783a2a29c09b01ce85837ced0435543ec6e1914365b4f41b7ea0386b04dd0f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6924,11 +6924,11 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `a9359f5027009aa73cc4ef12bcf7711f0cfa20aa4128fff3293d7972429417c1` |
+| `src/domains/world/atlas/index.ts` | `0096e71cdc4a4dfe8afee80a0b4dd03a9478becc67619d8dcf538c74bb7986bd` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `3440965957e4212748d109f74ce202fa7a320840d5c9f1347b0457347c797b95` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
-| `src/domains/world/atlas/settlement-forge-workflow.ts` | `2f279d00d2caf5d6aaba08e6156046203df6e21e22ea7dd52dc4b86e05778184` |
+| `src/domains/world/atlas/settlement-forge-workflow.ts` | `f94f4921845c138b4f4fb538e7995df3956ab76e1ff07e78eae61f3b9b214af5` |
 | `src/domains/world/atlas/settlement-generator.ts` | `305df8a68b479c96d69dfe42c72dd814320247855c97e5b34ba5051ab5e6b53a` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `717827b9b0ed88ba1bf66078d23dc226df7ee1b2277f85654d355a86b0aa1b55` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |

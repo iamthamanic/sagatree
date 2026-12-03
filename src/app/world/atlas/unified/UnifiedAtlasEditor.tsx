@@ -104,6 +104,7 @@ import {
   addFloorToDoc,
   MAX_BUILDING_FLOOR_LEVEL,
   buildHerbergeMultiFloorTemplate,
+  buildSettlementBaselineSignatures,
   buildSettlementGeneratorMeta,
   commitSettlementToDoc,
   filterDocForActiveFloor,
@@ -866,9 +867,11 @@ export function UnifiedAtlasEditor({
     [activeFloorLevel, workingDoc],
   );
 
+  const settlementBaselineSignatures = settlementMeta?.baselineSignatures ?? null;
+
   const settlementBaseline = useMemo(
     () =>
-      settlementMeta
+      settlementMeta && !settlementMeta.baselineSignatures
         ? generateSettlementExterior({
             seed: settlementMeta.seed,
             profile: settlementMeta.profile,
@@ -898,6 +901,7 @@ export function UnifiedAtlasEditor({
         baseline: settlementBaseline,
         protectedIds: new Set(settlementMeta?.lockedIds ?? []),
         knownGeneratedIds: settlementKnownGeneratedIds,
+        baselineSignatures: settlementBaselineSignatures,
       });
     }
     return next;
@@ -908,6 +912,7 @@ export function UnifiedAtlasEditor({
     settlementBaseline,
     settlementMeta?.lockedIds,
     settlementKnownGeneratedIds,
+    settlementBaselineSignatures,
   ]);
 
   /**
@@ -3134,6 +3139,7 @@ export function UnifiedAtlasEditor({
       baseline: settlementBaseline,
       protectedIds: new Set(settlementMeta?.lockedIds ?? []),
       knownGeneratedIds: settlementKnownGeneratedIds,
+      baselineSignatures: settlementBaselineSignatures,
     });
     const committedGeneratedIds = Array.from(
       new Set(
@@ -3144,6 +3150,7 @@ export function UnifiedAtlasEditor({
         ].filter((id) => isSettlementGeneratedFeatureId(id)),
       ),
     ).sort();
+    const committedSignatures = buildSettlementBaselineSignatures(outcome.doc);
     const nextMeta = buildSettlementGeneratorMeta(settlementPreview, true, {
       biome: settlementBiome,
       ...(settlementMeta?.population !== undefined
@@ -3152,6 +3159,7 @@ export function UnifiedAtlasEditor({
       manualDirty: outcome.preservedIds.length > 0,
       lockedIds: outcome.preservedIds,
       generatedIds: committedGeneratedIds,
+      baselineSignatures: committedSignatures,
     });
     pushHistory(docRef.current);
     settlementMetaRef.current = nextMeta;
@@ -3169,6 +3177,7 @@ export function UnifiedAtlasEditor({
     onSettlementMetaChange,
     pushHistory,
     settlementBaseline,
+    settlementBaselineSignatures,
     settlementBiome,
     settlementKnownGeneratedIds,
     settlementMeta,
@@ -3325,39 +3334,99 @@ export function UnifiedAtlasEditor({
       if (!parsed) return;
       webglRuntimeRef.current = parsed;
       onWebglRuntimeChange?.(parsed);
-      const syncedRaw = syncWebglPropsIntoCanvasDoc(docRef.current, parsed);
+      const current = docRef.current;
+      const prevRoomById = new Map(current.rooms.map((r) => [r.id, r] as const));
+      const prevWallById = new Map(current.walls.map((w) => [w.id, w] as const));
+      const prevDoorById = new Map((current.doors ?? []).map((d) => [d.id, d] as const));
+      const prevObjById = new Map(current.objects.map((o) => [o.id, o] as const));
+      const prevStrokeById = new Map(current.strokes.map((s) => [s.id, s] as const));
+      const syncedRaw = syncWebglPropsIntoCanvasDoc(current, parsed);
       const floor = activeFloorLevelRef.current;
-      let synced = syncedRaw;
+
+      const preserveRoom = (r: typeof syncedRaw.rooms[number]) => {
+        const prev = prevRoomById.get(r.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...r,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.buildingId ? { buildingId: prev.buildingId } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveWall = (w: typeof syncedRaw.walls[number]) => {
+        const prev = prevWallById.get(w.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...w,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.height !== undefined ? { height: prev.height } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveDoor = (d: NonNullable<typeof syncedRaw.doors>[number]) => {
+        const prev = prevDoorById.get(d.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...d,
+          ...(prev?.openingKind ? { openingKind: prev.openingKind } : {}),
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveObj = (o: typeof syncedRaw.objects[number]) => {
+        const prev = prevObjById.get(o.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...o,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.buildingId ? { buildingId: prev.buildingId } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+      const preserveStroke = (s: typeof syncedRaw.strokes[number]) => {
+        const prev = prevStrokeById.get(s.id);
+        const resolvedFloor = floor !== null ? (floor !== 0 ? floor : undefined) : prev?.floorLevel;
+        return {
+          ...s,
+          ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
+          ...(prev?.secret ? { secret: true as const } : {}),
+        };
+      };
+
+      let synced: typeof syncedRaw = {
+        ...syncedRaw,
+        ...(current.floors ? { floors: current.floors } : {}),
+        rooms: syncedRaw.rooms.map(preserveRoom),
+        walls: syncedRaw.walls.map(preserveWall),
+        doors: (syncedRaw.doors ?? []).map(preserveDoor),
+        objects: syncedRaw.objects.map(preserveObj),
+        strokes: syncedRaw.strokes.map(preserveStroke),
+      };
       if (floor !== null) {
-        const current = docRef.current;
         const wallFloorById = new Map(current.walls.map((w) => [w.id, w.floorLevel ?? 0] as const));
-        const tagFloor = <T extends { readonly floorLevel?: number }>(item: T): T =>
-          floor !== 0 ? { ...item, floorLevel: floor } : item;
-        const tagDoorFloor = <T extends { readonly floorLevel?: number }>(item: T): T =>
-          floor !== 0 ? { ...item, floorLevel: floor } : item;
         synced = {
-          ...syncedRaw,
+          ...synced,
           rooms: [
             ...current.rooms.filter((r) => (r.floorLevel ?? 0) !== floor),
-            ...syncedRaw.rooms.map(tagFloor),
+            ...synced.rooms,
           ],
           walls: [
             ...current.walls.filter((w) => (w.floorLevel ?? 0) !== floor),
-            ...syncedRaw.walls.map(tagFloor),
+            ...synced.walls,
           ],
           doors: [
             ...(current.doors ?? []).filter(
               (d) => (d.floorLevel ?? wallFloorById.get(d.wallId) ?? 0) !== floor,
             ),
-            ...(syncedRaw.doors ?? []).map(tagDoorFloor),
+            ...(synced.doors ?? []),
           ],
           objects: [
             ...current.objects.filter((o) => (o.floorLevel ?? 0) !== floor),
-            ...syncedRaw.objects.map(tagFloor),
+            ...synced.objects,
           ],
           strokes: [
             ...current.strokes.filter((s) => (s.floorLevel ?? 0) !== floor),
-            ...syncedRaw.strokes.map(tagFloor),
+            ...synced.strokes,
           ],
         };
       }

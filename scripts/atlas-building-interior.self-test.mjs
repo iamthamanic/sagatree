@@ -255,7 +255,9 @@ const editorSrc = readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAt
 const workstationSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8');
 const legacyHostSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasNative3dEditor.tsx'), 'utf8');
 assert.ok(editorSrc.includes('data-atlas-settlement-forge'));
+assert.ok(editorSrc.includes('openingKind: prev.openingKind'), 'legacy fallback persist preserves openingKind');
 assert.ok(legacyHostSrc.includes('data-atlas-floor-switcher'), 'legacy 3D host exposes floor switcher');
+assert.ok(workstationSrc.includes('visibleObjects'), 'Workstation object catalog filters by active floor cutaway');
 assert.ok(editorSrc.includes('data-atlas-floor-switcher'));
 assert.ok(workstationSrc.includes('data-atlas-floor-switcher'));
 assert.ok(!editorSrc.includes('lucide-react'));

@@ -427,7 +427,7 @@
     },
     {
       "path": "src/domains/world/atlas/index.ts",
-      "sha256": "a9359f5027009aa73cc4ef12bcf7711f0cfa20aa4128fff3293d7972429417c1"
+      "sha256": "0096e71cdc4a4dfe8afee80a0b4dd03a9478becc67619d8dcf538c74bb7986bd"
     },
     {
       "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -443,7 +443,7 @@
     },
     {
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
-      "sha256": "2f279d00d2caf5d6aaba08e6156046203df6e21e22ea7dd52dc4b86e05778184"
+      "sha256": "f94f4921845c138b4f4fb538e7995df3956ab76e1ff07e78eae61f3b9b214af5"
     },
     {
       "path": "src/domains/world/atlas/settlement-generator.ts",
@@ -3220,15 +3220,15 @@
       "name": "SettlementGeneratorMeta",
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
       "line": 26,
-      "endLine": 38,
-      "text": "export type SettlementGeneratorMeta = {\n  readonly version: string;\n  readonly seed: number;\n  readonly profile: SettlementProfileId;\n  readonly biome?: SettlementBiomeKind;\n  readonly population?: number;\n  readonly fingerprint: string;\n  readonly confirmed: boolean;\n  readonly manualDirty?: boolean;\n  readonly lockedIds?: readonly string[];\n  readonly generatedIds?: readonly string[];\n  readonly updatedAtIso?: string;\n};"
+      "endLine": 39,
+      "text": "export type SettlementGeneratorMeta = {\n  readonly version: string;\n  readonly seed: number;\n  readonly profile: SettlementProfileId;\n  readonly biome?: SettlementBiomeKind;\n  readonly population?: number;\n  readonly fingerprint: string;\n  readonly confirmed: boolean;\n  readonly manualDirty?: boolean;\n  readonly lockedIds?: readonly string[];\n  readonly generatedIds?: readonly string[];\n  readonly baselineSignatures?: Readonly<Record<string, string>>;\n  readonly updatedAtIso?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SettlementCommitOutcome",
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
-      "line": 266,
-      "endLine": 271,
+      "line": 351,
+      "endLine": 356,
       "text": "export type SettlementCommitOutcome = {\n  readonly doc: UnifiedCanvasDoc;\n  readonly preservedIds: readonly string[];\n  readonly replacedCount: number;\n  readonly addedCount: number;\n};"
     },
     {

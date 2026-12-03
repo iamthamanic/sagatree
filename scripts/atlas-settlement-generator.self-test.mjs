@@ -318,6 +318,57 @@ assert.ok(
   `commit populates newly dry slot ${westSuppressedId} without false tombstone`,
 );
 
+// Reverse terrain edit: flooding slot 1 after dry commit must NOT shift settle-bldg-1 in baseline
+// and falsely protect old buildings as manual moves (#PR1334 round-7 Codex P2)
+const dryInitial = generateSettlementExterior({
+  seed: 9101,
+  profile: 'city',
+  population: 80000,
+  biome: 'coastal',
+  heightfield: dryHf,
+});
+const dryCommittedDoc = commitSettlementToDoc(baseEmpty, dryInitial, { replaceGenerated: true }).doc;
+const dryMeta = buildSettlementGeneratorMeta(dryInitial, true, {
+  biome: 'coastal',
+  population: 80000,
+});
+assert.ok(dryMeta.baselineSignatures && Object.keys(dryMeta.baselineSignatures).length > 0, 'baselineSignatures persisted');
+const floodedCandidate = generateSettlementExterior({
+  seed: 9101,
+  profile: 'city',
+  population: 80000,
+  biome: 'coastal',
+  heightfield: westOceanHf,
+});
+const floodedReforge = commitSettlementToDoc(
+  { ...dryCommittedDoc, heightfield: westOceanHf },
+  floodedCandidate,
+  {
+    replaceGenerated: true,
+    baseline: floodedCandidate, // intentionally shifted baseline if terrain-reconstructed!
+    baselineSignatures: dryMeta.baselineSignatures,
+  },
+);
+assert.equal(
+  floodedReforge.preservedIds.length,
+  0,
+  'flooding previously dry terrain yields 0 false manual-move protections when baselineSignatures used',
+);
+for (const b of floodedReforge.doc.objects.filter((o) => o.type === 'haus' || o.type === 'turm')) {
+  assert.ok(b.x >= 480, `flooded reforge strips submerged building (x=${b.x})`);
+}
+// Genuine manual move IS still protected when baselineSignatures is present
+const manuallyNudged = {
+  ...dryCommittedDoc,
+  heightfield: westOceanHf,
+  objects: dryCommittedDoc.objects.map((o) => (o.id === 'settle-bldg-1' ? { ...o, x: o.x + 25 } : o)),
+};
+const nudgedReforge = commitSettlementToDoc(manuallyNudged, floodedCandidate, {
+  replaceGenerated: true,
+  baselineSignatures: dryMeta.baselineSignatures,
+});
+assert.ok(nudgedReforge.preservedIds.includes('settle-bldg-1'), 'genuine manual move preserved under baselineSignatures');
+
 // Clamped-out edge bounds fallback to default bounds instead of producing 0 buildings (#PR1334 P2)
 const clampedOut = mod.normalizeSettlementGenerateParams({
   seed: 1234,

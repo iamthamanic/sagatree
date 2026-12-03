@@ -1458,7 +1458,9 @@ export function AtlasThreeWorkstation({
       else if (k === 't') setTool('scale');
       else if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
         const current = docRef.current;
-        if (current.objects.some((o) => o.id === selectedId)) {
+        const cutoff = activeFloorLevelRef.current;
+        const target = current.objects.find((o) => o.id === selectedId);
+        if (target && (cutoff === null || (target.floorLevel ?? 0) <= cutoff)) {
           onCommitDocRef.current(applyMapEdit(current, { op: 'remove_object', id: selectedId }), true);
           setSelectedId(null);
         }
@@ -2161,18 +2163,26 @@ export function AtlasThreeWorkstation({
     }
   }, []);
 
+  const visibleObjects = useMemo(
+    () =>
+      activeFloorLevel === null
+        ? doc.objects
+        : doc.objects.filter((o) => (o.floorLevel ?? 0) <= activeFloorLevel),
+    [activeFloorLevel, doc.objects],
+  );
+
   const selectedObject = useMemo(
-    () => (selectedId ? doc.objects.find((o) => o.id === selectedId) ?? null : null),
-    [doc.objects, selectedId],
+    () => (selectedId ? visibleObjects.find((o) => o.id === selectedId) ?? null : null),
+    [selectedId, visibleObjects],
   );
 
   const filteredObjects = useMemo(() => {
     const q = featureQuery.trim().toLowerCase();
-    if (!q) return doc.objects.slice(0, 24);
-    return doc.objects
+    if (!q) return visibleObjects.slice(0, 24);
+    return visibleObjects
       .filter((o) => o.id.toLowerCase().includes(q) || o.type.toLowerCase().includes(q))
       .slice(0, 40);
-  }, [doc.objects, featureQuery]);
+  }, [featureQuery, visibleObjects]);
 
   const toggleLayer = useCallback(
     (layerId: UnifiedCanvasLayerId, checked: boolean) => {
