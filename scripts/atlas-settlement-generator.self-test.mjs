@@ -448,20 +448,46 @@ assert.ok(
   'coastal village settlement must use sand primary street',
 );
 
-// 9. Verify compact accepted bounds keep all objects strictly inside the requested box
-const compactBounds = { minX: 100, maxX: 260, minY: 100, maxY: 260 };
-const compactGen = mod.generateSettlementExterior({
-  seed: 9001,
-  profile: 'hamlet',
-  biome: 'temperate',
-  bounds: compactBounds,
-});
-assert.ok(compactGen.doc.objects.length > 0, 'compact bounds must still place settlement objects');
-for (const obj of compactGen.doc.objects) {
-  assert.ok(
-    obj.x >= compactBounds.minX && obj.x <= compactBounds.maxX && obj.y >= compactBounds.minY && obj.y <= compactBounds.maxY,
-    `compact bounds object ${obj.id} (${obj.x}, ${obj.y}) must stay inside [${compactBounds.minX},${compactBounds.maxX}]x[${compactBounds.minY},${compactBounds.maxY}]`,
-  );
+// 9. Verify compact accepted bounds keep all objects, parcels, and stroke widths inside the box
+const compactBounds = { minX: 40, maxX: 200, minY: 40, maxY: 200 };
+for (const profile of ['hamlet', 'port']) {
+  const compactGen = mod.generateSettlementExterior({
+    seed: 9001,
+    profile,
+    biome: 'coastal',
+    bounds: compactBounds,
+  });
+  assert.ok(compactGen.doc.objects.length > 0, `compact ${profile} must place objects`);
+  for (const obj of compactGen.doc.objects) {
+    assert.ok(
+      obj.x >= compactBounds.minX &&
+        obj.x <= compactBounds.maxX &&
+        obj.y >= compactBounds.minY &&
+        obj.y <= compactBounds.maxY,
+      `compact ${profile} object ${obj.id} (${obj.x}, ${obj.y}) must stay inside bounds`,
+    );
+  }
+  for (const rm of compactGen.doc.rooms) {
+    assert.ok(
+      rm.x >= compactBounds.minX &&
+        rm.x + rm.w <= compactBounds.maxX &&
+        rm.y >= compactBounds.minY &&
+        rm.y + rm.h <= compactBounds.maxY,
+      `compact ${profile} room ${rm.id} (${rm.x},${rm.y},${rm.w},${rm.h}) must stay inside bounds`,
+    );
+  }
+  for (const st of compactGen.doc.strokes) {
+    const r = st.width * 0.5;
+    for (const [sx, sy] of st.points) {
+      assert.ok(
+        sx - r >= compactBounds.minX - 0.1 &&
+          sx + r <= compactBounds.maxX + 0.1 &&
+          sy - r >= compactBounds.minY - 0.1 &&
+          sy + r <= compactBounds.maxY + 0.1,
+        `compact ${profile} stroke ${st.id} point (${sx},${sy}, w=${st.width}) must stay inside bounds`,
+      );
+    }
+  }
 }
 
 // 10. Vlonvhel profile always locks biome to canonical 'temperate'

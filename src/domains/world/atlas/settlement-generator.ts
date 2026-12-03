@@ -703,7 +703,9 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
       ],
     });
   } else if (params.profile === 'port') {
-    const quayY = round1(cy + halfH * 0.78);
+    const harborWidth = Math.min(24, Math.max(8, Math.round((bounds.maxY - bounds.minY) * 0.12)));
+    const quayY = round1(Math.min(cy + halfH * 0.78, bounds.maxY - harborWidth - 14));
+    const harborY = round1(Math.min(quayY + 26, bounds.maxY - harborWidth * 0.5 - 2));
     strokes.push({
       id: 'settle-street-quay',
       material: 'holz',
@@ -717,11 +719,11 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
     strokes.push({
       id: 'settle-water-harbor',
       material: 'wasser',
-      width: 24,
+      width: harborWidth,
       points: [
-        [round1(cx - halfW), round1(quayY + 26)],
-        [cx, round1(quayY + 28)],
-        [round1(cx + halfW), round1(quayY + 24)],
+        [round1(cx - halfW), harborY],
+        [cx, round1(Math.min(harborY + 2, bounds.maxY - harborWidth * 0.5))],
+        [round1(cx + halfW), round1(Math.max(bounds.minY + harborWidth * 0.5, harborY - 2))],
       ],
     });
   } else if (biome === 'coastal') {
@@ -1013,7 +1015,30 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
     }
   }
 
-  return { rooms, strokes, objects, herbergeId };
+  const clampedStrokes: UnifiedCanvasStroke[] = strokes.map((s) => {
+    const r = s.width * 0.5;
+    const minPtX = bounds.minX + r;
+    const maxPtX = Math.max(minPtX, bounds.maxX - r);
+    const minPtY = bounds.minY + r;
+    const maxPtY = Math.max(minPtY, bounds.maxY - r);
+    return {
+      ...s,
+      points: s.points.map(([px, py]) => [
+        round1(Math.max(minPtX, Math.min(maxPtX, px))),
+        round1(Math.max(minPtY, Math.min(maxPtY, py))),
+      ]),
+    };
+  });
+
+  const clampedRooms: UnifiedCanvasRoom[] = rooms.map((rm) => {
+    const w = Math.min(rm.w, bounds.maxX - bounds.minX);
+    const h = Math.min(rm.h, bounds.maxY - bounds.minY);
+    const x = round1(Math.max(bounds.minX, Math.min(bounds.maxX - w, rm.x)));
+    const y = round1(Math.max(bounds.minY, Math.min(bounds.maxY - h, rm.y)));
+    return { ...rm, x, y, w, h };
+  });
+
+  return { rooms: clampedRooms, strokes: clampedStrokes, objects, herbergeId };
 }
 
 /**
