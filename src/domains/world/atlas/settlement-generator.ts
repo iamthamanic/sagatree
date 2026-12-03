@@ -807,12 +807,31 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
 
   // Candidate parcel slots arranged neatly along main + cross + ring axes
   const slots: Array<{ dx: number; dy: number; mat: UnifiedCanvasMaterial }> = [];
-  const laneOffsetX = Math.min(48, Math.max(18, Math.round(halfW * 0.42)));
-  const laneOffsetY = Math.min(48, Math.max(18, Math.round(halfH * 0.42)));
+  const availHalfW = Math.max(22, (bounds.maxX - bounds.minX) * 0.5 - 22);
+  const availHalfH = Math.max(22, (bounds.maxY - bounds.minY) * 0.5 - 22);
+  const ringScale = Math.min(1, availHalfW / 240, availHalfH / 204);
+  const compactClearance =
+    ringScale < 0.7
+      ? Math.max(20, Math.round(minBuildingClearance * Math.max(0.6, ringScale)))
+      : minBuildingClearance;
+  const laneOffsetX =
+    ringScale < 1
+      ? Math.min(22, Math.max(10, Math.round(availHalfW * 0.24)))
+      : Math.min(48, Math.max(18, Math.round(halfW * 0.42)));
+  const laneOffsetY =
+    ringScale < 1
+      ? Math.min(22, Math.max(10, Math.round(availHalfH * 0.24)))
+      : Math.min(48, Math.max(18, Math.round(halfH * 0.42)));
   const ringOffsets = [72, 132, 188, 240];
   for (const dist of ringOffsets) {
-    const stepX = Math.min(dist, Math.max(20, halfW - 28));
-    const stepY = Math.min(dist * 0.85, Math.max(20, halfH - 28));
+    const stepX =
+      ringScale < 1
+        ? round1(Math.max(12, availHalfW * (dist / 240)))
+        : Math.min(dist, Math.max(20, halfW - 28));
+    const stepY =
+      ringScale < 1
+        ? round1(Math.max(12, availHalfH * (dist / 240)))
+        : Math.min(dist * 0.85, Math.max(20, halfH - 28));
     const lanePairs: Array<[number, number, UnifiedCanvasMaterial]> =
       biome === 'swamp'
         ? [
@@ -885,10 +904,12 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
   }
 
   let placedIdx = 0;
+  const jitterX = ringScale < 1 ? Math.max(4, 14 * ringScale) : 14;
+  const jitterY = ringScale < 1 ? Math.max(4, 12 * ringScale) : 12;
   for (let i = 0; i < slots.length && placedIdx < targetBuildingCount; i += 1) {
     const slot = slots[i]!;
-    const px = round1(cx + slot.dx + (rng() - 0.5) * 14);
-    const py = round1(cy + slot.dy + (rng() - 0.5) * 12);
+    const px = round1(cx + slot.dx + (rng() - 0.5) * jitterX);
+    const py = round1(cy + slot.dy + (rng() - 0.5) * jitterY);
     if (
       px < bounds.minX + 20 ||
       px > bounds.maxX - 20 ||
@@ -898,7 +919,7 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
       continue;
     }
     if (!isBuildablePoint(px, py)) continue;
-    if (placedBuildings.some((b) => Math.hypot(b.x - px, b.y - py) < minBuildingClearance)) {
+    if (placedBuildings.some((b) => Math.hypot(b.x - px, b.y - py) < compactClearance)) {
       continue;
     }
 
@@ -912,7 +933,7 @@ function generateArchetypeSettlementLayout(params: SettlementGenerateParams): {
       angle: round2((rng() - 0.5) * 0.45),
     };
     objects.push(rotatedObj);
-    placedBuildings.push({ x: px, y: py, r: minBuildingClearance });
+    placedBuildings.push({ x: px, y: py, r: compactClearance });
     if (prefabId === 'building.inn' && !herbergeId) {
       herbergeId = bldgId;
     }

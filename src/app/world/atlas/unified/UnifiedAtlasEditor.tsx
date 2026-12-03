@@ -727,6 +727,8 @@ export function UnifiedAtlasEditor({
   const effectiveSettlementBiome: SettlementBiomeKind =
     settlementProfile === 'vlonvhel' ? 'temperate' : settlementBiome;
   const [settlementPreview, setSettlementPreview] = useState<SettlementGenerateResult | null>(null);
+  const [settlementPreviewBiome, setSettlementPreviewBiome] =
+    useState<SettlementBiomeKind>('temperate');
   const settlementPreviewRef = useRef(settlementPreview);
   settlementPreviewRef.current = settlementPreview;
   const [settlementError, setSettlementError] = useState<string | null>(null);
@@ -3121,6 +3123,7 @@ export function UnifiedAtlasEditor({
       heightfield: workingDoc.heightfield ?? null,
     });
     setSettlementPreview(result);
+    setSettlementPreviewBiome(effectiveSettlementBiome);
   }, [
     effectiveSettlementBiome,
     settlementMeta?.population,
@@ -3154,7 +3157,7 @@ export function UnifiedAtlasEditor({
     ).sort();
     const committedSignatures = buildSettlementBaselineSignatures(outcome.doc);
     const nextMeta = buildSettlementGeneratorMeta(settlementPreview, true, {
-      biome: effectiveSettlementBiome,
+      biome: settlementPreviewBiome,
       ...(settlementMeta?.population !== undefined
         ? { population: settlementMeta.population }
         : {}),
@@ -3180,10 +3183,10 @@ export function UnifiedAtlasEditor({
     pushHistory,
     settlementBaseline,
     settlementBaselineSignatures,
-    effectiveSettlementBiome,
     settlementKnownGeneratedIds,
     settlementMeta,
     settlementPreview,
+    settlementPreviewBiome,
     workingDoc,
   ]);
 
@@ -3209,6 +3212,8 @@ export function UnifiedAtlasEditor({
             if (next === 'vlonvhel') {
               setSettlementBiome('temperate');
             }
+            setSettlementPreview(null);
+            setSettlementError(null);
           }}
         >
           {SETTLEMENT_PROFILE_IDS.map((id) => (
@@ -3224,7 +3229,11 @@ export function UnifiedAtlasEditor({
           disabled={settlementProfile === 'vlonvhel'}
           className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           value={effectiveSettlementBiome}
-          onChange={(e) => setSettlementBiome(e.target.value as SettlementBiomeKind)}
+          onChange={(e) => {
+            setSettlementBiome(e.target.value as SettlementBiomeKind);
+            setSettlementPreview(null);
+            setSettlementError(null);
+          }}
         >
           {(Object.keys(SETTLEMENT_BIOME_LABELS) as SettlementBiomeKind[]).map((key) => (
             <option key={key} value={key}>
@@ -3243,7 +3252,11 @@ export function UnifiedAtlasEditor({
           data-atlas-settlement-seed
           className="min-h-11"
           value={settlementSeed}
-          onChange={(e) => setSettlementSeed(e.target.value)}
+          onChange={(e) => {
+            setSettlementSeed(e.target.value);
+            setSettlementPreview(null);
+            setSettlementError(null);
+          }}
         />
         {settlementNeedsReforgeConfirm(settlementMeta) ? (
           <p className="text-[11px] text-amber-600 dark:text-amber-400" data-atlas-settlement-dirty>
@@ -3325,7 +3338,7 @@ export function UnifiedAtlasEditor({
         ? `:floor:${activeFloorLevel}`
         : '';
     if (settlementPreview) {
-      return `${mapKey}${legacyFloorSuffix}:settle-preview:${settlementPreview.fingerprint}:${effectiveSettlementBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
+      return `${mapKey}${legacyFloorSuffix}:settle-preview:${settlementPreview.fingerprint}:${settlementPreviewBiome}:${settlementPreview.rooms.length}:${settlementPreview.objects.length}`;
     }
     if (!dungeonPreview?.payload) return `${mapKey}${legacyFloorSuffix}`;
     const gen = dungeonPreview.generate;
@@ -3337,7 +3350,7 @@ export function UnifiedAtlasEditor({
     activeFloorLevel,
     dungeonPreview,
     settlementPreview,
-    effectiveSettlementBiome,
+    settlementPreviewBiome,
   ]);
 
   const handleWebglPersist = useCallback(

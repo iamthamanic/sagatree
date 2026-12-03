@@ -450,7 +450,7 @@ assert.ok(
 
 // 9. Verify compact accepted bounds keep all objects, parcels, and stroke widths inside the box
 const compactBounds = { minX: 40, maxX: 200, minY: 40, maxY: 200 };
-for (const profile of ['hamlet', 'port']) {
+for (const profile of ['hamlet', 'port', 'city']) {
   const compactGen = mod.generateSettlementExterior({
     seed: 9001,
     profile,
@@ -458,6 +458,12 @@ for (const profile of ['hamlet', 'port']) {
     bounds: compactBounds,
   });
   assert.ok(compactGen.doc.objects.length > 0, `compact ${profile} must place objects`);
+  if (profile === 'city') {
+    assert.ok(
+      compactGen.meta.buildingCount > 8,
+      `compact city must place > 8 distinct buildings across rings, got ${compactGen.meta.buildingCount}`,
+    );
+  }
   for (const obj of compactGen.doc.objects) {
     assert.ok(
       obj.x >= compactBounds.minX &&
