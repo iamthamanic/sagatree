@@ -740,14 +740,20 @@ export function UnifiedAtlasEditor({
     past: (SettlementGeneratorMeta | null)[];
     future: (SettlementGeneratorMeta | null)[];
     batchStart: SettlementGeneratorMeta | null;
-  }>({ past: [], future: [], batchStart: null });
+    batchActive: boolean;
+  }>({ past: [], future: [], batchStart: null, batchActive: false });
   useEffect(() => {
     setActiveFloorLevel(null);
     setThreeMountFailed(false);
     setSettlementPreview(null);
     setSettlementError(null);
     setSettlementSummaryDe(null);
-    settlementMetaHistoryRef.current = { past: [], future: [], batchStart: null };
+    settlementMetaHistoryRef.current = {
+      past: [],
+      future: [],
+      batchStart: null,
+      batchActive: false,
+    };
   }, [mapKey]);
   useEffect(() => {
     if (settlementMeta) {
@@ -919,6 +925,9 @@ export function UnifiedAtlasEditor({
     settlementBaselineSignatures,
   ]);
 
+  const forgePreviewActive = Boolean(dungeonPreview?.payload || settlementPreview);
+  const effective3dCanEdit = canEdit && !forgePreviewActive;
+
   /**
    * ATL2-E04: semantic LOD ∧ editor layers for both 2D paint and 3D controlledSeed
    * (Codex P2 — hierarchyLodBand must affect 3D, not only Draufsicht).
@@ -940,9 +949,11 @@ export function UnifiedAtlasEditor({
   }, [forgeDisplayDoc, hierarchyLodBand]);
 
   const pushHistory = useCallback((prev: UnifiedCanvasDoc) => {
-    setEditHistory((h) => pushAtlasEdit(h, prev));
+    const nextHistory = pushAtlasEdit(editHistoryRef.current, prev);
+    editHistoryRef.current = nextHistory;
+    setEditHistory(nextHistory);
     const metaHist = settlementMetaHistoryRef.current;
-    if (editHistoryRef.current.batchBase !== null) {
+    if (metaHist.batchActive || nextHistory.batchBase !== null) {
       metaHist.future = [];
       return;
     }
@@ -953,31 +964,40 @@ export function UnifiedAtlasEditor({
   }, []);
 
   const startEditBatch = useCallback(() => {
-    if (editHistoryRef.current.batchBase === null) {
-      settlementMetaHistoryRef.current.batchStart = settlementMetaRef.current ?? null;
+    const metaHist = settlementMetaHistoryRef.current;
+    if (!metaHist.batchActive && editHistoryRef.current.batchBase === null) {
+      metaHist.batchStart = settlementMetaRef.current ?? null;
     }
-    setEditHistory((h) => beginAtlasEditBatch(h, docRef.current));
+    metaHist.batchActive = true;
+    const nextHistory = beginAtlasEditBatch(editHistoryRef.current, docRef.current);
+    editHistoryRef.current = nextHistory;
+    setEditHistory(nextHistory);
   }, []);
 
   const endEditBatch = useCallback(() => {
     const prev = editHistoryRef.current;
     const committed = commitAtlasEditBatch(prev, docRef.current);
+    editHistoryRef.current = committed;
     setEditHistory(committed);
+    const metaHist = settlementMetaHistoryRef.current;
     if (committed.past.length > prev.past.length) {
-      const metaHist = settlementMetaHistoryRef.current;
       metaHist.past = [...metaHist.past, metaHist.batchStart].slice(-ATLAS_EDIT_HISTORY_LIMIT);
       metaHist.future = [];
     }
-    settlementMetaHistoryRef.current.batchStart = null;
+    metaHist.batchActive = false;
+    metaHist.batchStart = null;
   }, []);
 
   const abortEditBatch = useCallback(() => {
+    const metaHist = settlementMetaHistoryRef.current;
+    const batchStart = metaHist.batchStart;
+    metaHist.batchActive = false;
+    metaHist.batchStart = null;
     const cancelled = cancelAtlasEditBatch(editHistoryRef.current);
     if (!cancelled) return;
+    editHistoryRef.current = cancelled.history;
     setEditHistory(cancelled.history);
     onDocChange(cancelled.doc);
-    const batchStart = settlementMetaHistoryRef.current.batchStart;
-    settlementMetaHistoryRef.current.batchStart = null;
     if (batchStart !== (settlementMetaRef.current ?? null)) {
       settlementMetaRef.current = batchStart;
       onSettlementMetaChange?.(batchStart);
@@ -3608,43 +3628,40 @@ export function UnifiedAtlasEditor({
           ) : null}
           <div className="flex min-h-0 min-w-0 flex-1">
             <AtlasNative3dEditor
-              mapKey={forge3dMapKey}
-              controlled
-              seedState={controlledSeed}
-              onPersist={
-                canEdit && !dungeonPreview?.payload && !settlementPreview
-                  ? handleWebglPersist
-                  : undefined
-              }
-              doc={lodAwareDisplayDoc}
-              activeFloorLevel={activeFloorLevel}
-              floors={docFloors}
-              onChangeActiveFloorLevel={handleSelectFloorLevel}
-              onAddFloor={canEdit ? handleAddNextFloor : undefined}
-              canUndo={canAtlasUndo(editHistory)}
-              canRedo={canAtlasRedo(editHistory)}
-              onUndo={undo}
-              onRedo={redo}
-              onCommitDoc={commit}
-              onBeginEditBatch={startEditBatch}
-              onCommitEditBatch={endEditBatch}
-              onCancelEditBatch={abortEditBatch}
-              sharedWorldCamera={sharedWorldCamera}
-              onSharedWorldCameraChange={setSharedWorldCamera}
-              worldSceneGraph={worldSceneGraph}
-              spatialContainment={spatialContainment}
-              isChildDocumentEditMode={isChildDocumentEditMode}
-              onRequestEditMap={onRequestEditMap}
-              onReturnToWorld={onReturnToWorld}
-              restoreWorldFocus={restoreWorldFocus}
-              onRestoreWorldFocusConsumed={onRestoreWorldFocusConsumed}
-              onHierarchyBack={onHierarchyBack}
-              forcedTopDown={topDownSurface}
-              topBarExtra={isLiteFallback ? null : surfaceControls}
-              externalNav={webglNavTree}
-              activePlaceId={activePlaceId}
-              activeNodeKind={activeNodeKind ?? null}
-              canEdit={canEdit}
+                  mapKey={forge3dMapKey}
+                  controlled
+                  seedState={controlledSeed}
+                  onPersist={effective3dCanEdit ? handleWebglPersist : undefined}
+                  doc={lodAwareDisplayDoc}
+                  activeFloorLevel={activeFloorLevel}
+                  floors={docFloors}
+                  onChangeActiveFloorLevel={handleSelectFloorLevel}
+                  onAddFloor={effective3dCanEdit ? handleAddNextFloor : undefined}
+                  canUndo={effective3dCanEdit && canAtlasUndo(editHistory)}
+                  canRedo={effective3dCanEdit && canAtlasRedo(editHistory)}
+                  onUndo={effective3dCanEdit ? undo : undefined}
+                  onRedo={effective3dCanEdit ? redo : undefined}
+                  onCommitDoc={effective3dCanEdit ? commit : undefined}
+                  onBeginEditBatch={effective3dCanEdit ? startEditBatch : undefined}
+                  onCommitEditBatch={effective3dCanEdit ? endEditBatch : undefined}
+                  onCancelEditBatch={effective3dCanEdit ? abortEditBatch : undefined}
+                  sharedWorldCamera={sharedWorldCamera}
+                  onSharedWorldCameraChange={setSharedWorldCamera}
+                  worldSceneGraph={worldSceneGraph}
+                  spatialContainment={spatialContainment}
+                  isChildDocumentEditMode={isChildDocumentEditMode}
+                  onRequestEditMap={onRequestEditMap}
+                  onReturnToWorld={onReturnToWorld}
+                  restoreWorldFocus={restoreWorldFocus}
+                  onRestoreWorldFocusConsumed={onRestoreWorldFocusConsumed}
+                  onHierarchyBack={onHierarchyBack}
+                  forcedTopDown={topDownSurface}
+                  topBarExtra={isLiteFallback ? null : surfaceControls}
+                  externalNav={webglNavTree}
+                  activePlaceId={activePlaceId}
+                  activeNodeKind={activeNodeKind ?? null}
+                  canEdit={canEdit}
+                  previewLocked={forgePreviewActive}
               mapSketchStatus={mapSketchStatus ?? null}
               mapScale={mapScale}
               mapPins={mapPins}

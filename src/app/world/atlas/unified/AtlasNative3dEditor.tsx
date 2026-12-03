@@ -99,6 +99,8 @@ export type AtlasNative3dEditorProps = {
   readonly activeNodeKind?: WorldNodeKind | null;
   /** Client-side mutation gate; RPC/RLS remain authority. */
   readonly canEdit?: boolean;
+  /** Lock interactive mutations & floor creation while a forge preview overlay is shown. */
+  readonly previewLocked?: boolean;
   /** Active map sketch status for honest empty / drill gates (#752). */
   readonly mapSketchStatus?: 'unlocated' | 'unsketched' | 'ready' | null;
   /** Content scale of the active product map (terrain vs floor plan rendering). */
@@ -424,6 +426,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onNavSelect,
     onNavAdd,
     canEdit = true,
+    previewLocked = false,
     mapScale = 'world',
     mapPins = null,
     metersPerUnit = null,
@@ -459,6 +462,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onRestoreWorldFocusConsumed,
   } = props;
   const [threeFailed, setThreeFailed] = useState(false);
+  const effectiveCanEdit = canEdit !== false && !previewLocked;
 
   // ADR-ST-11: Three.js PBR Workstation is the productive 3D engine for high/balanced;
   // lite preset or WebGL failure falls back cleanly to Custom WebGL / AtlasLite3D.
@@ -481,7 +485,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           floors={floors}
           onChangeActiveFloorLevel={onChangeActiveFloorLevel}
           onAddFloor={onAddFloor}
-          canEdit={canEdit}
+          canEdit={effectiveCanEdit}
           mapKey={mapKey}
           mapScale={mapScale}
           graphicsPresetId={graphicsPresetId}
@@ -523,7 +527,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     );
   }
 
-  return <AtlasNative3dLegacyHost {...props} />;
+  return <AtlasNative3dLegacyHost {...props} canEdit={effectiveCanEdit} />;
 }
 
 function AtlasNative3dLegacyHost({
@@ -543,6 +547,7 @@ function AtlasNative3dLegacyHost({
   onNavReparent,
   activeNodeKind = null,
   canEdit = true,
+  previewLocked = false,
   activeFloorLevel = null,
   floors = [],
   onChangeActiveFloorLevel,
@@ -586,8 +591,9 @@ function AtlasNative3dLegacyHost({
   activePlaceIdRef.current = activePlaceId;
   const activeNodeKindRef = useRef(activeNodeKind);
   activeNodeKindRef.current = activeNodeKind;
-  const canEditRef = useRef(canEdit);
-  canEditRef.current = canEdit;
+  const effectiveCanEdit = canEdit !== false && !previewLocked;
+  const canEditRef = useRef(effectiveCanEdit);
+  canEditRef.current = effectiveCanEdit;
   const mapSketchStatusRef = useRef(mapSketchStatus);
   mapSketchStatusRef.current = mapSketchStatus;
   const mapScaleRef = useRef(mapScale);
@@ -831,8 +837,8 @@ function AtlasNative3dLegacyHost({
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    mount.setCanEdit(canEdit !== false);
-  }, [canEdit]);
+    mount.setCanEdit(effectiveCanEdit);
+  }, [effectiveCanEdit]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -886,7 +892,7 @@ function AtlasNative3dLegacyHost({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-foreground">Stockwerk</span>
-                    {onAddFloor && canEdit ? (
+                    {onAddFloor && effectiveCanEdit ? (
                       <button
                         type="button"
                         data-atlas-floor-add
