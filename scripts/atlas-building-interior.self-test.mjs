@@ -137,6 +137,7 @@ const withSecretCellar = atlas.addFloorToDoc(reparsed, {
   level: -1,
   label: 'Geheimkeller',
   clonePerimeterFromLevel: 0,
+  addStairFromLevel: 0,
   secret: true,
 });
 const withSecretStash = {
@@ -155,6 +156,8 @@ const partyRooms = partyMetaServer.unifiedCanvas.rooms;
 const partyObjects = partyMetaServer.unifiedCanvas.objects;
 assert.ok(!partyRooms.some((r) => (r.floorLevel ?? 0) === -1), 'secret floor rooms stripped server-side');
 assert.ok(!partyObjects.some((o) => o.id === 'ug1-chest'), 'secret floor chest stripped server-side');
+assert.ok(!partyObjects.some((o) => o.id === 'ug1-stair-base'), 'secret floor source stair stripped server-side');
+assert.ok(!partyObjects.some((o) => o.id === 'ug1-stair-top'), 'secret floor top stair stripped server-side');
 
 // Secret ground floor (level 0) where entities omit `floorLevel` must strip EG entities too
 const secretGroundDoc = {

@@ -248,6 +248,9 @@ export function addFloorToDoc(
     const stairY = options.stairAt?.y ?? (firstRoom ? Math.round(firstRoom.y + firstRoom.h * 0.3) : 450);
     const stairBaseId = `${tag}-stair-base`;
     const stairTopId = `${tag}-stair-top`;
+    const secretStair =
+      options.secret === true ||
+      floors.some((f) => (f.level === level || f.level === srcLvl) && f.secret === true);
     if (!objects.some((o) => o.id === stairBaseId)) {
       objects.push({
         id: stairBaseId,
@@ -257,6 +260,7 @@ export function addFloorToDoc(
         size: 1.05,
         angle: 0,
         floorLevel: srcLvl,
+        ...(secretStair ? { secret: true } : {}),
       });
     }
     if (!objects.some((o) => o.id === stairTopId)) {
@@ -268,7 +272,7 @@ export function addFloorToDoc(
         size: 1.05,
         angle: 0,
         floorLevel: level,
-        ...(options.secret === true ? { secret: true } : {}),
+        ...(secretStair ? { secret: true } : {}),
       });
     }
   }

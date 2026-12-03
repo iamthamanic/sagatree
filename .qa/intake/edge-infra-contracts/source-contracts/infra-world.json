@@ -239,7 +239,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-building-interior.ts",
-      "sha256": "06bfafe81292272e76a53d36ff44d4a76b1129734df06b7d1ae00ec401fa9d8c"
+      "sha256": "3db450c91885c0042233c4449802670f12fa40d6ad69cc255fcdcacca7556951"
     },
     {
       "path": "src/domains/world/atlas/atlas-canonical-features.ts",

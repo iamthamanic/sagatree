@@ -37664,7 +37664,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-building-interior.ts",
-            "sha256": "06bfafe81292272e76a53d36ff44d4a76b1129734df06b7d1ae00ec401fa9d8c"
+            "sha256": "3db450c91885c0042233c4449802670f12fa40d6ad69cc255fcdcacca7556951"
           },
           {
             "path": "src/domains/world/atlas/atlas-canonical-features.ts",
@@ -38128,7 +38128,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "53ebbac4b57d82b158afbaad47b1399612f23b36010cad77e5a73cf8e192ed3f",
+      "sourceContractSha256": "c758866720c04b9d7bfcdce63e6a927c911400be53c2bf1d8a6920570e7b5fa6",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
