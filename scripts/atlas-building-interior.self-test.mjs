@@ -132,6 +132,39 @@ assert.ok(
   `landing collar stays below 2. OG ceiling (maxY=${stairTopMaxY})`,
 );
 
+// Custom taller ground floor height scales staircase base flight rise cleanly to reach 1. OG
+const tallFloorDoc = {
+  ...reparsed,
+  floors: (reparsed.floors ?? []).map((f) => (f.level === 0 ? { ...f, height: 54 } : f)),
+};
+const tallScene = sceneMod.buildAtlasThreeScenePlan(tallFloorDoc, {
+  mapScale: 'interior',
+  look: 'indoor',
+  span: 130,
+  presetId: 'balanced',
+  seed: 'interior-tall-stair',
+  hideRoofs: true,
+  warmWindows: true,
+  activeFloorLevel: 1,
+});
+let tallStairBaseMaxY = -Infinity;
+for (const b of tallScene.builders.values()) {
+  for (let ti = 0; ti < b.triIds.length; ti += 1) {
+    if (b.triIds[ti] === 'og1-stair-base') {
+      tallStairBaseMaxY = Math.max(
+        tallStairBaseMaxY,
+        b.positions[ti * 9 + 1],
+        b.positions[ti * 9 + 4],
+        b.positions[ti * 9 + 7],
+      );
+    }
+  }
+}
+assert.ok(
+  tallStairBaseMaxY >= 52 && tallStairBaseMaxY <= 55.5,
+  `staircase base scales rise to custom floor height 54 (maxY=${tallStairBaseMaxY})`,
+);
+
 // 6) Secret underground floor redaction (GM secrets never leak to Player)
 const withSecretCellar = atlas.addFloorToDoc(reparsed, {
   level: -1,

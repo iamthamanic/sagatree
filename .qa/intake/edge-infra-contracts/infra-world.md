@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `8fae3b95c36065a78af24a7902f655415a2cc7544c1b7929d480be7569441c68`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `87184887710a837884f6a1c9585364814c95f60f8a3f6c52b53c70bfcd79fc8e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4334,13 +4334,13 @@ export class AtlasThreeRuntime {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:28
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:30
 
 ```ts
 export type AtlasThreeLook = 'outdoor' | 'indoor';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:30
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:32
 
 ```ts
 export type AtlasThreeSurfaceSpec = {
@@ -4355,7 +4355,7 @@ export type AtlasThreeSurfaceSpec = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:41
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:43
 
 ```ts
 export const ATLAS_THREE_SURFACES = {
@@ -4409,13 +4409,13 @@ export const ATLAS_THREE_SURFACES = {
 } as const satisfies Record<string, AtlasThreeSurfaceSpec>;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:91
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:93
 
 ```ts
 export type AtlasThreeSurfaceKey = keyof typeof ATLAS_THREE_SURFACES;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:93
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:95
 
 ```ts
 export function atlasThreeFloorSurface(
@@ -4435,7 +4435,7 @@ export function atlasThreeFloorSurface(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:109
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:111
 
 ```ts
 export class AtlasThreeGeoBuilder {
@@ -4497,7 +4497,7 @@ export class AtlasThreeGeoBuilder {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:194
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:196
 
 ```ts
 export type AtlasThreeScatterBatch = {
@@ -4506,7 +4506,7 @@ export type AtlasThreeScatterBatch = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:199
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:201
 
 ```ts
 export type AtlasThreeAoDisc = {
@@ -4517,7 +4517,7 @@ export type AtlasThreeAoDisc = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:206
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:208
 
 ```ts
 export type AtlasThreeContentBounds = {
@@ -4527,7 +4527,7 @@ export type AtlasThreeContentBounds = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:212
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:214
 
 ```ts
 export type AtlasThreeScenePlan = {
@@ -4552,7 +4552,7 @@ export type AtlasThreeScenePlan = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:234
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:236
 
 ```ts
 export function terrainColorAt(height: number, waterLevel: number, slope: number): THREE.Color {
@@ -4600,7 +4600,7 @@ export function terrainColorAt(height: number, waterLevel: number, slope: number
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1013
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1017
 
 ```ts
 export type SharedWorldTerrainBinding = {
@@ -4615,7 +4615,7 @@ export type SharedWorldTerrainBinding = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1024
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1028
 
 ```ts
 export type BuildAtlasThreeSceneOptions = {
@@ -4653,7 +4653,7 @@ export type BuildAtlasThreeSceneOptions = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1058
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1062
 
 ```ts
 export function buildAtlasThreeScenePlan(
@@ -5126,6 +5126,7 @@ export function buildAtlasThreeScenePlan(
   }
 
   const objAngles = new Map(doc.objects.map((o) => [o.id, o.angle ?? 0] as const));
+  const resolvedFloors = resolveDocFloors(doc);
   // Settlement outdoor must keep full fachwerk stamps even when localSpan is inflated by tiny world scale.
   const fullDetail =
     opts.presetId === 'high' || opts.span < 380 || opts.mapScale === 'settlement';
@@ -5146,11 +5147,20 @@ export function buildAtlasThreeScenePlan(
       if (sharedTerrain && opts.mapScale === 'world') {
         emitMacroLandmarkMarker(get, q, { groundElevation });
       } else {
+        let stairRiseTotal: number | undefined;
+        if (q.stamp === 'treppe' && !q.id.endsWith('-stair-top')) {
+          const upperFloor = resolvedFloors.find((fl) => fl.level > q.floorLevel);
+          if (upperFloor) {
+            const span = floorElevationY(resolvedFloors, upperFloor.level) - q.floorElevationY;
+            if (span > 1) stairRiseTotal = span;
+          }
+        }
         emitCanonicalProp(get, q, objAngles.get(q.id) ?? 0, torches, aoDiscs, smokePoints, mistPoints, {
           fullDetail,
           hideRoofs: Boolean(opts.hideRoofs),
           warmWindows: Boolean(opts.warmWindows),
           groundElevation,
+          stairRiseTotal,
         });
       }
     }
@@ -5275,7 +5285,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1677
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1691
 
 ```ts
 export function buildAtlasScatterGeometry(kind: AtlasScatterKind): {
@@ -6928,7 +6938,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/map-edit-ops.ts` | `3440965957e4212748d109f74ce202fa7a320840d5c9f1347b0457347c797b95` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
-| `src/domains/world/atlas/settlement-forge-workflow.ts` | `a21a70aef6fa43154c248ce7e19992c78f3e138673a2e90ca626a3b4405f058b` |
+| `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `717827b9b0ed88ba1bf66078d23dc226df7ee1b2277f85654d355a86b0aa1b55` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
@@ -6979,7 +6989,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `1d0c0f0a255b04dfdd0519c255d986d5f3a9b42db47022e8392915a2c21dae97` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `096cb06268dbd8c5ae5dad4d9587a1e36d3b7f76dfcdab9179ef3c752ca75a40` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `37a6620fd82a1f150f58530b90f7c43e2138a208a99144240e53114d299314c9` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `519c20b36b1493291f8657509f5cb101ea0f591c0b69aaea3feff78fb7d9380f` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `41080205df69bc1f433e5dd7928411b4e245ac0ecb730b109881cb681e46bca7` |

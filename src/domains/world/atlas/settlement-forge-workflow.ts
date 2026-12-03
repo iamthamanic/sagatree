@@ -49,7 +49,7 @@ function roomSignature(r: UnifiedCanvasRoom): string {
 }
 
 function strokeSignature(s: UnifiedCanvasStroke): string {
-  return `s:${s.material}:${c100(s.width)}:${s.points.map(([px, py]) => `${c100(px)},${c100(py)}`).join(';')}`;
+  return `s:${s.material}:${c100(s.width)}:${s.secret ? 1 : 0}:${s.points.map(([px, py]) => `${c100(px)},${c100(py)}`).join(';')}`;
 }
 
 /**
@@ -213,7 +213,13 @@ function roomDiffers(a: UnifiedCanvasRoom, b: UnifiedCanvasRoom): boolean {
 }
 
 function strokeDiffers(a: UnifiedCanvasStroke, b: UnifiedCanvasStroke): boolean {
-  if (a.material !== b.material || !sameNum(a.width, b.width)) return true;
+  if (
+    a.material !== b.material ||
+    !sameNum(a.width, b.width) ||
+    (a.secret === true) !== (b.secret === true)
+  ) {
+    return true;
+  }
   if (a.points.length !== b.points.length) return true;
   for (let i = 0; i < a.points.length; i += 1) {
     if (!sameNum(a.points[i]![0], b.points[i]![0]) || !sameNum(a.points[i]![1], b.points[i]![1])) {

@@ -506,6 +506,24 @@ assert.equal(vlonvhelNorm.biome, 'temperate');
 const vlonvhelMeta = buildSettlementGeneratorMeta(a, true, { biome: 'arid' });
 assert.equal(vlonvhelMeta.biome, 'temperate');
 
+// 11. Marking a generated stroke secret protects it during selective reforge (signatures + legacy diff)
+const secretStrokeId = genV1.doc.strokes[0].id;
+const secretEditedDoc = {
+  ...genV1.doc,
+  strokes: genV1.doc.strokes.map((s) =>
+    s.id === secretStrokeId ? { ...s, secret: true } : s,
+  ),
+};
+const sigModified = mod.detectManuallyModifiedSettlementIds(
+  secretEditedDoc,
+  genV1,
+  null,
+  mod.buildSettlementBaselineSignatures(genV1),
+);
+assert.ok(sigModified.has(secretStrokeId), 'baselineSignatures must detect secret stroke flag');
+const legacyModified = mod.detectManuallyModifiedSettlementIds(secretEditedDoc, genV1, null, null);
+assert.ok(legacyModified.has(secretStrokeId), 'legacy diff must detect secret stroke flag');
+
 const gmMeta = mergeSettlementMetaIntoGeneratorMeta(
   mod.mergeUnifiedCanvasIntoGeneratorMeta({}, reforge.doc),
   buildSettlementGeneratorMeta(genV2, true, { lockedIds: reforge.preservedIds }),

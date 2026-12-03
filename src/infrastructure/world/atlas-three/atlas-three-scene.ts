@@ -14,7 +14,9 @@ import {
   ATLAS_HEIGHTFIELD_VERSION,
   buildAtlasProductGeometryPlan,
   buildAtlasSceneScatter,
+  floorElevationY,
   pointInPolygon,
+  resolveDocFloors,
   sampleHeightfield,
   type AtlasGraphicsPresetId,
   type AtlasHeightfield,
@@ -711,6 +713,7 @@ function emitCanonicalProp(
     readonly hideRoofs: boolean;
     readonly warmWindows: boolean;
     readonly groundElevation: number;
+    readonly stairRiseTotal?: number;
   },
 ): void {
   const u = Math.min(40, Math.max(0.01, p.size || 1));
@@ -980,7 +983,8 @@ function emitCanonicalProp(
         break;
       }
       const steps = 8;
-      const riseTotal = 32 * u;
+      const riseTotal =
+        opts.stairRiseTotal && opts.stairRiseTotal > 1 ? opts.stairRiseTotal : 32 * u;
       const treadH = riseTotal / steps;
       const treadD = runLen / steps;
       for (let si = 0; si < steps; si += 1) {
@@ -1525,6 +1529,7 @@ export function buildAtlasThreeScenePlan(
   }
 
   const objAngles = new Map(doc.objects.map((o) => [o.id, o.angle ?? 0] as const));
+  const resolvedFloors = resolveDocFloors(doc);
   // Settlement outdoor must keep full fachwerk stamps even when localSpan is inflated by tiny world scale.
   const fullDetail =
     opts.presetId === 'high' || opts.span < 380 || opts.mapScale === 'settlement';
@@ -1545,11 +1550,20 @@ export function buildAtlasThreeScenePlan(
       if (sharedTerrain && opts.mapScale === 'world') {
         emitMacroLandmarkMarker(get, q, { groundElevation });
       } else {
+        let stairRiseTotal: number | undefined;
+        if (q.stamp === 'treppe' && !q.id.endsWith('-stair-top')) {
+          const upperFloor = resolvedFloors.find((fl) => fl.level > q.floorLevel);
+          if (upperFloor) {
+            const span = floorElevationY(resolvedFloors, upperFloor.level) - q.floorElevationY;
+            if (span > 1) stairRiseTotal = span;
+          }
+        }
         emitCanonicalProp(get, q, objAngles.get(q.id) ?? 0, torches, aoDiscs, smokePoints, mistPoints, {
           fullDetail,
           hideRoofs: Boolean(opts.hideRoofs),
           warmWindows: Boolean(opts.warmWindows),
           groundElevation,
+          stairRiseTotal,
         });
       }
     }
