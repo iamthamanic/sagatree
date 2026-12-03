@@ -891,7 +891,7 @@ function AtlasNative3dLegacyHost({
                         type="button"
                         data-atlas-floor-add
                         disabled={maxFloorLevel >= MAX_BUILDING_FLOOR_LEVEL}
-                        className="min-h-9 rounded border border-border px-2 text-xs font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                        className="min-h-11 rounded border border-border px-2.5 text-xs font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                         onClick={onAddFloor}
                       >
                         + Stockwerk
